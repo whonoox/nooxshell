@@ -14,8 +14,59 @@ Scope {
     property string lastTriggered: "none" // "notif" | "mic" | "none"
     property bool _initialized: false
 
+    // The toggle in the corner is drawn the size of the workspace island's
+    // app icon tiles, and the ones in the lists smaller, inside a slot of
+    // that size. One that is on is filled in the brand color; one that is
+    // off is outlined in grey. The one that just changed grows to
+    // triggeredScale, so it stands out among the rest.
+    readonly property real iconSize: 24
+    readonly property real listIconSize: 16
+    readonly property real triggeredScale: 1.35
+
+    // The toggle shown large in the island's corner: the one that last
+    // changed. Unlike lastTriggered it is kept while the island slides
+    // away, and it is empty when the island was only opened to look.
+    property string spotlight: ""
+
+    // What the corner shows for it: an icon from decorations/ or a text,
+    // and whether that toggle is on. At this size the outlined icons read
+    // better than the filled ones the lists use, so on and off differ by
+    // color alone: the brand color, or grey.
+    readonly property var spotlightIcon: {
+        switch (root.spotlight) {
+        case "notif": return { name: ToggleState.dnd ? "bell-slash" : "bell", on: !ToggleState.dnd }
+        case "mic": return { name: ToggleState.micMuted ? "microphone-slash" : "microphone", on: !ToggleState.micMuted }
+        case "awake": return { name: "coffee", on: ToggleState.stayAwake }
+        case "airplane": return { name: "airplane", on: ToggleState.airplaneMode }
+        case "nightlight": return { name: "moon", on: ToggleState.nightLight }
+        case "fnlock": return { name: "function", on: ToggleState.fnLock }
+        case "capslock": return { name: "capslock", on: ToggleState.capsLock }
+        case "input": return { text: ToggleState.inputShortLabel, on: true }
+        case "cursor": return { name: "cursor", on: ToggleState.cursorXRay }
+        case "keys": return { name: "keyboard", on: ToggleState.keySounds }
+        }
+        return null
+    }
+
+    // A toggle that changes shows only itself, large, on a small island in
+    // the corner. Super+Ctrl+O shows the whole L with every toggle; a toggle
+    // changed while that is up shows in its corner. The form is kept while
+    // the island slides away. Asked for while the small island is up, the L
+    // grows out of it around the toggle already showing, which stays.
+    property bool expanded: false
+
     function reveal(triggerSource) {
-        root.lastTriggered = triggerSource || "none"
+        var toggled = !!triggerSource && triggerSource !== "none"
+        var growing = !toggled && !root.hideBar && !root.expanded
+        if (root.hideBar) {
+            root.expanded = !toggled
+        } else if (!toggled) {
+            root.expanded = true
+        }
+        if (!growing) {
+            root.lastTriggered = toggled ? triggerSource : "none"
+            root.spotlight = toggled ? triggerSource : ""
+        }
         root.hideBar = false
         autoHideTimer.restart()
     }
@@ -29,11 +80,11 @@ Scope {
         }
     }
 
-    // Super+Ctrl+O: shows the island to read every toggle's state without
-    // changing any, hiding again like a reveal does; pressed while it is
-    // showing, it hides it at once.
+    // Super+Ctrl+O: shows the whole island to read every toggle's state
+    // without changing any, hiding again like a reveal does; pressed while
+    // the whole island is showing, it hides it at once.
     function toggleShown() {
-        if (root.hideBar) {
+        if (root.hideBar || !root.expanded) {
             root.reveal("none")
         } else {
             autoHideTimer.stop()
@@ -389,6 +440,7 @@ Scope {
                 inputMethod: ToggleState.inputMethod,
                 inputMethods: ToggleState.inputMethods,
                 visible: !root.hideBar,
+                expanded: root.expanded,
                 lastTriggered: root.lastTriggered
             })
         }
@@ -420,8 +472,8 @@ Scope {
             // Only the two arms take input; the space inside the L lets
             // clicks through to the windows behind.
             mask: Region {
-                item: verticalArmArea
-                Region { item: horizontalArmArea }
+                item: root.expanded ? verticalArmArea : cardContainer
+                Region { item: root.expanded ? horizontalArmArea : null }
             }
 
             Item {
@@ -459,16 +511,50 @@ Scope {
                 // it, the space between toggles, and the corner slot both
                 // groups start past. edge is the flare and border beyond
                 // an arm's end.
-                readonly property real band: 44
-                readonly property real pad: (band - 24) / 2
+                // The arms are as thick as the islands on the top edge are
+                // tall, so the shell's islands share one size.
+                readonly property real band: Theme.topIslandHeight - Theme.borderWidth
+                readonly property real pad: (band - root.iconSize) / 2
                 readonly property real gap: Theme.spacing * 1.5
-                readonly property real cornerSlot: pad + 24 + gap
+                // The groups start one more gap out than the grid's next
+                // slot, leaving room around the large icon in the corner.
+                readonly property real cornerSlot: pad + root.iconSize + gap * 2
+                // The corner's middle, measured from either screen edge:
+                // halfway along the diagonal from the screen's corner to the
+                // rounded inside corner of the L, which reaches further in
+                // than the arms are thick.
+                readonly property real cornerCenter: (band + Theme.rounding * (1 - Math.SQRT1_2)) / 2
+                // The small island's inside: one band high, and as wide as
+                // the changed toggle with the padding the lists end on.
+                property real compactWidth: spotlightSlot.width + Theme.spacing * 4
                 readonly property real edge: Theme.rounding + Theme.borderWidth
+                // The L's inside: as wide and as tall as its two lists
+                // reach from the corner.
+                property real fullWidth: cornerSlot + inputGroup.implicitWidth + Theme.spacing * 2
+                readonly property real fullHeight: Theme.spacing * 2 + systemGroup.implicitHeight + cornerSlot
 
-                width: cornerSlot + inputGroup.implicitWidth + Theme.spacing * 2 + edge
-                height: edge + Theme.spacing * 2 + systemGroup.implicitHeight + cornerSlot
+                // The island grows from the small one into the L and back:
+                // 0 is the small island, 1 the L. The outline is the L's all
+                // along, with an upright arm that stands no higher than the
+                // lower one while the island is small. Not animated while
+                // the island is off screen, so it comes in already formed.
+                property real form: root.expanded ? 1 : 0
+                Behavior on form {
+                    enabled: panelWindow.visible
+                    NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                }
 
-                Behavior on width {
+                width: compactWidth + (fullWidth - compactWidth) * form + edge
+                height: band + (fullHeight - band) * form + edge
+
+                // For a toggle that comes or goes, and for the changed
+                // toggle turning from an icon into the language's letters.
+                Behavior on fullWidth {
+                    enabled: panelWindow.visible
+                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                }
+                Behavior on compactWidth {
+                    enabled: panelWindow.visible
                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                 }
 
@@ -523,8 +609,8 @@ Scope {
                 // An L in the corner: the system toggles stand up the left
                 // screen edge, the input ones run along the bottom, and the
                 // two arms meet in the corner. Both arms are band thick and
-                // laid out on one grid of slots, so the empty corner slot
-                // keeps the column and the row in step.
+                // laid out on one grid of slots; the corner slot, which
+                // neither group uses, shows the toggle that just changed.
                 ScoopV2 {
                     id: backgroundShape
                     anchors.fill: parent
@@ -537,487 +623,557 @@ Scope {
                     borderWidth: Theme.borderWidth
                 }
 
-                // System: notifications, mic, idle, radios, screen.
-                Column {
-                    id: systemGroup
-                    x: cardContainer.pad
-                    y: cardContainer.edge + Theme.spacing * 2
-                    spacing: cardContainer.gap
+                // The corner slot: the toggle that just changed, on its own
+                // so it is clear at a glance which one it was and what it is
+                // now. It pops each time it changes.
+                Item {
+                    id: spotlightSlot
+                    // In the L it sits on the corner's diagonal; alone, in
+                    // the middle of the small island. It moves from one to
+                    // the other as the island changes form.
+                    x: cardContainer.compactWidth / 2
+                        + (cardContainer.cornerCenter - cardContainer.compactWidth / 2) * cardContainer.form
+                        - width / 2
+                    y: cardContainer.height - cardContainer.band / 2
+                        - (cardContainer.cornerCenter - cardContainer.band / 2) * cardContainer.form
+                        - height / 2
+                    width: icon && icon.text ? spotlightText.implicitWidth : size
+                    height: size
+                    visible: root.spotlightIcon !== null
 
+                    readonly property var icon: root.spotlightIcon
+                    readonly property real size: root.iconSize
+                    readonly property color tint: icon && icon.on ? Theme.brand : Theme.darkForeground
 
-                    // 1. Notification DND Toggle (No button background, no border)
-                    Item {
-                        id: notifButton
-                        width: 24
-                        height: 24
-
-                        readonly property bool isDnd: ToggleState.dnd
-                        readonly property bool isTriggered: root.lastTriggered === "notif"
-                        readonly property bool isOtherTriggered: root.lastTriggered !== "none" && !isTriggered
-                        readonly property bool isHovered: notifMouse.containsMouse
-
-                        scale: isHovered ? 1.1 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.75 : 0.9))
-                        opacity: isHovered ? 1.0 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.4 : 0.85))
-
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                        Image {
-                            id: notifRawIcon
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            sourceSize.width: 32
-                            sourceSize.height: 32
-                            source: notifButton.isDnd ? "decorations/bell-slash.svg" : "decorations/bell.svg"
-                            fillMode: Image.PreserveAspectFit
-                            visible: false
-                        }
-
-                        MultiEffect {
-                            anchors.fill: notifRawIcon
-                            source: notifRawIcon
-                            colorization: 1.0
-                            colorizationColor: !notifButton.isDnd
-                                ? Theme.brand
-                                : (notifButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                            Behavior on colorizationColor { ColorAnimation { duration: 150 } }
-                        }
-
-                        MouseArea {
-                            id: notifMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleNotif()
+                    Connections {
+                        target: root
+                        function onSpotlightIconChanged() {
+                            if (root.spotlightIcon !== null) spotlightPop.restart()
                         }
                     }
 
-                    // 2. Microphone Mute Toggle (No button background, no border)
-                    Item {
-                        id: micButton
-                        width: 24
-                        height: 24
-
-                        readonly property bool isMuted: ToggleState.micMuted
-                        readonly property bool isTriggered: root.lastTriggered === "mic"
-                        readonly property bool isOtherTriggered: root.lastTriggered !== "none" && !isTriggered
-                        readonly property bool isHovered: micMouse.containsMouse
-
-                        scale: isHovered ? 1.1 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.75 : 0.9))
-                        opacity: isHovered ? 1.0 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.4 : 0.85))
-
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                        Image {
-                            id: micRawIcon
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            sourceSize.width: 32
-                            sourceSize.height: 32
-                            source: micButton.isMuted ? "decorations/microphone-slash.svg" : "decorations/microphone.svg"
-                            fillMode: Image.PreserveAspectFit
-                            visible: false
-                        }
-
-                        MultiEffect {
-                            anchors.fill: micRawIcon
-                            source: micRawIcon
-                            colorization: 1.0
-                            colorizationColor: !micButton.isMuted
-                                ? Theme.brand
-                                : (micButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                            Behavior on colorizationColor { ColorAnimation { duration: 150 } }
-                        }
-
-                        MouseArea {
-                            id: micMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleMic()
-                        }
+                    NumberAnimation {
+                        id: spotlightPop
+                        target: spotlightSlot
+                        property: "scale"
+                        from: 0.6
+                        to: 1
+                        duration: 220
+                        easing.type: Easing.OutBack
                     }
 
-                    // 3. Stay Awake (Idle Inhibition) Toggle (No button background, no border)
-                    Item {
-                        id: awakeButton
-                        width: 24
-                        height: 24
-
-                        readonly property bool isAwake: ToggleState.stayAwake
-                        readonly property bool isTriggered: root.lastTriggered === "awake"
-                        readonly property bool isOtherTriggered: root.lastTriggered !== "none" && !isTriggered
-                        readonly property bool isHovered: awakeMouse.containsMouse
-
-                        scale: isHovered ? 1.1 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.75 : 0.9))
-                        opacity: isHovered ? 1.0 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.4 : 0.85))
-
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                        Image {
-                            id: awakeRawIcon
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            sourceSize.width: 32
-                            sourceSize.height: 32
-                            source: "decorations/coffee.svg"
-                            fillMode: Image.PreserveAspectFit
-                            visible: false
-                        }
-
-                        MultiEffect {
-                            anchors.fill: awakeRawIcon
-                            source: awakeRawIcon
-                            colorization: 1.0
-                            colorizationColor: awakeButton.isAwake
-                                ? Theme.brand
-                                : (awakeButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                            Behavior on colorizationColor { ColorAnimation { duration: 150 } }
-                        }
-
-                        MouseArea {
-                            id: awakeMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleAwake()
-                        }
+                    Image {
+                        id: spotlightRawIcon
+                        anchors.centerIn: parent
+                        width: spotlightSlot.size
+                        height: spotlightSlot.size
+                        sourceSize.width: 96
+                        sourceSize.height: 96
+                        source: spotlightSlot.icon && spotlightSlot.icon.name
+                            ? "decorations/" + spotlightSlot.icon.name + ".svg" : ""
+                        fillMode: Image.PreserveAspectFit
+                        visible: false
                     }
 
-                    // 4. Airplane Mode Toggle (No button background, no border)
-                    Item {
-                        id: airplaneButton
-                        width: 24
-                        height: 24
-
-                        readonly property bool isAirplane: ToggleState.airplaneMode
-                        readonly property bool isTriggered: root.lastTriggered === "airplane"
-                        readonly property bool isOtherTriggered: root.lastTriggered !== "none" && !isTriggered
-                        readonly property bool isHovered: airplaneMouse.containsMouse
-
-                        scale: isHovered ? 1.1 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.75 : 0.9))
-                        opacity: isHovered ? 1.0 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.4 : 0.85))
-
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                        Image {
-                            id: airplaneRawIcon
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            sourceSize.width: 32
-                            sourceSize.height: 32
-                            source: "decorations/airplane.svg"
-                            fillMode: Image.PreserveAspectFit
-                            visible: false
-                        }
-
-                        MultiEffect {
-                            anchors.fill: airplaneRawIcon
-                            source: airplaneRawIcon
-                            colorization: 1.0
-                            colorizationColor: airplaneButton.isAirplane
-                                ? Theme.brand
-                                : (airplaneButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                            Behavior on colorizationColor { ColorAnimation { duration: 150 } }
-                        }
-
-                        MouseArea {
-                            id: airplaneMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleAirplane()
-                        }
+                    MultiEffect {
+                        anchors.fill: spotlightRawIcon
+                        source: spotlightRawIcon
+                        visible: spotlightRawIcon.source != ""
+                        colorization: 1.0
+                        colorizationColor: spotlightSlot.tint
                     }
 
-                    // 5. Night Light Toggle (No button background, no border)
-                    Item {
-                        id: nightLightButton
-                        width: 24
-                        height: 24
+                    Text {
+                        id: spotlightText
+                        anchors.centerIn: parent
+                        visible: text !== ""
+                        text: spotlightSlot.icon && spotlightSlot.icon.text ? spotlightSlot.icon.text : ""
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        font.family: Theme.displayFont
+                        font.bold: true
+                        font.pixelSize: Theme.titleSize
+                        color: spotlightSlot.tint
+                    }
+                }
 
-                        readonly property bool isNightLight: ToggleState.nightLight
-                        readonly property bool isTriggered: root.lastTriggered === "nightlight"
-                        readonly property bool isOtherTriggered: root.lastTriggered !== "none" && !isTriggered
-                        readonly property bool isHovered: nightLightMouse.containsMouse
+                // The lists stay where they are in the L while the island
+                // changes form, each cut off at its arm's end, so an arm
+                // uncovers its toggles as it grows and covers them again as
+                // it draws back.
+                Item {
+                    id: systemArm
+                    y: cardContainer.edge
+                    width: cardContainer.band
+                    height: cardContainer.height - cardContainer.edge
+                    clip: true
+                    visible: cardContainer.form > 0
+                    opacity: Math.min(1, cardContainer.form * 2)
 
-                        scale: isHovered ? 1.1 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.75 : 0.9))
-                        opacity: isHovered ? 1.0 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.4 : 0.85))
+                    // System: notifications, mic, idle, radios, screen.
+                    Column {
+                        id: systemGroup
+                        x: cardContainer.pad
+                        y: parent.height - cardContainer.cornerSlot - height
+                        spacing: cardContainer.gap
 
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-                        Image {
-                            id: nightLightRawIcon
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            sourceSize.width: 32
-                            sourceSize.height: 32
-                            source: "decorations/moon.svg"
-                            fillMode: Image.PreserveAspectFit
-                            visible: false
+                        // 1. Notification DND Toggle (No button background, no border)
+                        Item {
+                            id: notifButton
+                            width: root.iconSize
+                            height: root.iconSize
+
+                            readonly property bool isDnd: ToggleState.dnd
+                            readonly property bool isTriggered: root.lastTriggered === "notif"
+                            readonly property bool isHovered: notifMouse.containsMouse
+
+                            scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
+
+                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                            Image {
+                                id: notifRawIcon
+                                anchors.centerIn: parent
+                                width: root.listIconSize
+                                height: root.listIconSize
+                                sourceSize.width: 48
+                                sourceSize.height: 48
+                                source: notifButton.isDnd ? "decorations/bell-slash.svg" : "decorations/bell-fill.svg"
+                                fillMode: Image.PreserveAspectFit
+                                visible: false
+                            }
+
+                            MultiEffect {
+                                anchors.fill: notifRawIcon
+                                source: notifRawIcon
+                                colorization: 1.0
+                                colorizationColor: !notifButton.isDnd
+                                    ? Theme.brand
+                                    : (notifButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
+                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                            }
+
+                            MouseArea {
+                                id: notifMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleNotif()
+                            }
                         }
 
-                        MultiEffect {
-                            anchors.fill: nightLightRawIcon
-                            source: nightLightRawIcon
-                            colorization: 1.0
-                            colorizationColor: nightLightButton.isNightLight
-                                ? Theme.brand
-                                : (nightLightButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                            Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                        // 2. Microphone Mute Toggle (No button background, no border)
+                        Item {
+                            id: micButton
+                            width: root.iconSize
+                            height: root.iconSize
+
+                            readonly property bool isMuted: ToggleState.micMuted
+                            readonly property bool isTriggered: root.lastTriggered === "mic"
+                            readonly property bool isHovered: micMouse.containsMouse
+
+                            scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
+
+                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                            Image {
+                                id: micRawIcon
+                                anchors.centerIn: parent
+                                width: root.listIconSize
+                                height: root.listIconSize
+                                sourceSize.width: 48
+                                sourceSize.height: 48
+                                source: micButton.isMuted ? "decorations/microphone-slash.svg" : "decorations/microphone-fill.svg"
+                                fillMode: Image.PreserveAspectFit
+                                visible: false
+                            }
+
+                            MultiEffect {
+                                anchors.fill: micRawIcon
+                                source: micRawIcon
+                                colorization: 1.0
+                                colorizationColor: !micButton.isMuted
+                                    ? Theme.brand
+                                    : (micButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
+                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                            }
+
+                            MouseArea {
+                                id: micMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleMic()
+                            }
                         }
 
-                        MouseArea {
-                            id: nightLightMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleNightLight()
+                        // 3. Stay Awake (Idle Inhibition) Toggle (No button background, no border)
+                        Item {
+                            id: awakeButton
+                            width: root.iconSize
+                            height: root.iconSize
+
+                            readonly property bool isAwake: ToggleState.stayAwake
+                            readonly property bool isTriggered: root.lastTriggered === "awake"
+                            readonly property bool isHovered: awakeMouse.containsMouse
+
+                            scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
+
+                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                            Image {
+                                id: awakeRawIcon
+                                anchors.centerIn: parent
+                                width: root.listIconSize
+                                height: root.listIconSize
+                                sourceSize.width: 48
+                                sourceSize.height: 48
+                                source: awakeButton.isAwake ? "decorations/coffee-fill.svg" : "decorations/coffee.svg"
+                                fillMode: Image.PreserveAspectFit
+                                visible: false
+                            }
+
+                            MultiEffect {
+                                anchors.fill: awakeRawIcon
+                                source: awakeRawIcon
+                                colorization: 1.0
+                                colorizationColor: awakeButton.isAwake
+                                    ? Theme.brand
+                                    : (awakeButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
+                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                            }
+
+                            MouseArea {
+                                id: awakeMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleAwake()
+                            }
+                        }
+
+                        // 4. Airplane Mode Toggle (No button background, no border)
+                        Item {
+                            id: airplaneButton
+                            width: root.iconSize
+                            height: root.iconSize
+
+                            readonly property bool isAirplane: ToggleState.airplaneMode
+                            readonly property bool isTriggered: root.lastTriggered === "airplane"
+                            readonly property bool isHovered: airplaneMouse.containsMouse
+
+                            scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
+
+                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                            Image {
+                                id: airplaneRawIcon
+                                anchors.centerIn: parent
+                                width: root.listIconSize
+                                height: root.listIconSize
+                                sourceSize.width: 48
+                                sourceSize.height: 48
+                                source: airplaneButton.isAirplane ? "decorations/airplane-fill.svg" : "decorations/airplane.svg"
+                                fillMode: Image.PreserveAspectFit
+                                visible: false
+                            }
+
+                            MultiEffect {
+                                anchors.fill: airplaneRawIcon
+                                source: airplaneRawIcon
+                                colorization: 1.0
+                                colorizationColor: airplaneButton.isAirplane
+                                    ? Theme.brand
+                                    : (airplaneButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
+                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                            }
+
+                            MouseArea {
+                                id: airplaneMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleAirplane()
+                            }
+                        }
+
+                        // 5. Night Light Toggle (No button background, no border)
+                        Item {
+                            id: nightLightButton
+                            width: root.iconSize
+                            height: root.iconSize
+
+                            readonly property bool isNightLight: ToggleState.nightLight
+                            readonly property bool isTriggered: root.lastTriggered === "nightlight"
+                            readonly property bool isHovered: nightLightMouse.containsMouse
+
+                            scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
+
+                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                            Image {
+                                id: nightLightRawIcon
+                                anchors.centerIn: parent
+                                width: root.listIconSize
+                                height: root.listIconSize
+                                sourceSize.width: 48
+                                sourceSize.height: 48
+                                source: nightLightButton.isNightLight ? "decorations/moon-fill.svg" : "decorations/moon.svg"
+                                fillMode: Image.PreserveAspectFit
+                                visible: false
+                            }
+
+                            MultiEffect {
+                                anchors.fill: nightLightRawIcon
+                                source: nightLightRawIcon
+                                colorization: 1.0
+                                colorizationColor: nightLightButton.isNightLight
+                                    ? Theme.brand
+                                    : (nightLightButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
+                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                            }
+
+                            MouseArea {
+                                id: nightLightMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleNightLight()
+                            }
                         }
                     }
                 }
 
-                // Input: Fn lock, Caps Lock, input language, and the two
-                // touches on input, cursor X-Ray and key sounds.
-                Row {
-                    id: inputGroup
-                    x: cardContainer.cornerSlot
-                    y: cardContainer.height - cardContainer.band + cardContainer.pad
-                    spacing: cardContainer.gap
+                Item {
+                    id: inputArm
+                    y: cardContainer.height - cardContainer.band
+                    width: cardContainer.width - cardContainer.edge
+                    height: cardContainer.band
+                    clip: true
+                    visible: cardContainer.form > 0
+                    opacity: Math.min(1, cardContainer.form * 2)
+
+                    // Input: Fn lock, Caps Lock, input language, and the two
+                    // touches on input, cursor X-Ray and key sounds.
+                    Row {
+                        id: inputGroup
+                        x: cardContainer.cornerSlot
+                        y: cardContainer.pad
+                        spacing: cardContainer.gap
 
 
-                    // 6. Fn Lock Toggle (No button background, no border)
-                    Item {
-                        id: fnLockButton
-                        width: 24
-                        height: 24
-                        visible: ToggleState.fnLockAvailable
+                        // 6. Fn Lock Toggle (No button background, no border)
+                        Item {
+                            id: fnLockButton
+                            width: root.iconSize
+                            height: root.iconSize
+                            visible: ToggleState.fnLockAvailable
 
-                        readonly property bool isFnLock: ToggleState.fnLock
-                        readonly property bool isTriggered: root.lastTriggered === "fnlock"
-                        readonly property bool isOtherTriggered: root.lastTriggered !== "none" && !isTriggered
-                        readonly property bool isHovered: fnLockMouse.containsMouse
+                            readonly property bool isFnLock: ToggleState.fnLock
+                            readonly property bool isTriggered: root.lastTriggered === "fnlock"
+                            readonly property bool isHovered: fnLockMouse.containsMouse
 
-                        scale: isHovered ? 1.1 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.75 : 0.9))
-                        opacity: isHovered ? 1.0 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.4 : 0.85))
+                            scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-                        Image {
-                            id: fnLockRawIcon
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            sourceSize.width: 32
-                            sourceSize.height: 32
-                            source: "decorations/function.svg"
-                            fillMode: Image.PreserveAspectFit
-                            visible: false
+                            Image {
+                                id: fnLockRawIcon
+                                anchors.centerIn: parent
+                                width: root.listIconSize
+                                height: root.listIconSize
+                                sourceSize.width: 48
+                                sourceSize.height: 48
+                                source: fnLockButton.isFnLock ? "decorations/function-fill.svg" : "decorations/function.svg"
+                                fillMode: Image.PreserveAspectFit
+                                visible: false
+                            }
+
+                            MultiEffect {
+                                anchors.fill: fnLockRawIcon
+                                source: fnLockRawIcon
+                                colorization: 1.0
+                                colorizationColor: fnLockButton.isFnLock
+                                    ? Theme.brand
+                                    : (fnLockButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
+                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                            }
+
+                            MouseArea {
+                                id: fnLockMouse
+                                anchors.fill: parent
+                                // A Dell's Fn lock can only be shown; Fn+Esc sets it.
+                                enabled: ToggleState.fnLockSettable
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleFnLock()
+                            }
                         }
 
-                        MultiEffect {
-                            anchors.fill: fnLockRawIcon
-                            source: fnLockRawIcon
-                            colorization: 1.0
-                            colorizationColor: fnLockButton.isFnLock
-                                ? Theme.brand
-                                : (fnLockButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                            Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                        // 7. Caps Lock indicator. It only shows the lock, which
+                        // the shell cannot set (see ToggleState), and pops the
+                        // island up when it changes, for keys without a light.
+                        Item {
+                            id: capsLockButton
+                            width: root.iconSize
+                            height: root.iconSize
+                            visible: ToggleState.capsLockAvailable
+
+                            readonly property bool isCapsLock: ToggleState.capsLock
+                            readonly property bool isTriggered: root.lastTriggered === "capslock"
+
+                            scale: isTriggered ? root.triggeredScale : 0.9
+
+                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                            Image {
+                                id: capsLockRawIcon
+                                anchors.centerIn: parent
+                                width: root.listIconSize
+                                height: root.listIconSize
+                                sourceSize.width: 48
+                                sourceSize.height: 48
+                                source: capsLockButton.isCapsLock ? "decorations/capslock-fill.svg" : "decorations/capslock.svg"
+                                fillMode: Image.PreserveAspectFit
+                                visible: false
+                            }
+
+                            MultiEffect {
+                                anchors.fill: capsLockRawIcon
+                                source: capsLockRawIcon
+                                colorization: 1.0
+                                colorizationColor: capsLockButton.isCapsLock
+                                    ? Theme.brand
+                                    : Theme.darkForeground
+                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                            }
                         }
 
-                        MouseArea {
-                            id: fnLockMouse
-                            anchors.fill: parent
-                            // A Dell's Fn lock can only be shown; Fn+Esc sets it.
-                            enabled: ToggleState.fnLockSettable
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleFnLock()
-                        }
-                    }
+                        // 8. Input language: the language being typed, as two or
+                        // three letters, always lit: it is a reading, not an on
+                        // and off. A click switches to the next one. Shown
+                        // only with more than one language set up in Fcitx.
+                        Item {
+                            id: inputButton
+                            width: Math.max(root.iconSize, inputText.implicitWidth + 6)
+                            height: root.iconSize
+                            visible: ToggleState.inputAvailable
 
-                    // 7. Caps Lock indicator. It only shows the lock, which
-                    // the shell cannot set (see ToggleState), and pops the
-                    // island up when it changes, for keys without a light.
-                    Item {
-                        id: capsLockButton
-                        width: 24
-                        height: 24
-                        visible: ToggleState.capsLockAvailable
+                            readonly property bool isTriggered: root.lastTriggered === "input"
+                            readonly property bool isHovered: inputMouse.containsMouse
 
-                        readonly property bool isCapsLock: ToggleState.capsLock
-                        readonly property bool isTriggered: root.lastTriggered === "capslock"
-                        readonly property bool isOtherTriggered: root.lastTriggered !== "none" && !isTriggered
+                            scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
-                        scale: isTriggered ? 1.0 : (isOtherTriggered ? 0.75 : 0.9)
-                        opacity: isTriggered ? 1.0 : (isOtherTriggered ? 0.4 : 0.85)
+                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Text {
+                                id: inputText
+                                anchors.centerIn: parent
+                                text: ToggleState.inputShortLabel
+                                font.family: Theme.displayFont
+                                font.pixelSize: 13
+                                font.bold: true
+                                color: Theme.brand
+                            }
 
-                        Image {
-                            id: capsLockRawIcon
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            sourceSize.width: 32
-                            sourceSize.height: 32
-                            source: "decorations/capslock.svg"
-                            fillMode: Image.PreserveAspectFit
-                            visible: false
+                            MouseArea {
+                                id: inputMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.cycleInput()
+                            }
                         }
 
-                        MultiEffect {
-                            anchors.fill: capsLockRawIcon
-                            source: capsLockRawIcon
-                            colorization: 1.0
-                            colorizationColor: capsLockButton.isCapsLock ? Theme.brand : Theme.darkForeground
-                            Behavior on colorizationColor { ColorAnimation { duration: 150 } }
-                        }
-                    }
+                        // 9. Cursor X-Ray Toggle (No button background, no border)
+                        Item {
+                            id: cursorButton
+                            width: root.iconSize
+                            height: root.iconSize
 
-                    // 8. Input language: the language being typed, as two or
-                    // three letters, always lit: it is a reading, not an on
-                    // and off. A click switches to the next one. Shown
-                    // only with more than one language set up in Fcitx.
-                    Item {
-                        id: inputButton
-                        width: Math.max(24, inputText.implicitWidth + 6)
-                        height: 24
-                        visible: ToggleState.inputAvailable
+                            readonly property bool isXRay: ToggleState.cursorXRay
+                            readonly property bool isTriggered: root.lastTriggered === "cursor"
+                            readonly property bool isHovered: cursorMouse.containsMouse
 
-                        readonly property bool isTriggered: root.lastTriggered === "input"
-                        readonly property bool isOtherTriggered: root.lastTriggered !== "none" && !isTriggered
-                        readonly property bool isHovered: inputMouse.containsMouse
+                            scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
-                        scale: isHovered ? 1.1 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.75 : 0.9))
-                        opacity: isHovered ? 1.0 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.4 : 0.85))
+                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Image {
+                                id: cursorRawIcon
+                                anchors.centerIn: parent
+                                width: root.listIconSize
+                                height: root.listIconSize
+                                sourceSize.width: 48
+                                sourceSize.height: 48
+                                source: cursorButton.isXRay ? "decorations/cursor-fill.svg" : "decorations/cursor.svg"
+                                fillMode: Image.PreserveAspectFit
+                                visible: false
+                            }
 
-                        Text {
-                            id: inputText
-                            anchors.centerIn: parent
-                            text: ToggleState.inputShortLabel
-                            font.family: Theme.displayFont
-                            font.pixelSize: 13
-                            font.bold: true
-                            color: Theme.brand
-                        }
+                            MultiEffect {
+                                anchors.fill: cursorRawIcon
+                                source: cursorRawIcon
+                                colorization: 1.0
+                                colorizationColor: cursorButton.isXRay
+                                    ? Theme.brand
+                                    : (cursorButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
+                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                            }
 
-                        MouseArea {
-                            id: inputMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.cycleInput()
-                        }
-                    }
-
-                    // 9. Cursor X-Ray Toggle (No button background, no border)
-                    Item {
-                        id: cursorButton
-                        width: 24
-                        height: 24
-
-                        readonly property bool isXRay: ToggleState.cursorXRay
-                        readonly property bool isTriggered: root.lastTriggered === "cursor"
-                        readonly property bool isOtherTriggered: root.lastTriggered !== "none" && !isTriggered
-                        readonly property bool isHovered: cursorMouse.containsMouse
-
-                        scale: isHovered ? 1.1 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.75 : 0.9))
-                        opacity: isHovered ? 1.0 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.4 : 0.85))
-
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                        Image {
-                            id: cursorRawIcon
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            sourceSize.width: 32
-                            sourceSize.height: 32
-                            source: "decorations/cursor.svg"
-                            fillMode: Image.PreserveAspectFit
-                            visible: false
+                            MouseArea {
+                                id: cursorMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleCursor()
+                            }
                         }
 
-                        MultiEffect {
-                            anchors.fill: cursorRawIcon
-                            source: cursorRawIcon
-                            colorization: 1.0
-                            colorizationColor: cursorButton.isXRay
-                                ? Theme.brand
-                                : (cursorButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                            Behavior on colorizationColor { ColorAnimation { duration: 150 } }
-                        }
+                        // 10. Key Sounds Toggle (No button background, no border)
+                        Item {
+                            id: keysButton
+                            width: root.iconSize
+                            height: root.iconSize
 
-                        MouseArea {
-                            id: cursorMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleCursor()
-                        }
-                    }
+                            readonly property bool isKeys: ToggleState.keySounds
+                            readonly property bool isTriggered: root.lastTriggered === "keys"
+                            readonly property bool isHovered: keysMouse.containsMouse
 
-                    // 10. Key Sounds Toggle (No button background, no border)
-                    Item {
-                        id: keysButton
-                        width: 24
-                        height: 24
+                            scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
-                        readonly property bool isKeys: ToggleState.keySounds
-                        readonly property bool isTriggered: root.lastTriggered === "keys"
-                        readonly property bool isOtherTriggered: root.lastTriggered !== "none" && !isTriggered
-                        readonly property bool isHovered: keysMouse.containsMouse
+                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-                        scale: isHovered ? 1.1 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.75 : 0.9))
-                        opacity: isHovered ? 1.0 : (isTriggered ? 1.0 : (isOtherTriggered ? 0.4 : 0.85))
+                            Image {
+                                id: keysRawIcon
+                                anchors.centerIn: parent
+                                width: root.listIconSize
+                                height: root.listIconSize
+                                sourceSize.width: 48
+                                sourceSize.height: 48
+                                source: keysButton.isKeys ? "decorations/keyboard-fill.svg" : "decorations/keyboard.svg"
+                                fillMode: Image.PreserveAspectFit
+                                visible: false
+                            }
 
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            MultiEffect {
+                                anchors.fill: keysRawIcon
+                                source: keysRawIcon
+                                colorization: 1.0
+                                colorizationColor: keysButton.isKeys
+                                    ? Theme.brand
+                                    : (keysButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
+                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                            }
 
-                        Image {
-                            id: keysRawIcon
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            sourceSize.width: 32
-                            sourceSize.height: 32
-                            source: "decorations/keyboard.svg"
-                            fillMode: Image.PreserveAspectFit
-                            visible: false
-                        }
-
-                        MultiEffect {
-                            anchors.fill: keysRawIcon
-                            source: keysRawIcon
-                            colorization: 1.0
-                            colorizationColor: keysButton.isKeys
-                                ? Theme.brand
-                                : (keysButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                            Behavior on colorizationColor { ColorAnimation { duration: 150 } }
-                        }
-
-                        MouseArea {
-                            id: keysMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleKeySounds()
+                            MouseArea {
+                                id: keysMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleKeySounds()
+                            }
                         }
                     }
                 }

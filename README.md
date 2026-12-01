@@ -140,6 +140,15 @@ which windows move together.
 The dots stay away from a workspace with a fullscreen window, a special
 workspace on top, or a tabbed window group.
 
+## The toggles island
+
+A toggle changed from the keyboard shows on its own, on a small island in
+the bottom-left corner. `Super+Ctrl+O` shows every toggle: the island grows
+into an L in that corner, system toggles up the screen's edge and input
+ones along the bottom, with the one that last changed in the corner. A
+toggle that is on is filled in the brand color; one that is off is an
+outline in grey.
+
 ## Fn lock and Caps Lock
 
 The toggle island shows Caps Lock and, on laptops where the shell can read
