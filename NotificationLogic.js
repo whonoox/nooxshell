@@ -250,7 +250,78 @@ function findPrimaryAction(actions) {
   return actions[0] || null
 }
 
-function actionListFrom(actions) {
+// With the action-icons hint, each action identifier is a freedesktop icon
+// name. The common ones are drawn as Material Design glyphs from the Nerd
+// Font, so they take the theme's colours like the rest of the shell. Keyed
+// by the name without "-symbolic".
+var ACTION_GLYPHS = {
+  "edit-copy": "\u{F018F}",
+  "edit-cut": "\u{F0190}",
+  "edit-paste": "\u{F0192}",
+  "edit-delete": "\u{F01B4}",
+  "user-trash": "\u{F01B4}",
+  "document-edit": "\u{F03EB}",
+  "edit": "\u{F03EB}",
+  "accessories-text-editor": "\u{F03EB}",
+  "image-edit": "\u{F11E3}",
+  "edit-undo": "\u{F054C}",
+  "edit-redo": "\u{F044E}",
+  "edit-find": "\u{F0349}",
+  "system-search": "\u{F0349}",
+  "document-open": "\u{F03CC}",
+  "window-new": "\u{F03CC}",
+  "folder-open": "\u{F0770}",
+  "document-open-folder": "\u{F0770}",
+  "document-save": "\u{F0193}",
+  "document-save-as": "\u{F0193}",
+  "document-print": "\u{F042A}",
+  "document-share": "\u{F0497}",
+  "emblem-shared": "\u{F0497}",
+  "send-to": "\u{F0497}",
+  "image-crop": "\u{F019E}",
+  "transform-crop": "\u{F019E}",
+  "insert-link": "\u{F0337}",
+  "go-down": "\u{F01DA}",
+  "download": "\u{F01DA}",
+  "go-up": "\u{F0552}",
+  "view-refresh": "\u{F0450}",
+  "view-reveal": "\u{F0208}",
+  "view-visible": "\u{F0208}",
+  "view-hidden": "\u{F0209}",
+  "mail-reply-sender": "\u{F045A}",
+  "mail-reply": "\u{F045A}",
+  "mail-reply-all": "\u{F045B}",
+  "mail-send": "\u{F048A}",
+  "dialog-ok": "\u{F012C}",
+  "object-select": "\u{F012C}",
+  "emblem-ok": "\u{F012C}",
+  "window-close": "\u{F0156}",
+  "dialog-cancel": "\u{F0156}",
+  "process-stop": "\u{F0156}",
+  "media-playback-start": "\u{F040A}",
+  "media-playback-pause": "\u{F03E4}",
+  "media-playback-stop": "\u{F04DB}",
+  "media-skip-forward": "\u{F04AD}",
+  "media-skip-backward": "\u{F04AE}",
+  "call-start": "\u{F03F2}",
+  "call-stop": "\u{F03F5}",
+  "preferences-system": "\u{F0493}",
+  "starred": "\u{F04CE}",
+  "bookmark-new": "\u{F00C0}",
+  "notifications-disabled": "\u{F009B}"
+}
+
+function actionGlyphFor(iconName) {
+  var name = String(iconName || "").trim().toLowerCase().replace(/-symbolic$/, "")
+  return ACTION_GLYPHS.hasOwnProperty(name) ? ACTION_GLYPHS[name] : ""
+}
+
+// The action buttons. "default" is the card body click, so it is never a
+// button. Without the action-icons hint, only actions with a text label are
+// buttons, drawn as text. With it, every action is a button: an icon (glyph
+// here, or a theme icon the panel finds) with its label as the tooltip, or
+// the label itself when there is no icon, so no button is blank.
+function actionListFrom(actions, actionIcons) {
   if (!actions || !actions.length) return []
   var list = []
   for (var i = 0; i < actions.length; i++) {
@@ -258,8 +329,10 @@ function actionListFrom(actions) {
     if (!a) continue
     var id = String(a.identifier || "")
     var txt = String(a.text || "").trim()
-    // "default" is the card body click; only expose actions with visible text labels as buttons
-    if (id !== "default" && txt.length > 0) {
+    if (id === "default" || id.length === 0) continue
+    if (actionIcons) {
+      list.push({ identifier: id, text: txt || id, iconic: true, glyph: actionGlyphFor(id), iconSource: "" })
+    } else if (txt.length > 0) {
       list.push({ identifier: id, text: txt })
     }
   }

@@ -397,7 +397,7 @@ The following diagram illustrates the screen positions of each component in this
 | [`BrightnessBar.qml`](file:///BrightnessBar.qml) | `centerLeft` | Hardware brightness keys via shim |
 | [`BatteryBar.qml`](file:///BatteryBar.qml) | `centerRight` | Power state changes, critical battery level, or `SUPER + CTRL + P`; stays hidden and ignores the keybind on machines without a battery |
 | [`OmarchyMenu.qml`](file:///OmarchyMenu.qml) | `bottomCenter` | `SUPER + SPACE`, `SUPER + ALT + SPACE`, or `omarchy menu`; `SUPER + CTRL + E` or `omarchy menu emoji` opens it as the emoji picker |
-| [`NotificationPanel.qml`](file:///NotificationPanel.qml) | `bottomRight` | Incoming desktop notifications or `SUPER + SHIFT + ALT + comma` |
+| [`NotificationPanel.qml`](file:///NotificationPanel.qml) | `bottomRight` | Incoming desktop notifications or `SUPER + SHIFT + ALT + comma`; supports the `action-icons` hint (icon-only action buttons: a Nerd Font glyph from `NotificationLogic.js`, else an Adwaita symbolic icon, else the text label; the label is the hover tooltip). IPC `notifications invokeLastAction <id>` runs a button on the newest toast |
 | [`WallpaperPicker.qml`](file:///WallpaperPicker.qml) | Center Modal | `SUPER + CTRL + SPACE` |
 | [`ThemePicker.qml`](file:///ThemePicker.qml) | Center Modal | `SUPER + SHIFT + CTRL + SPACE` |
 | [`CursorXRay.qml`](file:///CursorXRay.qml) | Dynamic Follower | `SUPER + ALT + C` or IPC (`cursorXRay toggle`) |

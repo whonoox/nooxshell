@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -48,7 +49,7 @@ Scope {
 
         var desktopEntry = Logic.desktopEntryFrom(notification)
         var imagePath = Logic.extractImagePath(notification.image, notification.hints, notification.appIcon, notification.body, notification.summary)
-        var actionsJson = JSON.stringify(Logic.actionListFrom(notification.actions))
+        var actionsJson = JSON.stringify(root.actionListOf(notification))
 
         return {
             id: id,
@@ -101,7 +102,7 @@ Scope {
     property var updateSignals: [
         "summaryChanged", "bodyChanged", "appNameChanged", "appIconChanged",
         "imageChanged", "urgencyChanged", "expireTimeoutChanged", "hintsChanged",
-        "desktopEntryChanged", "actionsChanged"
+        "desktopEntryChanged", "actionsChanged", "hasActionIconsChanged"
     ]
 
     function handleNotification(notification) {
@@ -241,6 +242,51 @@ Scope {
         }
         root.isDismissing = true
         root.dismissTimer.restart()
+    }
+
+    // The action buttons, with each icon-only action's icon resolved: a glyph
+    // from Logic's map, else a symbolic icon (tinted to the theme where it is
+    // drawn) from the icon theme or Adwaita's set, else none, which leaves
+    // the text label.
+    function actionListOf(notification) {
+        var actionIcons = !!notification.hasActionIcons
+        try {
+            if (!actionIcons && notification.hints && notification.hints["action-icons"]) actionIcons = true
+        } catch (e) { }
+        var list = Logic.actionListFrom(notification.actions, actionIcons)
+        for (var i = 0; i < list.length; i++) {
+            var a = list[i]
+            if (!a.iconic || a.glyph) continue
+            var name = a.identifier.replace(/-symbolic$/, "")
+            a.iconSource = Quickshell.iconPath(name + "-symbolic", true)
+                || root.adwaitaSymbolic[name]
+                || ""
+        }
+        return list
+    }
+
+    // Adwaita's symbolic icons by name (without "-symbolic"), listed once.
+    // The configured icon theme often has no symbolic action icons, or is
+    // not installed at all, and Qt falls back only to hicolor; Adwaita comes
+    // with GTK 4, so it is there on nearly every system.
+    property var adwaitaSymbolic: ({})
+
+    property Process adwaitaSymbolicList: Process {
+        running: true
+        command: ["find", "/usr/share/icons/Adwaita/symbolic", "-name", "*-symbolic.svg"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var map = {}
+                var lines = text.split("\n")
+                for (var i = 0; i < lines.length; i++) {
+                    var path = lines[i].trim()
+                    if (!path) continue
+                    var name = path.substring(path.lastIndexOf("/") + 1).replace(/-symbolic\.svg$/, "")
+                    map[name] = "file://" + path
+                }
+                root.adwaitaSymbolic = map
+            }
+        }
     }
 
     function resolveIcon(icon) {
@@ -383,6 +429,9 @@ Scope {
         keepOnReload: true
         imageSupported: true
         actionsSupported: true
+        // Action identifiers may be icon names (the action-icons hint);
+        // those buttons are drawn as icons. See Logic.actionListFrom.
+        actionIconsSupported: true
         bodyMarkupSupported: true
         bodyHyperlinksSupported: true
         persistenceSupported: true
@@ -446,6 +495,12 @@ Scope {
         function invokeLast(): string {
             if (popupModel.count === 0) return "none"
             return root.invokePopupDefault(0)
+        }
+
+        // Runs one of the newest toast's action buttons, as a click does.
+        function invokeLastAction(actionId: string): string {
+            if (popupModel.count === 0) return "none"
+            return root.invokePopupAction(0, actionId)
         }
 
         // Case-sensitive substring, iterating backwards so removals do not shift
@@ -583,6 +638,61 @@ Scope {
                     radius: Theme.rounding
                     cornerRadius: Theme.rounding
                     borderWidth: Theme.borderWidth
+                }
+
+                // The label of the icon-only action button under the
+                // pointer, shown above it. Drawn here rather than as a
+                // Controls ToolTip, which a layer-shell overlay never shows,
+                // and outside the list so its clip cannot cut it off.
+                Rectangle {
+                    id: actionTip
+                    property Item target: null
+                    property string label: ""
+                    readonly property point at: target
+                        ? target.mapToItem(tray, target.width / 2, 0)
+                        : Qt.point(0, 0)
+
+                    function show(item, text) {
+                        target = item
+                        label = text
+                        actionTipDelay.restart()
+                    }
+                    function hide(item) {
+                        if (target !== item) return
+                        actionTipDelay.stop()
+                        shown = false
+                        target = null
+                    }
+                    property bool shown: false
+
+                    z: 10
+                    visible: opacity > 0
+                    opacity: shown && target ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                    width: actionTipText.implicitWidth + 14
+                    height: actionTipText.implicitHeight + 8
+                    radius: 6
+                    x: Math.max(0, Math.min(tray.width - width, at.x - width / 2))
+                    y: at.y - height - 4
+                    color: Theme.surface
+                    border.width: Theme.selectedBorderWidth
+                    border.color: Theme.selectedBorder
+
+                    Text {
+                        id: actionTipText
+                        anchors.centerIn: parent
+                        text: actionTip.label
+                        color: Theme.foreground
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 11
+                        font.bold: true
+                    }
+
+                    Timer {
+                        id: actionTipDelay
+                        interval: 300
+                        onTriggered: actionTip.shown = true
+                    }
                 }
 
                 ListView {
@@ -797,8 +907,13 @@ Scope {
                                         delegate: Rectangle {
                                             id: actionBtn
                                             required property var modelData
-                                            width: btnText.implicitWidth + 14
-                                            height: 22
+                                            // An icon-only action (action-icons hint)
+                                            // with an icon to draw; otherwise its label.
+                                            readonly property bool iconic: !!modelData.iconic
+                                                && (!!modelData.glyph || !!modelData.iconSource)
+                                            readonly property color inkColor: actionBtnMouse.containsMouse ? Theme.foreground : Theme.darkForeground
+                                            width: iconic ? 30 : btnText.implicitWidth + 14
+                                            height: iconic ? 24 : 22
                                             radius: 6
                                             color: actionBtnMouse.containsMouse ? Theme.selectedFill : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.9)
                                             border.width: Theme.selectedBorderWidth
@@ -806,6 +921,7 @@ Scope {
 
                                             Text {
                                                 id: btnText
+                                                visible: !actionBtn.iconic
                                                 anchors.centerIn: parent
                                                 text: actionBtn.modelData.text
                                                 color: Theme.foreground
@@ -814,15 +930,50 @@ Scope {
                                                 font.bold: true
                                             }
 
+                                            Text {
+                                                visible: actionBtn.iconic && !!actionBtn.modelData.glyph
+                                                anchors.centerIn: parent
+                                                text: actionBtn.modelData.glyph || ""
+                                                color: actionBtn.inkColor
+                                                font.family: Theme.fontFamily
+                                                font.pixelSize: 15
+                                            }
+
+                                            Image {
+                                                id: actionThemeIcon
+                                                visible: false
+                                                anchors.centerIn: parent
+                                                width: 14
+                                                height: 14
+                                                source: actionBtn.iconic && !actionBtn.modelData.glyph ? actionBtn.modelData.iconSource : ""
+                                                sourceSize: Qt.size(28, 28)
+                                                fillMode: Image.PreserveAspectFit
+                                            }
+
+                                            MultiEffect {
+                                                visible: actionBtn.iconic && !actionBtn.modelData.glyph
+                                                anchors.fill: actionThemeIcon
+                                                source: actionThemeIcon
+                                                colorization: 1.0
+                                                colorizationColor: actionBtn.inkColor
+                                            }
+
                                             MouseArea {
                                                 id: actionBtnMouse
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
+                                                onContainsMouseChanged: {
+                                                    if (containsMouse && actionBtn.iconic) actionTip.show(actionBtn, actionBtn.modelData.text)
+                                                    else actionTip.hide(actionBtn)
+                                                }
                                                 onClicked: {
+                                                    actionTip.hide(actionBtn)
                                                     root.invokePopupAction(row.index, actionBtn.modelData.identifier)
                                                 }
                                             }
+
+                                            Component.onDestruction: actionTip.hide(actionBtn)
                                         }
                                     }
                                 }
