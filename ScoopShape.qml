@@ -13,8 +13,7 @@ Item{
 
     required property int cornerPosition
     property color bgColor: Theme.bgc
-    // The screen corners follow the rounding; decorative uses (the
-    // Bluetooth header glyph) pin a fixed size instead.
+    // The screen corners follow the rounding.
     property real size: Theme.rounding
 
     implicitWidth: size

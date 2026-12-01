@@ -1096,7 +1096,7 @@ Scope {
                     anchors.right: parent.right
                     y: root.cardHidden ? -(height + 30) : 0
 
-                    width: root.isExpanded ? 390 + Theme.borderWidth : wifiName.implicitWidth + Theme.unit * 2 + Theme.rounding + Theme.borderWidth
+                    width: root.isExpanded ? 390 + Theme.borderWidth : wifiName.implicitWidth + wifiGlyph.width + Theme.spacing * 2.5 + Theme.rounding + Theme.borderWidth
                     height: root.isExpanded ? Math.min(520, summaryHeader.height + detailsColumn.implicitHeight + Theme.rounding + Theme.spacing * 2) + Theme.borderWidth : Theme.topIslandHeight + Theme.rounding
 
                     Behavior on width {
@@ -1164,8 +1164,8 @@ Scope {
                                 id: wifiName
                                 anchors.left: parent.left
                                 anchors.leftMargin: Theme.spacing
-                                anchors.baseline: wifiGlyph.verticalCenter
-                                anchors.baselineOffset: Theme.titleCapHeight / 2
+                                anchors.baseline: parent.top
+                                anchors.baselineOffset: wifiGlyph.centerLine + Theme.titleCapHeight / 2
                                 // Just the network name. The colour and the
                                 // animated signal bars already say it is
                                 // connecting or disconnecting; the detail is
@@ -1190,58 +1190,17 @@ Scope {
                                 font.capitalization: Font.AllUppercase
                             }
 
-                            // Custom Wi-Fi Signal Bars (Nested Rounded Rectangles)
-                            Rectangle {
+                            // The signal, as Phosphor's wifi drawn for the
+                            // screen's corner: the dot and each wave light
+                            // up as one more bar.
+                            WifiGlyph {
                                 id: wifiGlyph
                                 anchors.right: parent.right
                                 anchors.top: parent.top
-                                implicitWidth: Theme.spacing * 4.5
-                                implicitHeight: implicitWidth
-                                color: root.barColor(4)
-                                radius: Theme.spacing
-                                bottomLeftRadius: Theme.unit + Theme.spacing
-                                border.width: Theme.spacing / 2
-                                border.color: Theme.bgc
-                                Behavior on color { ColorAnimation { duration: 150 } }
-                            }
-
-                            Rectangle {
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                implicitWidth: Theme.spacing * 3.5
-                                implicitHeight: implicitWidth
-                                color: root.barColor(3)
-                                radius: Theme.spacing
-                                bottomLeftRadius: Theme.unit + Theme.spacing
-                                border.width: Theme.spacing / 2
-                                border.color: Theme.bgc
-                                Behavior on color { ColorAnimation { duration: 150 } }
-                            }
-
-                            Rectangle {
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                implicitWidth: Theme.spacing * 2.5
-                                implicitHeight: implicitWidth
-                                color: root.barColor(2)
-                                radius: Theme.spacing
-                                bottomLeftRadius: Theme.unit + Theme.spacing
-                                border.width: Theme.spacing / 2
-                                border.color: Theme.bgc
-                                Behavior on color { ColorAnimation { duration: 150 } }
-                            }
-
-                            Rectangle {
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                implicitWidth: Theme.spacing * 1.5
-                                implicitHeight: implicitWidth
-                                color: root.barColor(1)
-                                radius: Theme.spacing
-                                bottomLeftRadius: Theme.unit + Theme.spacing
-                                border.width: Theme.spacing / 2
-                                border.color: Theme.bgc
-                                Behavior on color { ColorAnimation { duration: 150 } }
+                                dotColor: root.barColor(1)
+                                nearColor: root.barColor(2)
+                                midColor: root.barColor(3)
+                                farColor: root.barColor(4)
                             }
                         }
 

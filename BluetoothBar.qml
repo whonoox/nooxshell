@@ -770,7 +770,7 @@ Scope {
                     anchors.right: parent.right
                     y: root.cardHidden ? -(height + 30) : 0
 
-                    width: root.isExpanded ? 390 + Theme.borderWidth : btLabel.implicitWidth + (batteryPill.visible ? (batteryPill.width + Theme.spacing) : 0) + Theme.unit * 2 + Theme.rounding + Theme.borderWidth
+                    width: root.isExpanded ? 390 + Theme.borderWidth : btLabel.implicitWidth + (batteryMeter.visible ? (batteryMeter.width + Theme.spacing * 1.5) : 0) + btGlyph.width + Theme.spacing * 2.5 + Theme.rounding + Theme.borderWidth
                     height: root.isExpanded ? Math.min(520, summaryHeader.height + detailsColumn.implicitHeight + Theme.rounding + Theme.spacing * 2) + Theme.borderWidth : Theme.topIslandHeight + Theme.rounding
 
                     Behavior on width {
@@ -817,6 +817,11 @@ Scope {
                             anchors.top: parent.top
                             height: Theme.topIslandHeight - Theme.borderWidth
 
+                            // How far down the label's capitals are centred:
+                            // the glyph's middle, which is where the Wi-Fi
+                            // island's glyph and label are too.
+                            readonly property real labelCenter: btGlyph.centerLine
+
                             // Click header to toggle expansion
                             MouseArea {
                                 anchors.fill: parent
@@ -838,8 +843,8 @@ Scope {
                                 id: btLabel
                                 anchors.left: parent.left
                                 anchors.leftMargin: Theme.spacing
-                                anchors.baseline: btGlyph.verticalCenter
-                                anchors.baselineOffset: Theme.titleCapHeight / 2
+                                anchors.baseline: parent.top
+                                anchors.baselineOffset: summaryHeader.labelCenter + Theme.titleCapHeight / 2
                                 text: {
                                     if (!root.adapter || !root.adapter.enabled) return "Bluetooth Off"
                                     if (root.hasConnection) {
@@ -854,69 +859,80 @@ Scope {
                                 font.capitalization: Font.AllUppercase
                             }
 
-                            // Small Pill Badge with Percentage as Number
-                            Rectangle {
-                                id: batteryPill
+                            // The connected device's battery, as the battery
+                            // island draws the laptop's but lying down and
+                            // small: four bars that go out one by one from the
+                            // right as it drains, the last one turning yellow,
+                            // then red, and the percentage beside them; at
+                            // this size it does not read between the bars.
+                            Row {
+                                id: batteryMeter
                                 visible: root.hasConnection && root.primaryConnectedDevice.batteryAvailable && root.primaryConnectedDevice.battery > 0
                                 anchors.left: btLabel.right
-                                anchors.leftMargin: Theme.spacing
-                                anchors.verticalCenter: btGlyph.verticalCenter
-                                height: 18
-                                width: batteryText.implicitWidth + 12
-                                radius: 9
-                                color: root.hasConnection && root.primaryConnectedDevice.battery < 0.2 
-                                    ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.25)
-                                    : (root.hasConnection && root.primaryConnectedDevice.battery < 0.4 
-                                        ? Qt.rgba(Theme.yellow.r, Theme.yellow.g, Theme.yellow.b, 0.25)
-                                        : Qt.rgba(Theme.brand.r, Theme.brand.g, Theme.brand.b, 0.25))
-                                border.color: root.hasConnection && root.primaryConnectedDevice.battery < 0.2 
-                                    ? Theme.red 
-                                    : (root.hasConnection && root.primaryConnectedDevice.battery < 0.4 ? Theme.yellow : Theme.brand)
-                                border.width: 1
+                                anchors.leftMargin: Theme.spacing * 1.5
+                                y: summaryHeader.labelCenter - height / 2
+                                height: Math.round(Theme.titleCapHeight)
+                                spacing: 2
 
+                                readonly property real level: root.hasConnection ? root.primaryConnectedDevice.battery : 0
+                                readonly property bool critical: level <= 0.20
+                                readonly property real barWidth: 5
+                                readonly property real endRadius: height / 2
+
+                                Rectangle {
+                                    width: batteryMeter.barWidth
+                                    height: parent.height
+                                    radius: 1.5
+                                    topLeftRadius: batteryMeter.endRadius
+                                    bottomLeftRadius: batteryMeter.endRadius
+                                    color: batteryMeter.critical ? Theme.red : (batteryMeter.level <= 0.25 ? Theme.yellow : Theme.brand)
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                }
+                                Rectangle {
+                                    width: batteryMeter.barWidth
+                                    height: parent.height
+                                    radius: 1.5
+                                    color: batteryMeter.level <= 0.25 ? Theme.brandBgc : Theme.brand
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                }
+                                Rectangle {
+                                    width: batteryMeter.barWidth
+                                    height: parent.height
+                                    radius: 1.5
+                                    color: batteryMeter.level <= 0.50 ? Theme.brandBgc : Theme.brand
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                }
+                                Rectangle {
+                                    width: batteryMeter.barWidth
+                                    height: parent.height
+                                    radius: 1.5
+                                    topRightRadius: batteryMeter.endRadius
+                                    bottomRightRadius: batteryMeter.endRadius
+                                    color: batteryMeter.level <= 0.75 ? Theme.brandBgc : Theme.brand
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                }
                                 Text {
                                     id: batteryText
-                                    anchors.centerIn: parent
-                                    text: root.hasConnection ? Model.formatBattery(root.primaryConnectedDevice.battery) : ""
-                                    color: root.hasConnection && root.primaryConnectedDevice.battery < 0.2 
-                                        ? Theme.red 
-                                        : (root.hasConnection && root.primaryConnectedDevice.battery < 0.4 ? Theme.yellow : Theme.brand)
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 10
-                                    font.bold: true
+                                    // Its figures centred on the bars' middle.
+                                    anchors.baseline: parent.verticalCenter
+                                    anchors.baselineOffset: Theme.titleCapHeight * font.pixelSize / Theme.titleSize / 2
+                                    leftPadding: 3
+                                    text: Math.round(batteryMeter.level * 100)
+                                    color: batteryMeter.critical ? Theme.red : Theme.brand
+                                    font.family: Theme.displayFont
+                                    font.pixelSize: Theme.readoutSize
+                                    font.weight: Theme.titleWeight
                                 }
                             }
 
-                            // Bluetooth Nested Concentric Scoops (Matching aesthetic design)
-                            ScoopShape {
+                            // Phosphor's bluetooth rune drawn for the
+                            // screen's corner, lit while a device is
+                            // connected.
+                            BluetoothGlyph {
                                 id: btGlyph
-                                bgColor: root.hasConnection ? Theme.brand : Theme.brandBgc
-                                anchors.top: parent.top
                                 anchors.right: parent.right
-                                cornerPosition: scoopPosition.bottomLeft
-                                size: Theme.unit
-                            }
-
-                            ScoopShape {
-                                bgColor: root.hasConnection ? Theme.brand : Theme.brandBgc
                                 anchors.top: parent.top
-                                anchors.right: parent.right
-                                anchors.rightMargin: Theme.spacing
-                                anchors.topMargin: Theme.spacing
-                                scale: 0.7
-                                cornerPosition: scoopPosition.bottomLeft
-                                size: Theme.unit
-                            }
-
-                            ScoopShape {
-                                bgColor: root.hasConnection ? Theme.brand : Theme.brandBgc
-                                anchors.top: parent.top
-                                anchors.right: parent.right
-                                anchors.rightMargin: Theme.spacing * 2
-                                anchors.topMargin: Theme.spacing * 2
-                                scale: 0.5
-                                cornerPosition: scoopPosition.bottomLeft
-                                size: Theme.unit
+                                color: root.hasConnection ? Theme.brand : Theme.brandBgc
                             }
                         }
 
