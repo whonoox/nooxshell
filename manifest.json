@@ -60,6 +60,7 @@
     { "src": "BrightnessBar.qml", "dest": "~/.config/quickshell/BrightnessBar.qml" },
     { "src": "ConfirmDialog.qml", "dest": "~/.config/quickshell/ConfirmDialog.qml" },
     { "src": "CursorXRay.qml", "dest": "~/.config/quickshell/CursorXRay.qml" },
+    { "src": "CursorGlyphs.js", "dest": "~/.config/quickshell/CursorGlyphs.js" },
     { "src": "MenuModel.js", "dest": "~/.config/quickshell/MenuModel.js" },
     { "src": "NotificationLogic.js", "dest": "~/.config/quickshell/NotificationLogic.js" },
     { "src": "NotificationPanel.qml", "dest": "~/.config/quickshell/NotificationPanel.qml" },

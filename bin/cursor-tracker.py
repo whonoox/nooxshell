@@ -22,6 +22,10 @@ if not runtime or not sig:
 sock_path = f"{runtime}/hypr/{sig}/.socket.sock"
 last = ""
 
+# The position alone: the shapes need the compiled tracker (src/cursor_tracker.c).
+sys.stdout.write("legacy\n")
+sys.stdout.flush()
+
 while running:
     try:
         s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

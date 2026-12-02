@@ -510,6 +510,8 @@ main() {
     # The pre-rename state directory, in case the install was never
     # migrated.
     rm -rf "$HOME/.local/state/omarchy-islands"
+    # The blank cursor theme the X-Ray cursor's tracker wrote.
+    rm -rf "$HOME/.local/share/icons/nooxshell-xray"
   fi
 
   revive_stock_shell

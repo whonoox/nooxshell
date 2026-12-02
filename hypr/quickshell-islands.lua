@@ -628,6 +628,94 @@ function QsKeys.set(on)
   end)
 end
 
+-- The X-Ray cursor. The shell draws it, in the shape the real cursor would
+-- have, and Hyprland has no way to ask for that shape. So while X-Ray is on
+-- the real cursor is drawn from a theme of blank images, nooxshell-xray,
+-- which bin/cursor-tracker writes: the size of each image is the number of
+-- its shape, and the tracker reads the size back through the cursor capture
+-- protocol. The real cursor is on screen the whole time, only transparent.
+--
+-- QsCursor.set swaps that theme in and out. Hyprland keeps the image it is
+-- showing when the theme changes, so the cursor is hidden for a moment and
+-- shown again, which makes it draw the image anew from the new theme. It
+-- looks at cursor.invisible twice a second, hence the wait. The shell bridges
+-- the gap with its own cursor, so nothing is seen of it.
+--
+-- The blank theme is kept out of GSettings, where Hyprland would otherwise
+-- copy its name for the applications to load.
+QsCursor = QsCursor or {}
+M.cursor = QsCursor
+
+local XRAY_CURSOR = "nooxshell-xray"
+
+-- A little over the half second between Hyprland's looks at cursor.invisible.
+local CURSOR_HIDDEN_MS = 550
+
+-- The cursor to go back to: the one the session started with, as Hyprland
+-- itself picks it.
+local function session_cursor()
+  local hyprcursor = hl.get_config("cursor.enable_hyprcursor") and os.getenv("HYPRCURSOR_THEME")
+  if hyprcursor == "" then
+    hyprcursor = nil
+  end
+  local theme = hyprcursor or os.getenv("XCURSOR_THEME")
+  if not theme or theme == "" or theme == XRAY_CURSOR or theme == "omarchy-startup" then
+    theme = "default"
+  end
+  local size = tonumber((hyprcursor and os.getenv("HYPRCURSOR_SIZE")) or os.getenv("XCURSOR_SIZE")) or 24
+  if size <= 0 then
+    size = 24
+  end
+  return theme, math.floor(size)
+end
+
+function QsCursor.set(on)
+  on = on and true or false
+  if (QsCursor.on or false) == on then
+    return
+  end
+  QsCursor.on = on
+  QsCursor.seq = (QsCursor.seq or 0) + 1
+  QsCursor.swapped = os.time()
+  local seq = QsCursor.seq
+
+  if on then
+    if QsCursor.sync == nil then
+      QsCursor.sync = hl.get_config("cursor.sync_gsettings_theme")
+    end
+    hl.config({ cursor = { invisible = true, sync_gsettings_theme = false } })
+    -- The tracker reads the shape off an image loaded at size 24.
+    hl.exec_cmd("hyprctl setcursor " .. XRAY_CURSOR .. " 24")
+  else
+    local theme, size = session_cursor()
+    hl.config({ cursor = { invisible = true } })
+    hl.exec_cmd("hyprctl setcursor '" .. theme:gsub("'", "'\\''") .. "' " .. size)
+  end
+
+  hl.timer(function()
+    -- Toggled again meanwhile: that call's own timer shows the cursor.
+    if QsCursor.seq ~= seq then
+      return
+    end
+    hl.config({ cursor = { invisible = false } })
+    if not on and QsCursor.sync ~= nil then
+      hl.config({ cursor = { sync_gsettings_theme = QsCursor.sync } })
+      QsCursor.sync = nil
+    end
+  end, { timeout = CURSOR_HIDDEN_MS, type = "oneshot" })
+end
+
+-- The real cursor back, for a shell that is stopping. One that is already
+-- on its way back is left to it: showing it now, before Hyprland has seen it
+-- hidden, would leave the blank image on screen.
+function QsCursor.restore()
+  if QsCursor.on then
+    QsCursor.set(false)
+  elseif os.time() - (QsCursor.swapped or 0) > 2 then
+    hl.config({ cursor = { invisible = false } })
+  end
+end
+
 M.decorations()
 M.apply()
 M.tile_bindings()

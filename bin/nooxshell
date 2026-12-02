@@ -448,8 +448,9 @@ cmd_stop() {
     return 0
   }
 
-  # Ensure hardware cursor is visible if X-Ray was active
-  hyprctl eval 'hl.config({ cursor = { invisible = false } })' >/dev/null 2>&1 || true
+  # The real cursor back, if X-Ray was on: its own theme in place of the
+  # blank one (QsCursor in hypr/quickshell-islands.lua), and not hidden.
+  hyprctl eval 'if QsCursor and QsCursor.restore then QsCursor.restore() else hl.config({ cursor = { invisible = false } }) end' >/dev/null 2>&1 || true
 
   qs kill -p "$QS_PATH" >/dev/null 2>&1 || kill "$pid" 2>/dev/null || true
 
