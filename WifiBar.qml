@@ -58,6 +58,20 @@ Scope {
     readonly property bool hasConnection: connectedNetwork !== undefined && connectedNetwork !== null
     readonly property real signalStrength: hasConnection && connectedNetwork.signalStrength !== undefined ? connectedNetwork.signalStrength : 0
 
+    // Joined to a network that does not reach the internet: no way out
+    // past the router, or a page to sign in on first. NetworkManager's
+    // check is for the whole machine, so a working cable keeps this quiet.
+    readonly property bool noInternet: hasConnection && !isConnecting && !isDisconnecting
+        && (Networking.connectivity === NetworkConnectivity.Limited
+            || Networking.connectivity === NetworkConnectivity.Portal)
+
+    // NetworkManager checks only every few minutes on its own; ask again
+    // whenever the island comes up, so what it shows is current.
+    function recheckInternet() {
+        if (Networking.canCheckConnectivity) Networking.checkConnectivity()
+    }
+    onHudVisibleChanged: if (hudVisible) recheckInternet()
+
     property bool weakSignal: hasConnection && signalStrength >= 0
     property bool mediumSignal: hasConnection && signalStrength >= 0.25
     property bool strongSignal: hasConnection && signalStrength >= 0.5
@@ -417,6 +431,7 @@ Scope {
 
     onIsExpandedChanged: {
         if (isExpanded) {
+            recheckInternet()
             focusPrimed = false
             focusPrimeTimer.restart()
             focusSection = networksCount > 0 ? "wifi" : "dns"
@@ -1201,6 +1216,7 @@ Scope {
                                 nearColor: root.barColor(2)
                                 midColor: root.barColor(3)
                                 farColor: root.barColor(4)
+                                alert: root.noInternet
                             }
                         }
 

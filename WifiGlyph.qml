@@ -9,6 +9,10 @@ import QtQuick.Shapes
 // circle, all three around one centre, so they stay evenly apart. Each of
 // the four parts takes its own colour, weakest signal first, so the island
 // can light them as signal bars.
+//
+// alert turns the glyph into an exclamation mark standing on its head: the
+// dot is the mark's, a stem hangs under it down the glyph's right side, and
+// the waves stop short of the stem.
 Item {
     id: root
 
@@ -16,6 +20,9 @@ Item {
     property color nearColor: Theme.brand
     property color midColor: Theme.brand
     property color farColor: Theme.brand
+
+    property bool alert: false
+    property color alertColor: Theme.yellow
 
     // Phosphor's bold weight: waves two line widths apart. span is from
     // the dot to the outer wave. The line is an odd number of pixels wide
@@ -41,16 +48,34 @@ Item {
     implicitWidth: clear + span + stroke / 2
     implicitHeight: implicitWidth
 
+    // As the mark's dot it is a pixel wider again, like a mark's dot over
+    // its stem, and centred over the stem.
+    readonly property real markRadius: dotRadius + 0.5
+    // The space between the stem and the dot above it, and the waves
+    // beside it: a line's width.
+    readonly property real stemGap: stroke
+
     Rectangle {
         // Its extra pixel goes toward the corner, which also puts it on
         // whole pixels.
-        x: root.dotX - root.dotRadius + 0.5
-        y: root.dotY - root.dotRadius - 0.5
-        width: root.dotRadius * 2
+        x: root.alert ? root.dotX - root.markRadius : root.dotX - root.dotRadius + 0.5
+        y: root.alert ? root.dotY - root.markRadius : root.dotY - root.dotRadius - 0.5
+        width: (root.alert ? root.markRadius : root.dotRadius) * 2
         height: width
-        radius: root.dotRadius
-        color: root.dotColor
+        radius: width / 2
+        color: root.alert ? root.alertColor : root.dotColor
         Behavior on color { ColorAnimation { duration: 150 } }
+    }
+
+    // The mark's stem, from under the dot to level with the outer wave.
+    Rectangle {
+        visible: root.alert
+        x: root.dotX - root.stroke / 2
+        y: root.dotY + root.markRadius + root.stemGap
+        width: root.stroke
+        height: root.dotY + root.span + root.stroke / 2 - y
+        radius: root.stroke / 2
+        color: root.alertColor
     }
 
     component Wave: ShapePath {
@@ -80,12 +105,20 @@ Item {
         PathLine { x: root.dotX; y: root.dotY + wave.reach }
     }
 
-    Shape {
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
+    // The waves, cut off short of the stem when there is one.
+    Item {
+        width: root.alert ? root.dotX - root.stroke / 2 - root.stemGap : root.width
+        height: root.height
+        clip: root.alert
 
-        Wave { ring: 1; strokeColor: root.nearColor }
-        Wave { ring: 2; strokeColor: root.midColor }
-        Wave { ring: 3; strokeColor: root.farColor }
+        Shape {
+            width: root.width
+            height: root.height
+            preferredRendererType: Shape.CurveRenderer
+
+            Wave { ring: 1; strokeColor: root.nearColor }
+            Wave { ring: 2; strokeColor: root.midColor }
+            Wave { ring: 3; strokeColor: root.farColor }
+        }
     }
 }

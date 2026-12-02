@@ -863,8 +863,8 @@ Scope {
                             // island draws the laptop's but lying down and
                             // small: four bars that go out one by one from the
                             // right as it drains, the last one turning yellow,
-                            // then red, and the percentage beside them; at
-                            // this size it does not read between the bars.
+                            // then red. The percentage itself is on the
+                            // device's row in the full panel.
                             Row {
                                 id: batteryMeter
                                 visible: root.hasConnection && root.primaryConnectedDevice.batteryAvailable && root.primaryConnectedDevice.battery > 0
@@ -910,18 +910,6 @@ Scope {
                                     bottomRightRadius: batteryMeter.endRadius
                                     color: batteryMeter.level <= 0.75 ? Theme.brandBgc : Theme.brand
                                     Behavior on color { ColorAnimation { duration: 120 } }
-                                }
-                                Text {
-                                    id: batteryText
-                                    // Its figures centred on the bars' middle.
-                                    anchors.baseline: parent.verticalCenter
-                                    anchors.baselineOffset: Theme.titleCapHeight * font.pixelSize / Theme.titleSize / 2
-                                    leftPadding: 3
-                                    text: Math.round(batteryMeter.level * 100)
-                                    color: batteryMeter.critical ? Theme.red : Theme.brand
-                                    font.family: Theme.displayFont
-                                    font.pixelSize: Theme.readoutSize
-                                    font.weight: Theme.titleWeight
                                 }
                             }
 
