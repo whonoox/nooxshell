@@ -1203,6 +1203,9 @@ Scope {
                                 font.pixelSize: Theme.titleSize
                                 font.weight: Theme.titleWeight
                                 font.capitalization: Font.AllUppercase
+                                // A long name is cut short of the rates.
+                                width: rateReadout.visible ? Math.min(implicitWidth, rateReadout.x - Theme.spacing * 2 - x) : implicitWidth
+                                elide: Text.ElideRight
                             }
 
                             // The signal, as Phosphor's wifi drawn for the
@@ -1217,6 +1220,34 @@ Scope {
                                 midColor: root.barColor(3)
                                 farColor: root.barColor(4)
                                 alert: root.noInternet
+                            }
+
+                            // What is moving over the connection right now,
+                            // down then up, beside the glyph once the island
+                            // is opened.
+                            Row {
+                                id: rateReadout
+                                visible: opacity > 0
+                                opacity: root.isExpanded && root.hasConnection ? 1 : 0
+                                Behavior on opacity { NumberAnimation { duration: 150 } }
+                                anchors.right: wifiGlyph.left
+                                anchors.rightMargin: Theme.spacing * 1.5
+                                // A row has no baseline of its own: it takes
+                                // its text's, to sit on the name's.
+                                baselineOffset: downRate.baselineOffset
+                                anchors.baseline: wifiName.baseline
+                                spacing: Theme.spacing * 2
+
+                                component Rate: Text {
+                                    color: Theme.brand
+                                    font.family: Theme.displayFont
+                                    font.pixelSize: Theme.readoutSize
+                                    font.weight: Theme.titleWeight
+                                    font.capitalization: Font.AllUppercase
+                                }
+
+                                Rate { id: downRate; text: "\u2193 " + Model.formatRate(root.downloadRate) }
+                                Rate { text: "\u2191 " + Model.formatRate(root.uploadRate) }
                             }
                         }
 
@@ -1407,12 +1438,6 @@ Scope {
 
                                 Text { text: "Loss:"; color: Theme.darkForeground; font.family: Theme.fontFamily; font.pixelSize: 10 }
                                 Text { text: Model.formatPacketLoss(root.internetPingPacketLoss, root.hasPingSamples); color: root.internetPingPacketLoss > 0 ? Theme.red : Theme.lightForeground; font.family: Theme.fontFamily; font.pixelSize: 10; font.bold: true }
-
-                                Text { text: "Down:"; color: Theme.darkForeground; font.family: Theme.fontFamily; font.pixelSize: 10 }
-                                Text { text: Model.formatRate(root.downloadRate); color: Theme.blue; font.family: Theme.fontFamily; font.pixelSize: 10; font.bold: true }
-
-                                Text { text: "Up:"; color: Theme.darkForeground; font.family: Theme.fontFamily; font.pixelSize: 10 }
-                                Text { text: Model.formatRate(root.uploadRate); color: Theme.magenta; font.family: Theme.fontFamily; font.pixelSize: 10; font.bold: true }
 
                                 Text { text: "IP:"; color: Theme.darkForeground; font.family: Theme.fontFamily; font.pixelSize: 10 }
                                 Text { text: root.info.ip || "--"; color: Theme.brightForeground; font.family: Theme.fontFamily; font.pixelSize: 10; font.bold: true }
