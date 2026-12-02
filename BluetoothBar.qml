@@ -68,6 +68,22 @@ Scope {
     readonly property var primaryConnectedDevice: connectedDevices.length > 0 ? connectedDevices[0] : null
     readonly property bool hasConnection: primaryConnectedDevice !== null
 
+    // The connected device's battery, where it reports one.
+    readonly property bool hasBattery: hasConnection && primaryConnectedDevice.batteryAvailable && primaryConnectedDevice.battery > 0
+    readonly property real batteryLevel: hasBattery ? primaryConnectedDevice.battery : 0
+
+    // The colour of one of the glyph's four parts, 1 being the dot in the
+    // corner and 4 the tails. They are the battery in quarters and go out
+    // from the tails inward as it drains, the dot turning yellow when it is
+    // the last one lit, then red. A device that reports no battery lights
+    // all four.
+    function batteryColor(part) {
+        if (!root.hasConnection) return Theme.brandBgc
+        if (!root.hasBattery) return Theme.brand
+        if (part === 1) return root.batteryLevel <= 0.20 ? Theme.red : (root.batteryLevel <= 0.25 ? Theme.yellow : Theme.brand)
+        return root.batteryLevel > (part - 1) * 0.25 ? Theme.brand : Theme.brandBgc
+    }
+
     // Connection Monitoring for Auto-Reveal on Connect
     readonly property string connectedDevicesKey: {
         var _ = deviceStateVersion
@@ -770,7 +786,7 @@ Scope {
                     anchors.right: parent.right
                     y: root.cardHidden ? -(height + 30) : 0
 
-                    width: root.isExpanded ? 390 + Theme.borderWidth : btLabel.implicitWidth + (batteryMeter.visible ? (batteryMeter.width + Theme.spacing * 1.5) : 0) + btGlyph.width + Theme.spacing * 2.5 + Theme.rounding + Theme.borderWidth
+                    width: root.isExpanded ? 390 + Theme.borderWidth : btLabel.implicitWidth + btGlyph.width + Theme.spacing * 2.5 + Theme.rounding + Theme.borderWidth
                     height: root.isExpanded ? Math.min(520, summaryHeader.height + detailsColumn.implicitHeight + Theme.rounding + Theme.spacing * 2) + Theme.borderWidth : Theme.topIslandHeight + Theme.rounding
 
                     Behavior on width {
@@ -859,68 +875,35 @@ Scope {
                                 font.capitalization: Font.AllUppercase
                             }
 
-                            // The connected device's battery, as the battery
-                            // island draws the laptop's but lying down and
-                            // small: four bars that go out one by one from the
-                            // right as it drains, the last one turning yellow,
-                            // then red. The percentage itself is on the
-                            // device's row in the full panel.
-                            Row {
-                                id: batteryMeter
-                                visible: root.hasConnection && root.primaryConnectedDevice.batteryAvailable && root.primaryConnectedDevice.battery > 0
-                                anchors.left: btLabel.right
-                                anchors.leftMargin: Theme.spacing * 1.5
-                                y: summaryHeader.labelCenter - height / 2
-                                height: Math.round(Theme.titleCapHeight)
-                                spacing: 2
-
-                                readonly property real level: root.hasConnection ? root.primaryConnectedDevice.battery : 0
-                                readonly property bool critical: level <= 0.20
-                                readonly property real barWidth: 5
-                                readonly property real endRadius: height / 2
-
-                                Rectangle {
-                                    width: batteryMeter.barWidth
-                                    height: parent.height
-                                    radius: 1.5
-                                    topLeftRadius: batteryMeter.endRadius
-                                    bottomLeftRadius: batteryMeter.endRadius
-                                    color: batteryMeter.critical ? Theme.red : (batteryMeter.level <= 0.25 ? Theme.yellow : Theme.brand)
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-                                }
-                                Rectangle {
-                                    width: batteryMeter.barWidth
-                                    height: parent.height
-                                    radius: 1.5
-                                    color: batteryMeter.level <= 0.25 ? Theme.brandBgc : Theme.brand
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-                                }
-                                Rectangle {
-                                    width: batteryMeter.barWidth
-                                    height: parent.height
-                                    radius: 1.5
-                                    color: batteryMeter.level <= 0.50 ? Theme.brandBgc : Theme.brand
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-                                }
-                                Rectangle {
-                                    width: batteryMeter.barWidth
-                                    height: parent.height
-                                    radius: 1.5
-                                    topRightRadius: batteryMeter.endRadius
-                                    bottomRightRadius: batteryMeter.endRadius
-                                    color: batteryMeter.level <= 0.75 ? Theme.brandBgc : Theme.brand
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-                                }
-                            }
-
-                            // Phosphor's bluetooth rune drawn for the
-                            // screen's corner, lit while a device is
-                            // connected.
+                            // Phosphor's bluetooth rune taken apart for the
+                            // screen's corner. Its four parts are the
+                            // connected device's battery, as the Wi-Fi
+                            // glyph's are the signal.
                             BluetoothGlyph {
                                 id: btGlyph
                                 anchors.right: parent.right
                                 anchors.top: parent.top
-                                color: root.hasConnection ? Theme.brand : Theme.brandBgc
+                                dotColor: root.batteryColor(1)
+                                nearColor: root.batteryColor(2)
+                                farColor: root.batteryColor(3)
+                                tailColor: root.batteryColor(4)
+                            }
+
+                            // The figure the glyph's parts stand for, beside
+                            // it once the island is opened.
+                            Text {
+                                id: batteryText
+                                visible: opacity > 0
+                                opacity: root.isExpanded && root.hasBattery ? 1 : 0
+                                Behavior on opacity { NumberAnimation { duration: 150 } }
+                                anchors.right: btGlyph.left
+                                anchors.rightMargin: Theme.spacing * 1.5
+                                anchors.baseline: btLabel.baseline
+                                text: Model.formatBattery(root.batteryLevel)
+                                color: root.batteryColor(1)
+                                font.family: Theme.displayFont
+                                font.pixelSize: Theme.titleSize
+                                font.weight: Theme.titleWeight
                             }
                         }
 

@@ -2,101 +2,94 @@ import QtQuick
 import QtQuick.Shapes
 
 // The Bluetooth island's glyph: Phosphor's bold bluetooth rune, in its
-// round-capped line, turned an eighth of a turn and redrawn for the screen's
-// top-right corner, which it is anchored in. The spine runs across the
-// corner; the rune's two points, which would face into it, are drawn as one,
-// so its two triangles share a right angle in the corner with a line from
-// the spine's middle out to it. That corner is the only sharp one: the
-// spine's two ends are rounded. The two tails run level and upright from
-// the middle, stopping short of the spine's ends.
+// round-capped line, turned an eighth of a turn and taken apart for the
+// screen's top-right corner, which it is anchored in. The rune's two points,
+// which would face into the corner, are one dot in it, as the Wi-Fi glyph's
+// is. Its two triangles are down to the line across each: two parallel
+// slanted lines, each ending level with the dot and under it, where the
+// Wi-Fi glyph's waves end. Beyond them are the two tails, one level and one
+// upright, meeting at a right angle that points back at the corner. Each of
+// the four parts takes its own colour, nearest the corner first, so the
+// island can light them as a battery meter.
 Item {
     id: root
 
-    property color color: Theme.brand
+    property color dotColor: Theme.brand
+    property color nearColor: Theme.brand
+    property color farColor: Theme.brand
+    property color tailColor: Theme.brand
 
     // The same line, size and place in the corner as the Wi-Fi island's
-    // glyph. span is the triangle's side. The line is an odd number of
-    // pixels wide and centred on half pixels, so the straight lines stay
+    // glyph. span is from the dot to the tails' ends. The line is an odd
+    // number of pixels wide and centred on half pixels, so the tails stay
     // sharp.
     readonly property real stroke: 3
     readonly property real span: Theme.unit - 2
-    readonly property real half: span / 2
-    readonly property real tail: half * 0.75
-    // The rounding at the spine's ends, and how far along each side from
-    // the end it starts: the two sides meet there at half a right angle.
-    readonly property real endRadius: 2.5
-    readonly property real endRun: endRadius * (1 + Math.SQRT2)
-    // How far in from both screen edges the corner is: what centres the
-    // triangles in a top island's height.
+    // A pixel wider than the line, as a round dot the line's own width
+    // looks smaller than it.
+    readonly property real dotRadius: (stroke + 1) / 2
+    // How far along from the dot each slanted line ends, and how far along
+    // both ways the tails meet. In these proportions the dot, the two lines
+    // and the tails' corner are evenly apart.
+    readonly property real nearReach: span * 4 / 9
+    readonly property real farReach: span * 8 / 9
+    readonly property real meet: span * 2 / 3
+    // How far in from both screen edges the dot is: what centres the glyph
+    // in a top island's height.
     readonly property real clear: (Theme.topIslandHeight - Theme.borderWidth - span) / 2
 
-    readonly property real cornerX: width - clear
-    readonly property real cornerY: clear
-    readonly property real middleX: cornerX - half
-    readonly property real middleY: cornerY + half
+    readonly property real dotX: width - clear
+    readonly property real dotY: clear
 
     // The glyph's middle, measured down from its top, for a label to sit on.
-    readonly property real centerLine: middleY
+    readonly property real centerLine: clear + span / 2
 
     implicitWidth: clear + span + stroke / 2
     implicitHeight: implicitWidth
 
-    // Drawn solid and faded as a whole, so a dim colour does not show
-    // darker where the lines cross.
-    opacity: color.a
-    layer.enabled: true
-    layer.smooth: true
+    Rectangle {
+        // Its extra pixel goes toward the corner, which also puts it on
+        // whole pixels.
+        x: root.dotX - root.dotRadius + 0.5
+        y: root.dotY - root.dotRadius - 0.5
+        width: root.dotRadius * 2
+        height: width
+        radius: width / 2
+        color: root.dotColor
+        Behavior on color { ColorAnimation { duration: 150 } }
+    }
+
+    component Line: ShapePath {
+        strokeWidth: root.stroke
+        fillColor: "transparent"
+        capStyle: ShapePath.RoundCap
+        joinStyle: ShapePath.RoundJoin
+        Behavior on strokeColor { ColorAnimation { duration: 150 } }
+    }
+
+    // From level with the dot, slanting down to under it.
+    component Slant: Line {
+        id: slant
+        property real reach: 0
+        startX: root.dotX - reach
+        startY: root.dotY
+        PathLine { x: root.dotX; y: root.dotY + slant.reach }
+    }
 
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 
-        // The two triangles' outline: top, right, and the spine back.
-        ShapePath {
-            strokeWidth: root.stroke
-            strokeColor: Qt.rgba(root.color.r, root.color.g, root.color.b, 1)
-            fillColor: "transparent"
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
+        Slant { reach: root.nearReach; strokeColor: root.nearColor }
+        Slant { reach: root.farReach; strokeColor: root.farColor }
 
-            startX: root.cornerX - root.span + root.endRun
-            startY: root.cornerY
-            PathLine { x: root.cornerX; y: root.cornerY }
-            PathLine { x: root.cornerX; y: root.cornerY + root.span - root.endRun }
-            PathArc {
-                x: root.cornerX - root.endRun * Math.SQRT1_2
-                y: root.cornerY + root.span - root.endRun * Math.SQRT1_2
-                radiusX: root.endRadius
-                radiusY: root.endRadius
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.cornerX - root.span + root.endRun * Math.SQRT1_2
-                y: root.cornerY + root.endRun * Math.SQRT1_2
-            }
-            PathArc {
-                x: root.cornerX - root.span + root.endRun
-                y: root.cornerY
-                radiusX: root.endRadius
-                radiusY: root.endRadius
-                direction: PathArc.Clockwise
-            }
-        }
-
-        // From the middle: out to the corner, and the two tails.
-        ShapePath {
-            strokeWidth: root.stroke
-            strokeColor: Qt.rgba(root.color.r, root.color.g, root.color.b, 1)
-            fillColor: "transparent"
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
-
-            startX: root.cornerX
-            startY: root.cornerY
-            PathLine { x: root.middleX; y: root.middleY }
-            PathMove { x: root.middleX - root.tail; y: root.middleY }
-            PathLine { x: root.middleX; y: root.middleY }
-            PathLine { x: root.middleX; y: root.middleY + root.tail }
+        // The tails: in from the left, and down.
+        Line {
+            strokeColor: root.tailColor
+            startX: root.dotX - root.span
+            startY: root.dotY + root.meet
+            PathLine { x: root.dotX - root.meet; y: root.dotY + root.meet }
+            PathLine { x: root.dotX - root.meet; y: root.dotY + root.span }
         }
     }
 }
