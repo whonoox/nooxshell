@@ -1,10 +1,84 @@
-# Nooxshell
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/nooxshell-wordmark-mint.svg">
+    <img src="docs/logo/nooxshell-wordmark-jade.svg" alt="nooxshell" width="560">
+  </picture>
+</h1>
 
 A floating-island desktop shell for [Omarchy](https://omarchy.org), built on
 [Quickshell](https://quickshell.org). Panels float over the stock Omarchy
 desktop as single-vector "scoop" shapes with a compositor-level X-Ray blur.
 
 Managed with the `nooxshell` command.
+
+<a href="https://github.com/whonoox/nooxshell/releases/download/v1.1.0-nightly.1/nooxshell-launch.mp4">
+  <img src="docs/screenshots/launch-video.webp" alt="Play the Nooxshell launch video (2:58)">
+</a>
+
+The launch video, from the install to every island (2:58, music: Nerliv —
+Addis Ketema).
+
+## A tour
+
+![Workspace bar, clock, Wi-Fi and battery islands over three terminals, with a notification in the corner](docs/screenshots/hero.webp)
+
+An island comes out of the screen's edge only while it has something to
+show: the workspace bar, the clock, Wi-Fi and the battery here, and a
+notification in the bottom-right corner. Windows are see-through, so the
+blurred wallpaper shows behind them as it does behind the islands.
+
+![A tile group picked on the right column, then moved to the left](docs/screenshots/tile-groups.webp)
+
+[Tile groups](#tile-groups), new in nightly. A dot on each split stands for
+the windows on both sides of it. Hovering the right column's dot picks
+those two windows and closes the gap between them, so they read as one
+piece (top). `Super+Shift+←` then moves the whole group, which trades
+places with the left column (bottom).
+
+![The Wi-Fi island in four Omarchy themes](docs/screenshots/themes.webp)
+
+The islands take every color from the current Omarchy theme and follow it
+live: the same Wi-Fi island in Nooxnpaints, Catppuccin, Gruvbox and
+Flexoki Light.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/wifi.webp" alt="The Wi-Fi island expanded"></td>
+    <td width="50%"><img src="docs/screenshots/toggles.webp" alt="The toggles island as an L in the bottom-left corner"></td>
+  </tr>
+  <tr>
+    <td>Wi-Fi: down and up rates beside the glyph, ping and loss, a DNS
+    switch (DHCP, Cloudflare, Google) and the networks around.</td>
+    <td>The <a href="#the-toggles-island">toggles island</a>, an L in the
+    corner: system toggles up the edge, input ones along the bottom.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/volume.webp" alt="The volume island with two output devices"></td>
+    <td><img src="docs/screenshots/notification.webp" alt="A notification with two action buttons"></td>
+  </tr>
+  <tr>
+    <td>Volume with every output device side by side: arrows pick one and
+    set its level, <code>Enter</code> switches to it.</td>
+    <td>Notifications, with their action buttons, on their own island in
+    the corner.</td>
+  </tr>
+</table>
+
+![The Omarchy menu, the apps grid and the emoji picker](docs/screenshots/menu.webp)
+
+The Omarchy menu as an island card, with the apps grid
+(`Super+Alt+Space`) and the emoji picker (`Super+Ctrl+E`) on the same card.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/wallpapers.webp" alt="The wallpaper picker"></td>
+    <td width="50%"><img src="docs/screenshots/theme-picker.webp" alt="The theme picker"></td>
+  </tr>
+  <tr>
+    <td>The wallpaper picker (<code>Super+Ctrl+Space</code>).</td>
+    <td>The theme picker (<code>Super+Shift+Ctrl+Space</code>).</td>
+  </tr>
+</table>
 
 ## Install
 
@@ -249,6 +323,7 @@ system/                       the one system file, added on Dells only
 *.qml, *.js                   the shell
 decorations/                  vector assets
 fonts/                        NooxFont and its license
+docs/                         the distribution plan, the README screenshots and the logo
 ```
 
 ## Fonts
