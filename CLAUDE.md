@@ -85,7 +85,7 @@ bin/nooxshell             CLI (see below), installed to ~/.local/bin/nooxshell
 bin/*                     helpers installed to ~/.config/quickshell/bin: audio-outputs,
                           notification-sounds, picker-*, cursor-tracker (ELF) + cursor-tracker.py fallback
 install.sh / uninstall.sh timestamped backups + manifest-driven install/rollback
-manifest.json             version, dependencies, files/fonts/shims/hypr/cli install lists, retiredShims, hooks
+manifest.json             version, dependencies, files/fonts/shims/hypr/cli install lists, retiredShims, retiredFiles, hooks
 docs/                     logo, screenshots, one-click install plan
 QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural changes (partly stale: see Version)
 ```
@@ -95,17 +95,23 @@ QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural change
 `install.sh` installs the `{src, dest}` entries of five manifest sections:
 `files` (99; `config.toml` has `preserve: true`), `fonts`, `shims` (with
 `mode`), `hypr.module`, and `cli`. It fails on a `src` that is not a regular
-file. It also removes `retiredShims`, edits `~/.config/hypr/hyprland.lua`
-(`hypr.require`) and `~/.config/omarchy/shell.json` (`omarchy`), and then runs
-`hooks.post_install` (`hyprctl reload`, `nooxshell restart`). `uninstall.sh`
-removes the dests listed in the **current** manifest. Adding, renaming, or
-moving any shipped file means updating `manifest.json` in the **same commit**,
-plus `uninstall.sh` behaviour if it special-cases the file.
+file. It also removes `retiredShims` and `retiredFiles`, edits
+`~/.config/hypr/hyprland.lua` (`hypr.require`) and
+`~/.config/omarchy/shell.json` (`omarchy`), and then runs `hooks.post_install`
+(`hyprctl reload`, `nooxshell restart`). `uninstall.sh` removes the dests
+listed in the **current** manifest, plus its `retiredFiles`. Adding, renaming,
+or moving any shipped file means updating `manifest.json` in the **same
+commit**, plus `uninstall.sh` behaviour if it special-cases the file.
 
-There is no `retiredFiles` list, only `retiredShims`. If a file's `dest`
-changes or is dropped, the old copy stays in `~/.config/quickshell` after an
-update, and neither script removes it. For QML that matters: a stale root-level
-`WifiBar.qml` is still an implicitly imported sibling type.
+**A `dest` that changes or is dropped goes into `retiredFiles` in the same
+commit.** Otherwise the old copy stays in `~/.config/quickshell` after an
+update. For QML that matters: a stale root-level `WifiBar.qml` is still an
+implicitly imported sibling type. `retiredFiles` holds `~/.config/quickshell/…`
+dest paths only (anything else is ignored with a warning) and must never name a
+current dest. `install.sh` backs each one up and removes it, then the
+directories it leaves empty; it skips them all when the config directory is a
+git checkout. `nooxshell doctor` lists any that remain, once every current dest
+is installed, and `doctor --fix` removes them.
 
 QML is resolved at runtime against the **installed** tree. Under
 `~/.config/quickshell`, the `dest` layout must mirror the `src` layout. A
@@ -193,7 +199,8 @@ the stock shell (`omarchy-shell lock status`), `hyprctl getoption`, `busctl`,
 `owe status`, and brightness (backlight or DDC; the DDC path writes a cache
 under `$XDG_RUNTIME_DIR`). `ipc: not responding` can be a 3 s timeout on a
 busy shell, not a code bug. Only `doctor --fix` changes anything: it edits
-`shell.json`, enables plugins, restarts both shells, and kills strays.
+`shell.json`, enables plugins, restarts both shells, kills strays, and deletes
+stale `retiredFiles` from `~/.config/quickshell`.
 
 These change the **live desktop** or system — never run them unless the user
 asks in this session:

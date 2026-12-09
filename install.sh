@@ -268,6 +268,68 @@ remove_retired_shims() {
   done < <(manifest_list '.retiredShims')
 }
 
+# The manifest's retiredFiles, expanded, one per line: what an earlier
+# version installed under the config directory and this one does not (a
+# dest that moved or was dropped). A path the manifest still installs, or
+# one outside the config directory, is never returned: the list must not
+# be able to delete anything else.
+retired_files() {
+  local -A current=()
+  local entry dest
+  while IFS= read -r dest; do
+    [[ -n $dest ]] && current["$(expand_path "$dest")"]=1
+  done < <(jq -r '[.files[]?.dest, .fonts[]?.dest, .shims[]?.dest, .hypr.module.dest, .cli.dest] | .[] | select(. != null)' "$MANIFEST")
+
+  while IFS= read -r entry; do
+    [[ -n $entry ]] || continue
+    dest="$(expand_path "$entry")"
+    if [[ -n ${current[$dest]:-} ]]; then
+      warn "retiredFiles lists $entry, which the manifest still installs; keeping it"
+    elif [[ $dest != "$CONFIG_DIR"/* || $dest == *"/.."* ]]; then
+      warn "retiredFiles lists $entry, outside $CONFIG_DIR; keeping it"
+    else
+      printf '%s\n' "$dest"
+    fi
+  done < <(manifest_list '.retiredFiles')
+}
+
+# Removes the retired files an earlier version left in the config
+# directory. A stale root-level QML file is not harmless: shell.qml
+# imports every uppercase .qml beside it, so an old WifiBar.qml would
+# compete with the one that replaced it. Each file is backed up as any
+# replaced file is (on a first install, into the pristine copy, so a
+# file of the user's own that happens to share the path comes back on
+# uninstall). The directories it leaves empty go with it.
+remove_retired_files() {
+  # A checkout at the config path is a development copy: its files belong
+  # to the repository, whatever the manifest says.
+  if [[ -e $CONFIG_DIR/.git ]]; then
+    info "Leaving retired files alone: $CONFIG_DIR is a git checkout"
+    return 0
+  fi
+
+  local dest dir count=0
+  while IFS= read -r dest; do
+    [[ -f $dest || -L $dest ]] || continue
+
+    if (( DRY_RUN )); then
+      printf '  would remove retired file: %s\n' "$dest"
+      continue
+    fi
+
+    backup_file "$dest"
+    rm -f -- "$dest"
+    count=$((count + 1))
+
+    dir="$(dirname "$dest")"
+    while [[ $dir == "$CONFIG_DIR"/* ]] && rmdir -- "$dir" 2>/dev/null; do
+      dir="$(dirname "$dir")"
+    done
+  done < <(retired_files)
+
+  (( count == 0 )) || info "Removed $count files an earlier version installed"
+}
+
 check_dependencies() {
   (( SKIP_DEPS )) && {
     info "Skipping dependency check"
@@ -1287,6 +1349,16 @@ verify() {
     done < <(manifest_list '.fonts')
   fi
 
+  # remove_retired_files skips a checkout, so it is not checked there.
+  if [[ ! -e $CONFIG_DIR/.git ]]; then
+    local retired
+    while IFS= read -r retired; do
+      [[ -e $retired || -L $retired ]] || continue
+      warn "retired file still present: $retired"
+      failures=$((failures + 1))
+    done < <(retired_files 2>/dev/null)
+  fi
+
   (( failures == 0 )) || fail "$failures verification checks failed"
   ok "All manifest entries verified"
 }
@@ -1382,6 +1454,7 @@ main() {
   check_dependencies
   check_omarchy_version
   install_files
+  remove_retired_files
   install_shims
   remove_retired_shims
   install_fonts

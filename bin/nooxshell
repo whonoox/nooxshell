@@ -86,7 +86,7 @@ Commands:
   restart              Stop and start again
   log [-f] [-n N]      Show shell logs; -f follows, -n limits to N lines
   status               Show instance, IPC health and available targets
-  doctor [--fix]       Check for stray instances and theme problems
+  doctor [--fix]       Check for stray instances, stale files and theme problems
   toggle <module>      Toggle an island panel
   ping                 Check that the shell answers over IPC
   update               Pull the newest revision and restart the shell
@@ -301,6 +301,8 @@ cmd_doctor() {
     fi
   fi
 
+  report_stale_files "${1:-}"
+
   local others
   others="$(list_other_instances)"
 
@@ -326,6 +328,83 @@ cmd_doctor() {
     echo
     echo "A stray instance draws a second set of panels over the desktop."
     echo "Stop them with: nooxshell doctor --fix"
+  fi
+}
+
+# Files an earlier version installed that the manifest now retires
+# (retiredFiles) and that are still in the config directory, one per line.
+# A stale root-level .qml is imported by shell.qml beside the file that
+# replaced it.
+#
+# The manifest is the installer checkout's, which can be newer than the
+# install (pulled, not yet installed). Its retired files are then the ones
+# the running shell still uses, so nothing is listed until every file that
+# manifest installs is in place; stale_files fails with the count missing.
+stale_files() {
+  local manifest="$1" config_dir="$HOME/.config/quickshell"
+  local missing=0 dest
+  while IFS= read -r dest; do
+    dest="${dest/#\~/$HOME}"
+    [[ -e $dest ]] || missing=$((missing + 1))
+  done < <(jq -r '.files[]?.dest' "$manifest")
+  if (( missing > 0 )); then
+    printf '%s\n' "$missing"
+    return 1
+  fi
+
+  local -A current=()
+  while IFS= read -r dest; do
+    [[ -n $dest ]] && current["${dest/#\~/$HOME}"]=1
+  done < <(jq -r '[.files[]?.dest, .fonts[]?.dest, .shims[]?.dest, .hypr.module.dest, .cli.dest] | .[] | select(. != null)' "$manifest")
+
+  while IFS= read -r dest; do
+    [[ -n $dest ]] || continue
+    dest="${dest/#\~/$HOME}"
+    [[ $dest == "$config_dir"/* && $dest != *"/.."* && -z ${current[$dest]:-} ]] || continue
+    [[ -e $dest || -L $dest ]] && printf '%s\n' "$dest"
+  done < <(jq -r '.retiredFiles[]?' "$manifest")
+  return 0
+}
+
+report_stale_files() {
+  local fix="$1" repo manifest stale
+  if [[ -e $HOME/.config/quickshell/.git ]]; then
+    echo "stale:    not checked (the config directory is a git checkout)"
+    return 0
+  fi
+  if ! repo="$(installer_repo)" || [[ ! -f $repo/manifest.json ]]; then
+    echo "stale:    not checked (no installer checkout found)"
+    return 0
+  fi
+  manifest="$repo/manifest.json"
+
+  if ! stale="$(stale_files "$manifest")"; then
+    echo "stale:    not checked: the install is behind $manifest ($stale of its files missing)"
+    echo "          bring it up to date with: nooxshell update"
+    return 0
+  fi
+  if [[ -z $stale ]]; then
+    echo "stale:    none"
+    return 0
+  fi
+
+  echo "stale:    $(wc -l <<<"$stale") files an earlier version left"
+  local file dir
+  while IFS= read -r file; do
+    echo "  $file"
+  done <<<"$stale"
+
+  if [[ $fix == "--fix" ]]; then
+    while IFS= read -r file; do
+      rm -f -- "$file"
+      dir="$(dirname "$file")"
+      while [[ $dir == "$HOME/.config/quickshell"/* ]] && rmdir -- "$dir" 2>/dev/null; do
+        dir="$(dirname "$dir")"
+      done
+    done <<<"$stale"
+    echo "  fixed: removed them; restart with: nooxshell restart"
+  else
+    echo "          remove them with: nooxshell doctor --fix"
   fi
 }
 

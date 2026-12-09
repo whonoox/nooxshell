@@ -5,6 +5,7 @@
 #   * stops this shell's Quickshell instance
 #   * restores every file this installer backed up
 #   * removes the files the installer created that had no previous version
+#     (and those an earlier version installed that this one retires)
 #   * removes the Hyprland module and its require line
 #   * restores Omarchy's shell.json
 #   * brings the stock Omarchy shell back up
@@ -285,23 +286,50 @@ remove_installed() {
     fi
   done < <(manifest_list '.retiredShims')
 
+  # Files an earlier version installed under the config directory and this
+  # one does not (a dest that moved or was dropped). This is what cleans an
+  # install of an older layout: its files are not among the current dests.
+  # Only paths under the config directory are taken, and a file restored
+  # from the pristine backup is the user's own and stays.
+  local config_dir="$HOME/.config/quickshell"
+  while IFS= read -r retired; do
+    [[ -n $retired ]] || continue
+    local retired_path relative
+    retired_path="$(expand_path "$retired")"
+    relative="${retired_path#"$HOME"/}"
+    [[ $retired_path == "$config_dir"/* && $retired_path != *"/.."* ]] || {
+      warn "retiredFiles lists $retired, outside $config_dir; keeping it"
+      continue
+    }
+    if [[ (-e $retired_path || -L $retired_path) && $restored != *" $relative "* ]]; then
+      if (( DRY_RUN )); then
+        printf '  would remove: %s\n' "$retired_path"
+      else
+        rm -f "$retired_path"
+      fi
+      count=$((count + 1))
+    fi
+  done < <(manifest_list '.retiredFiles')
+
   ok "Removed $count installed files"
 }
 
-# Removes the directories the installer created, if they are now empty.
+# Removes every directory left empty under the config directory and the
+# font directory, deepest first, then those directories themselves if they
+# are empty. The installer creates whatever directories the manifest's
+# dests need (and older layouts had others), so no fixed list can name
+# them all; a directory with anything in it, such as a restored file,
+# stays.
 remove_empty_dirs() {
-  local dir
-  for dir in \
-    "$HOME/.local/share/fonts/nooxshell" \
-    "$HOME/.config/quickshell/decorations" \
-    "$HOME/.config/quickshell/bin" \
-    "$HOME/.config/quickshell"; do
-    if [[ -d $dir ]] && [[ -z $(ls -A "$dir" 2>/dev/null) ]]; then
-      if (( DRY_RUN )); then
-        printf '  would remove empty dir: %s\n' "$dir"
-      else
-        rmdir "$dir" 2>/dev/null || true
-      fi
+  local root
+  for root in "$HOME/.config/quickshell" "$HOME/.local/share/fonts/nooxshell"; do
+    [[ -d $root && ! -L $root ]] || continue
+    if (( DRY_RUN )); then
+      # Nothing was removed in a dry run, so only directories already
+      # empty are reported.
+      find "$root" -depth -type d -empty -printf '  would remove empty dir: %p\n'
+    else
+      find "$root" -depth -type d -empty -delete 2>/dev/null || true
     fi
   done
 }
