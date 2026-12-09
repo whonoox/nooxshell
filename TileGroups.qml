@@ -463,18 +463,40 @@ Scope {
             }
 
             // Window sizes and floating window moves come without any
-            // event, so the dots are checked again while there could be any,
-            // also when floating windows hide all of them.
+            // event (Hyprland 0.57 has none for geometry, in socket2 or in
+            // Lua), so the dots are checked again while there could be any,
+            // also when floating windows hide all of them. Ten checks in a
+            // row that found nothing moved slow it to every 5 s; any
+            // Hyprland event, or the pointer on a dot, brings it back to
+            // every second. A mouse resize can then take up to 5 s to show.
+            property int idleTicks: 0
+            property string polledSnapshot: ""
+
             Timer {
-                interval: 1000
+                interval: panel.idleTicks >= 10 ? 5000 : 1000
                 repeat: true
                 running: panel.snapshot !== "" && !panel.dragging
-                onTriggered: Hyprland.refreshToplevels()
+                onRunningChanged: if (running) panel.idleTicks = 0
+                onTriggered: {
+                    if (panel.snapshot === panel.polledSnapshot) panel.idleTicks++
+                    else panel.idleTicks = 0
+                    panel.polledSnapshot = panel.snapshot
+                    Hyprland.refreshToplevels()
+                }
+            }
+
+            Connections {
+                target: Hyprland
+                function onRawEvent() { panel.idleTicks = 0 }
             }
 
             Item {
                 id: fullArea
                 anchors.fill: parent
+
+                HoverHandler {
+                    onHoveredChanged: if (hovered) panel.idleTicks = 0
+                }
 
                 // Where a drag would land.
                 Rectangle {
