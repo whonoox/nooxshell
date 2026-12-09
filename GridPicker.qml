@@ -499,9 +499,10 @@ Scope {
                                     maskSpreadAtMin: 1.0
                                 }
 
+                                // Behind a thumbnail that has not decoded yet.
                                 Rectangle {
                                     anchors.fill: parent
-                                    color: "#121420"
+                                    color: Theme.surface
                                 }
 
                                 Image {

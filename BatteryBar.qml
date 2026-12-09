@@ -237,7 +237,7 @@ Scope{
                     }
                     Text {
                         text: Math.round(root.battery.percentage * 100)
-                        color: root.criticalBattery ? "red" : Theme.brand
+                        color: root.criticalBattery ? Theme.urgent : Theme.brand
                         font.family: Theme.displayFont
                         font.pixelSize: Theme.readoutSize
                         font.weight: Theme.titleWeight
@@ -258,7 +258,7 @@ Scope{
                         bottomRightRadius: Theme.rounding
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        color: root.criticalBattery ? "red" : root.lowBattery ? "orange" : Theme.brand
+                        color: root.criticalBattery ? Theme.urgent : root.lowBattery ? Theme.orange : Theme.brand
                         Behavior on color { ColorAnimation { duration: 120 } }
                     }
                 }
