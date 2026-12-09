@@ -710,6 +710,14 @@ Scope {
         root.requestPasswordInputFocus()
     }
 
+    // A failed join asks for a password only where one can help: a password
+    // cannot fix an open network, and a prompt on a closed island would take
+    // the keyboard out of sight.
+    function promptAfterFailure(net) {
+        if (root.isExpanded && Model.isProtected(net.security, WifiSecurityType.Open))
+            root.openPasswordPrompt(net.ssid)
+    }
+
     function submitPasswordPrompt() {
         if (!root.activePasswordSsid) return
         var idx = root.wifiIndexForSsid(root.activePasswordSsid)
@@ -1605,7 +1613,7 @@ Scope {
                                         function onConnectionFailed(reason) {
                                             if (root.pendingConnectingSsid === delegateRoot.modelData.ssid) {
                                                 root.pendingConnectingSsid = ""
-                                                root.openPasswordPrompt(delegateRoot.modelData.ssid)
+                                                root.promptAfterFailure(delegateRoot.modelData)
                                             }
                                         }
                                     }
