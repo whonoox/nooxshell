@@ -257,7 +257,8 @@ QtObject {
     // ------------------------------------------------------------------
     // The lock is read from one of two places:
     //   "led"   Lenovo IdeaPads: ideapad_laptop's platform::fnlock LED, which
-    //           the shell reads every second and can set.
+    //           the shell reads every second (a FileView reload, no process)
+    //           and can set.
     //   "dell"  Dell laptops: the BIOS's FnLockMode setting, read once at
     //           startup, then followed through the kernel log as Fn+Esc is
     //           pressed. Each read is a call into the BIOS, so it is not
@@ -271,9 +272,7 @@ QtObject {
     property bool fnLockAvailable: true
 
     function refreshFnLock() {
-        if (root.fnLockSource === "led" && !probeFnLockProcess.running) {
-            probeFnLockProcess.running = true
-        }
+        if (root.fnLockSource === "led") root.fnLockFile.reload()
     }
 
     function toggleFnLock() {
@@ -302,22 +301,19 @@ QtObject {
         onTriggered: root.refreshFnLock()
     }
 
-    property Process probeFnLockProcess: Process {
-        command: ["cat", "/sys/class/leds/platform::fnlock/brightness"]
-        stdout: SplitParser {
-            onRead: function(line) {
-                var l = String(line || "").trim()
-                root.fnLockAvailable = true
-                root.fnLock = (l === "1")
-            }
+    property FileView fnLockFile: FileView {
+        path: root.fnLockSource === "led" ? root.fnLockLedPath : ""
+        printErrors: false
+        onLoaded: {
+            root.fnLockAvailable = true
+            root.fnLock = text().trim() === "1"
         }
-        onExited: function(exitCode) {
-            if (exitCode !== 0) {
-                // No IdeaPad LED: try the Dell BIOS setting instead.
-                root.fnLockAvailable = false
-                root.fnLockSource = ""
-                findDellFnLockProcess.running = true
-            }
+        onLoadFailed: {
+            if (root.fnLockSource !== "led") return
+            // No IdeaPad LED: try the Dell BIOS setting instead.
+            root.fnLockAvailable = false
+            root.fnLockSource = ""
+            root.findDellFnLockProcess.running = true
         }
     }
 
