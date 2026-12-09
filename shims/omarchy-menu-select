@@ -67,8 +67,13 @@ if (( ${#options[@]} == 0 )); then
 fi
 
 if ! menu_instance_ready; then
-  exec /usr/share/omarchy/bin/omarchy-menu-select "$prompt" "${options[@]}" \
-    ${menu_width:+-- --width "$menu_width"} ${menu_maxheight:+--maxheight "$menu_maxheight"}
+  # The packaged picker reads menu args only after a single `--`; a bare
+  # --maxheight would be taken as one more option row.
+  menu_args=()
+  if [[ -n $menu_width ]]; then menu_args+=(--width "$menu_width"); fi
+  if [[ -n $menu_maxheight ]]; then menu_args+=(--maxheight "$menu_maxheight"); fi
+  if (( ${#menu_args[@]} > 0 )); then menu_args=(-- "${menu_args[@]}"); fi
+  exec /usr/share/omarchy/bin/omarchy-menu-select "$prompt" "${options[@]}" "${menu_args[@]}"
 fi
 
 selection_file=$(mktemp)
