@@ -58,6 +58,10 @@ Scope {
     function reveal(triggerSource) {
         var toggled = !!triggerSource && triggerSource !== "none"
         var growing = !toggled && !root.hideBar && !root.expanded
+        // Night light has no event to follow: hyprsunset is set by Omarchy's
+        // own toggle and by schedules outside the shell. Read it whenever the
+        // whole island is asked for.
+        if (!toggled) ToggleState.refreshNightLight()
         if (root.hideBar) {
             root.expanded = !toggled
         } else if (!toggled) {

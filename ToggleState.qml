@@ -121,6 +121,12 @@ QtObject {
         }
     }
 
+    // pactl subscribe ends when the pulse server goes away (a PipeWire
+    // restart), and mic mute then stayed frozen until the shell restarted.
+    // Restart it with a growing delay (nextRestartDelay), and re-read the
+    // state it may have missed.
+    property double pactlStartedAt: 0
+    property int pactlRestartDelay: 500
     property Process pactlSubscriber: Process {
         command: ["pactl", "subscribe"]
         running: true
@@ -131,6 +137,26 @@ QtObject {
                 }
             }
         }
+        onStarted: root.pactlStartedAt = Date.now()
+        onExited: {
+            root.pactlRestartDelay = root.nextRestartDelay(root.pactlStartedAt, root.pactlRestartDelay)
+            root.pactlRestartTimer.interval = root.pactlRestartDelay
+            root.pactlRestartTimer.restart()
+        }
+    }
+
+    property Timer pactlRestartTimer: Timer {
+        onTriggered: {
+            root.pactlSubscriber.running = true
+            root.refreshMic()
+        }
+    }
+
+    // From 1 s, doubling to a minute while a subscriber keeps exiting at
+    // once; back to 1 s after it has run for a minute.
+    function nextRestartDelay(startedAt, lastDelay) {
+        if (Date.now() - startedAt > 60000) return 1000
+        return Math.min(lastDelay * 2, 60000)
     }
 
     // ------------------------------------------------------------------
@@ -522,6 +548,9 @@ QtObject {
         }
     }
 
+    // Restarted like pactlSubscriber, for the same reason.
+    property double rfkillStartedAt: 0
+    property int rfkillRestartDelay: 500
     property Process rfkillSubscriber: Process {
         command: ["rfkill", "event"]
         running: true
@@ -529,6 +558,19 @@ QtObject {
             onRead: function(line) {
                 root.refreshAirplane()
             }
+        }
+        onStarted: root.rfkillStartedAt = Date.now()
+        onExited: {
+            root.rfkillRestartDelay = root.nextRestartDelay(root.rfkillStartedAt, root.rfkillRestartDelay)
+            root.rfkillRestartTimer.interval = root.rfkillRestartDelay
+            root.rfkillRestartTimer.restart()
+        }
+    }
+
+    property Timer rfkillRestartTimer: Timer {
+        onTriggered: {
+            root.rfkillSubscriber.running = true
+            root.refreshAirplane()
         }
     }
 
