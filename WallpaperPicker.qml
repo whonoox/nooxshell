@@ -21,6 +21,7 @@ Scope {
     GridPicker {
         id: grid
         namespace: "quickshell-wallpaper-grid"
+        ipcTarget: "wallpaperPicker"
 
         onOpenRequested: {
             scanProc.command = [root.binDir + "/picker-wallpapers", Math.round(grid.monitorWidth) + "x" + Math.round(grid.monitorHeight)]
@@ -28,8 +29,7 @@ Scope {
         }
 
         onApplyRequested: function(item, index) {
-            applyProc.command = [root.binDir + "/picker-set-background", item.path]
-            applyProc.running = true
+            grid.runApply([root.binDir + "/picker-set-background", item.path])
         }
     }
 
@@ -100,38 +100,10 @@ Scope {
         }
     }
 
-    Process {
-        id: applyProc
-        stdout: StdioCollector { id: applyOut; waitForEnd: true }
-        // An intro is already moving when the script returns, so the grid
-        // steps aside at once; a still needs a moment to draw. A failure
-        // leaves the old background, so the grid pulls back out instead.
-        onExited: function(exitCode) {
-            if (exitCode !== 0) grid.applyFailed()
-            else grid.applyFinished(String(applyOut.text || "").indexOf("INTRO") !== -1 ? 0 : 180)
-        }
-    }
-
     GlobalShortcut {
         name: "wallpaperToggle"
         description: "Toggle wallpaper grid picker"
         appid: "quickshell"
         onPressed: grid.toggle()
-    }
-
-    IpcHandler {
-        target: "wallpaperPicker"
-        function toggle(): string { grid.toggle(); return "ok" }
-        function open(): string { grid.open(); return "ok" }
-        function close(): string { grid.cancel(); return "ok" }
-        function moveRight(): string { grid.moveHorizontal(1); return "ok" }
-        function moveLeft(): string { grid.moveHorizontal(-1); return "ok" }
-        function moveUp(): string { grid.moveVertical(-1); return "ok" }
-        function moveDown(): string { grid.moveVertical(1); return "ok" }
-        function select(): string { grid.applySelected(); return "ok" }
-        function getSelected(): string { return grid.selectedName }
-        function getPhase(): string { return grid.phase }
-        function refresh(): string { return "ok" }
-        function ping(): string { return "ok" }
     }
 }

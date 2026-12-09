@@ -1,5 +1,6 @@
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 
@@ -18,14 +19,17 @@ import QtQuick
 // preview.
 //
 // The picker owns the data and the side effects: it fills in the list on
-// openRequested and calls present(), and it applies the choice on
-// applyRequested and calls applyFinished(). Each item is
+// openRequested and calls present(), and on applyRequested it hands
+// runApply() the command that applies the choice. Each item is
 //   { name, label, thumbnail, still, openStill, path, isAnimated }
 // where only thumbnail is required.
 Scope {
     id: root
 
     property string namespace: "quickshell-grid-picker"
+    // The picker's IPC target, "wallpaperPicker" or "themePicker". Both
+    // answer the same functions, served by the handler below.
+    required property string ipcTarget
 
     signal openRequested()
     signal applyRequested(var item, int index)
@@ -357,6 +361,42 @@ Scope {
         id: settleTimer
         interval: root.settleMs
         onTriggered: root.close()
+    }
+
+    // ---- Apply and IPC ----
+    // Run on applyRequested with the picker's apply script.
+    function runApply(command) {
+        applyProc.command = command
+        applyProc.running = true
+    }
+
+    Process {
+        id: applyProc
+        stdout: StdioCollector { id: applyOut; waitForEnd: true }
+        // An intro is already moving when the script returns, so the grid
+        // steps aside at once; a still needs a moment to draw. A failure
+        // leaves the old background, so the grid pulls back out instead.
+        onExited: function(exitCode) {
+            if (exitCode !== 0) root.applyFailed()
+            else root.applyFinished(String(applyOut.text || "").indexOf("INTRO") !== -1 ? 0 : 180)
+        }
+    }
+
+    // Every call names root: a bare toggle() here is the handler's own.
+    IpcHandler {
+        target: root.ipcTarget
+        function toggle(): string { root.toggle(); return "ok" }
+        function open(): string { root.open(); return "ok" }
+        function close(): string { root.cancel(); return "ok" }
+        function moveRight(): string { root.moveHorizontal(1); return "ok" }
+        function moveLeft(): string { root.moveHorizontal(-1); return "ok" }
+        function moveUp(): string { root.moveVertical(-1); return "ok" }
+        function moveDown(): string { root.moveVertical(1); return "ok" }
+        function select(): string { root.applySelected(); return "ok" }
+        function getSelected(): string { return root.selectedName }
+        function getPhase(): string { return root.phase }
+        function refresh(): string { return "ok" }
+        function ping(): string { return "ok" }
     }
 
     // ---- Window ----
