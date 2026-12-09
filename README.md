@@ -329,14 +329,21 @@ number below it, so the gap between two windows splits evenly. Reinstalling keep
 install.sh / uninstall.sh     one-click installer and rollback
 manifest.json                 declarative deployment manifest
 config.toml                   user settings (rounding, gaps, app grid, hide delays)
-bin/nooxshell           management CLI
+shell.qml                     the root: mounts every island
+islands/                      one file per island (and the key sounds)
+components/                   shared pieces: monitor targeting, scoops, the picker grid
+services/                     the theme, the toggle state, reminders, popout coordination
+models/                       plain JavaScript the islands use
+dev/                          the scoop geometry test panel
+bin/nooxshell                 management CLI
+bin/                          helpers the islands run (pickers, audio outputs, cursor tracker)
 hypr/                         Hyprland bindings, layer rules, autostart
 shims/                        command interceptors for ~/.local/bin
 system/                       the one system file, added on Dells only
-*.qml, *.js                   the shell
 decorations/                  vector assets
+sounds/                       key and lock sounds
 fonts/                        NooxFont and its license
-docs/                         the distribution plan, the README screenshots and the logo
+docs/                         the distribution plan, the release plan, the README screenshots and the logo
 ```
 
 ## Fonts

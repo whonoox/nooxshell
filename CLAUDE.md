@@ -15,11 +15,11 @@ Hyprland 0.56+.
 55 commits ahead of `master`). `master` is what the one-line installer ships.
 Branch blitz work from `nightly`; never commit to `master` directly.
 
-**Scale:** 31 QML files (~15.9k lines), 7 JS modules (~2k lines), a 676-line
-`bin/nooxshell` CLI, `install.sh` (1449 lines) and `uninstall.sh` (522 lines),
-Hyprland Lua (724 lines), 13 command shims, 9 helpers in `bin/` (8 scripts and
-one binary), and one
-C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
+**Scale:** 31 QML files (~16.3k lines: `shell.qml` and 30 in `islands/`,
+`components/`, `services/` and `dev/`), 7 JS modules in `models/` (~1.8k
+lines), a 755-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
+`uninstall.sh` (550 lines), Hyprland Lua (737 lines), 13 command shims, 9
+helpers in `bin/` (8 scripts and one binary), and one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
 `bin/cursor-tracker`). The manifest installs 108 files: 91 `files` entries
 plus `fonts` (2), `shims` (13), `hypr.module`, and `cli`.
 
@@ -55,26 +55,30 @@ you edit here is live until the user reinstalls.
 ## Map
 
 ```
-shell.qml                 root Scope; mounts every island; shell IPC (applyTheme, ping)
-Singletons (`pragma Singleton`): Theme  PopoutCoordinator  ToggleState  Reminders
-services/Theme.qml        live colours from Omarchy + IPC; reads config.toml via Quickshell.shellPath
+shell.qml                 root Scope, the only QML file at the root: mounts every island;
+                          shell IPC (applyTheme, ping); imports qs.services, qs.islands, qs.dev
 config.toml               user settings, applied live (manifest `preserve: true`: never overwritten)
-components/BarVariants.qml per-monitor targeting (a Variants over Quickshell.screens)
-services/PopoutCoordinator.qml mutual exclusion: claim/release (wifi, bluetooth, menu, audio while expanded), claimHud (audio, brightness)
-ScoopV2 / ScoopContour / components/ScoopShape.qml island geometry
-dev/ScoopTestPanel.qml    geometry test panel (IPC `scoopTest`). Mounted in shell.qml and shipped
-                          in the manifest; "dev only" in purpose, not removable without the owner
-components/SelectionHalo.qml shared selection plate (a Rectangle drawn behind a control)
-services/ToggleState.qml  shared toggle state for ToggleBar (11 `property Process` probes/subscribers)
-services/Reminders.qml    reminder service used by TimeBar, OmarchyMenu, NotificationPanel
-components/ConfirmDialog.qml components/GridPicker.qml components/WifiGlyph.qml components/BluetoothGlyph.qml shared pieces
-Islands (mounted in shell.qml): WorkspaceBar TimeBar BatteryBar AudioBar BrightnessBar
-         WifiBar BluetoothBar RoundedOverlay OmarchyMenu NotificationPanel ScoopTestPanel
-         WallpaperPicker ThemePicker ToggleBar CursorXRay TileGroups
-         KeySounds — via LazyLoader `Qt.resolvedUrl("islands/KeySounds.qml")`, only while on
-JS (imported by path relative to the importing file, e.g. `import "../models/MenuModel.js" as MenuModel` in an island):
-         AppSearch MenuModel NotificationLogic TileTree CursorGlyphs
-         WifiModel BluetoothModel
+services/                 the four singletons (`pragma Singleton`), and only those; `import qs.services`
+  Theme.qml               live colours from Omarchy + IPC; reads config.toml via Quickshell.shellPath
+  PopoutCoordinator.qml   mutual exclusion: claim/release (wifi, bluetooth, menu, audio while
+                          expanded), claimHud (audio, brightness)
+  ToggleState.qml         shared toggle state for ToggleBar (11 `property Process` probes/subscribers)
+  Reminders.qml           reminder service used by TimeBar, OmarchyMenu, NotificationPanel
+components/               shared pieces; `import qs.components`
+  BarVariants.qml         per-monitor targeting (a Variants over Quickshell.screens)
+  ScoopV2 / ScoopContour / ScoopShape.qml   island geometry
+  SelectionHalo.qml       shared selection plate (a Rectangle drawn behind a control)
+  GridPicker.qml          the pickers' zooming grid, apply process and IPC handler (ipcTarget)
+  ConfirmDialog  WifiGlyph  BluetoothGlyph
+islands/                  one file per island, all mounted in shell.qml; `import qs.islands`
+  WorkspaceBar TimeBar BatteryBar AudioBar BrightnessBar WifiBar BluetoothBar
+  RoundedOverlay OmarchyMenu NotificationPanel WallpaperPicker ThemePicker
+  ToggleBar CursorXRay TileGroups
+  KeySounds — via LazyLoader `Qt.resolvedUrl("islands/KeySounds.qml")`, only while on
+models/                   plain JS, imported by path from an island: `import "../models/MenuModel.js" as MenuModel`
+  AppSearch MenuModel NotificationLogic TileTree CursorGlyphs WifiModel BluetoothModel
+dev/ScoopTestPanel.qml    geometry test panel (IPC `scoopTest`); `import qs.dev`. Mounted in shell.qml
+                          and shipped; "dev only" in purpose, not removable without the owner
 decorations/              SVG icons            sounds/{keys,lock}/   key and lock sounds
 fonts/                    NooxFont             src/                  cursor_tracker.c + build script
 system/                   nooxshell-dell-fnlock.conf (installed by install.sh with sudo, not via the manifest)
@@ -86,7 +90,7 @@ bin/*                     helpers installed to ~/.config/quickshell/bin: audio-o
                           notification-sounds, picker-*, cursor-tracker (ELF) + cursor-tracker.py fallback
 install.sh / uninstall.sh timestamped backups + manifest-driven install/rollback
 manifest.json             version, dependencies, files/fonts/shims/hypr/cli install lists, retiredShims, retiredFiles, hooks
-docs/                     logo, screenshots, one-click install plan
+docs/                     logo, screenshots, one-click install plan, release plan and checklist
 QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural changes (partly stale: see Version)
 ```
 
@@ -125,7 +129,7 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   replaces the theme directory and breaks file watches.
 - **No new hardcoded colours in islands.** Use `Theme.accent`, `Theme.bgc`,
   `Theme.foreground`, `Theme.selectedFill`, … If one is missing, add a token to
-  `services/Theme.qml`. About 26 hex/`Qt.rgba` literals remain outside `services/Theme.qml`
+  `services/Theme.qml`. About 26 hex/`Qt.rgba` literals remain outside it
   (most in ScoopTestPanel, BluetoothBar, NotificationPanel, CursorXRay,
   GridPicker). They are audit material, not precedent.
 - `config.toml` values (rounding, gaps, opacity, hide delay, key volume) apply
@@ -166,17 +170,28 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
 - Monitor targeting through `BarVariants`; no new hardcoded screen indices.
   Some `Quickshell.screens[0]` uses remain (GridPicker, BluetoothBar,
   OmarchyMenu); don't copy them.
-- Layout: the root is flat today. The QML engine imports neighbouring
-  uppercase `.qml` files implicitly, and singletons are reached by name from
-  neighbouring files. A file in a subdirectory must be imported: Quickshell
-  prefers `import qs.<dir>` (path relative to `shell.qml`'s folder) over
-  `import "<dir>"` (relative to the importing file). Moves also break
-  file-relative URLs: `source: "decorations/…"` in BatteryBar, TimeBar,
-  WifiBar, ToggleBar; `localPath("sounds/…")` in KeySounds;
-  `Qt.resolvedUrl("islands/KeySounds.qml")` in shell.qml; and `import "X.js"`.
-  `Quickshell.shellPath(…)` is root-relative and survives moves. Reorganize
-  **only** when the approved plan (`docs/release-plan.md`) contains the target
-  layout, and do it as pure-move commits with no behaviour change.
+- Layout: `shell.qml` alone at the root; singletons in `services/`, shared
+  pieces in `components/`, islands in `islands/`, JS in `models/`, the test
+  panel in `dev/` (see Map). A file sees the uppercase `.qml` files of its
+  own directory implicitly. Anything else is imported as `import qs.<dir>`
+  (`qs.services`, `qs.components`, `qs.islands`, `qs.dev`), placed before
+  the first other `import` and after any `//@ pragma` lines. Quickshell
+  synthesizes a `qmldir` for each directory it reaches that way, and lists a
+  file as a singleton when `pragma Singleton` is a line of its header (before
+  the first `{`). Never `import "../services"` or `import "<dir>"`: a
+  singleton reached by two URLs can be created twice. JS is imported by a
+  path relative to the importing file: `import "../models/X.js" as X`.
+- Asset and helper paths go through `Quickshell.shellPath("decorations/…")`,
+  `…("sounds/…")`, `…("bin/…")`. A relative URL (`source: "decorations/…"`)
+  resolves against the directory of the file that names it, which is no
+  longer the root. `Qt.resolvedUrl("islands/X.qml")` from `shell.qml` is
+  fine: Quickshell keeps the `qs:` URL for `.qml`, so singletons still
+  resolve.
+- A new file goes in the directory of its kind, with a manifest entry whose
+  `dest` mirrors its `src`. Moving or dropping a file puts its old `dest` in
+  `retiredFiles` in the same commit. A new top-level directory needs an
+  approved plan (`docs/release-plan.md`, Directory layout); moves are
+  pure-move commits with no behaviour change.
 - Comments explain *why* (layer-shell quirks, inode replacement, two-instance
   rules), not *what*.
 
@@ -245,49 +260,75 @@ Qt 5's syntax checker. It prints nothing for every file here and exits 255,
 with no message, on `islands/WifiBar.qml` and `islands/BluetoothBar.qml`. With no file
 arguments, it prints usage and exits 255.
 
-Qt 6 qmllint exits 0 even with warnings, so compare **counts**:
+Qt 6 qmllint exits 0 even with warnings, so compare **counts**. Plain
+`qmllint <file>` is no use here: nothing commits a `qmldir`, so every
+`import qs.<dir>` fails (`[import]`) and every singleton and component use
+after it is a false warning (2122 in all, against 1460 real ones). Lint a
+scratch copy with the `qmldir` files Quickshell would synthesize instead
+(the release plan's appendix script, as a function):
 
 ```bash
-QMLLINT=/usr/lib/qt6/bin/qmllint
-lint_counts() { for f in "$@"; do printf '%5d  %s\n' "$("$QMLLINT" "$f" 2>&1 | grep -c '^Warning')" "$f"; done; }
-lint_counts *.qml        # 2438 warnings total on nightly d2f72d4
+# Prints "<file> <category> <count>" for every tracked QML file. Writes
+# only under /tmp and removes what it wrote. Untagged warnings are
+# block-scope-var-declaration.
+lint_cats() {
+  local T d rel q n f; T=$(mktemp -d /tmp/nooxlint.XXXXXX); mkdir -p "$T/qs"
+  git ls-files '*.qml' '*.js' | while read -r f; do
+    mkdir -p "$T/qs/$(dirname "$f")"; cp "$f" "$T/qs/$f"; done
+  find "$T/qs" -type d | while read -r d; do
+    ls "$d"/[A-Z]*.qml >/dev/null 2>&1 || continue
+    rel="${d#"$T/qs"}"; rel="${rel#/}"
+    { echo "module qs${rel:+.${rel//\//.}}"
+      for q in "$d"/[A-Z]*.qml; do n="$(basename "$q" .qml)"
+        if grep -qx 'pragma Singleton' "$q"; then echo "singleton $n 1.0 $n.qml"
+        else echo "$n 1.0 $n.qml"; fi; done; } > "$d/qmldir"
+  done
+  find "$T/qs" -name '*.qml' | sort | while read -r f; do
+    /usr/lib/qt6/bin/qmllint -I "$T" "$f" 2>&1 | grep '^Warning' |
+      sed -E 's/.*\[([A-Za-z.-]+)\]$/\1/; t; s/.*/untagged/' | sed "s|^|${f#"$T/qs/"} |"
+  done | sort | uniq -c | awk '{print $2, $3, $1}'
+  rm -rf "$T"
+}
+lint_cats > /tmp/lint-before.txt   # before editing; 1460 in all after the P3 move
 ```
 
-Run it from the repo root (sibling types resolve from the file's directory).
+Run it from the repo root. It lints the working tree, so take the "before"
+copy before you edit, and `diff` it with the "after" copy.
 
-- **Noise:** `[import] … not declared as singleton in qmldir` and the
-  `[missing-property] Member "x" not found on type "Theme"` (or
-  PopoutCoordinator/ToggleState/Reminders) that follows from it, because there
-  is no qmldir. A throwaway copy with a generated qmldir drops the total from
-  2438 to 1480. Quickshell types also don't resolve fully: `PanelWindow is not
-  creatable`, `GlobalShortcut … not resolved`, `PostReloadHook was not
-  found`, and `Cannot assign binding of type <Singleton> to QObject`.
-- **Worth reading:** `[unused-imports]`, `[id-shadows-member]`
-  (`services/Theme.qml:350-351`), `[equality-type-coercion]`, `[required]`
-  (`islands/KeySounds.qml:209`), and `[unqualified]` (1109 — mostly style, sometimes
-  a real scoping bug).
-- **Style only:** `[block-scope-var-declaration]` (`var` in loops).
+- **Noise that stays:** Quickshell's own types do not resolve fully:
+  `PanelWindow is not creatable` (`[uncreatable-type]`), `GlobalShortcut …
+  not resolved` (`[unresolved-type]`), `PostReloadHook was not found`, and
+  the `[import]` warnings for Quickshell's plugin modules (13 in all).
+- **Must stay at 0:** `[id-shadows-member]`, `[equality-type-coercion]`,
+  `[required]`, `[unused-imports]` and real `[missing-property]` (all fixed
+  in P2-11). A new one is a bug.
+- **Worth reading:** `[unqualified]` (about 1100 — mostly style, sometimes a
+  real scoping bug). Inside a delegate, prefer a root-level function or a
+  self-contained `Connections` to a new outer id reference.
+- **Style only:** `[block-scope-var-declaration]` (`var` in loops); use
+  `let`/`const` in new code.
 - `.qmlls.ini` in the repo root is a gitignored, dangling symlink into an
   empty Quickshell VFS. Don't rely on it, and don't commit a `qmldir` to
-  quiet the linter: that changes how Quickshell resolves types.
-- After a file **moves**, its count changes for import reasons alone.
-  Compare it per category, not per line.
+  quiet the linter: Quickshell would use it instead of the one it
+  synthesizes.
+- After a file **moves**, compare per file name and category: the counts
+  equal the old location's when only the location changed.
 
 ## Before you say done
 
 ```bash
-QMLLINT=/usr/lib/qt6/bin/qmllint
-lint_counts() { for f in "$@"; do printf '%5d  %s\n' "$("$QMLLINT" "$f" 2>&1 | grep -c '^Warning')" "$f"; done; }
-files=$(git diff --name-only --diff-filter=d nightly -- '*.qml')
-if [ -n "$files" ]; then lint_counts $files; else echo "no QML changed"; fi
+lint_cats > /tmp/lint-after.txt && diff /tmp/lint-before.txt /tmp/lint-after.txt   # see "qmllint"
 ./bin/nooxshell help >/dev/null && echo cli-ok
 srcs() { jq -r '[.files[].src, .fonts[].src, .shims[].src, .hypr.module.src, .cli.src][]' manifest.json; }
 srcs | while read -r f; do [ -f "$f" ] || echo "manifest missing: $f"; done
 # tracked files that ship nowhere (expected: docs, src, system, scripts, top-level docs)
 comm -13 <(srcs | sort) <(git ls-files | sort) | grep -vE '^(docs/|src/|system/|shims/README\.md$|README\.md$|QUICKSHELL_ARCHITECTURE\.md$|CLAUDE\.md$|CHANGELOG\.md$|install\.sh$|uninstall\.sh$|manifest\.json$|\.gitignore$)' || echo unlisted-ok
+# a retired path must never be a current dest (prints nothing)
+comm -12 <(jq -r '.retiredFiles[]' manifest.json | sort) \
+  <(jq -r '[.files[].dest, .fonts[].dest, .shims[].dest, .hypr.module.dest, .cli.dest][]' manifest.json | sort)
 git status --short
 ```
 
-Report: files changed, qmllint before/after per touched file, any IPC/CLI
+Report: files changed, qmllint before/after per touched file and category, any IPC/CLI
 surface change, manifest consistency, and the exact manual checks the user
 must run.

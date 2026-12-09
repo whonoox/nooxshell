@@ -115,11 +115,16 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
 │   │   ├── bindings.lua / bindings.conf       <- Dispatches global shortcuts (quickshell:*)
 │   │   └── looknfeel.lua                     <- Layer rules (xray, blur) for panel namespaces
 │   ├── quickshell/                           <- Active configuration workspace (This repo)
-│   │   ├── shell.qml                         <- Root Scope entry point
-│   │   ├── services/Theme.qml                <- Live TOML theme synchronizer
+│   │   ├── shell.qml                         <- Root Scope entry point, the only QML file at the root
 │   │   ├── config.toml                       <- User settings (rounding, app grid, hide delays), shared with Hyprland
+│   │   ├── islands/                          <- One file per island (and KeySounds), `import qs.islands`
+│   │   ├── components/                       <- Shared pieces (BarVariants, scoops, GridPicker), `import qs.components`
+│   │   ├── services/                         <- The four singletons (Theme: live TOML theme), `import qs.services`
+│   │   ├── models/                           <- Plain JS, imported as "../models/X.js" from an island
+│   │   ├── dev/                              <- ScoopTestPanel, `import qs.dev`
 │   │   ├── bin/                              <- Helpers the islands run (pickers, audio outputs, cursor tracker)
-│   │   └── decorations/                      <- Vector SVG glyphs and assets
+│   │   ├── decorations/                      <- Vector SVG glyphs and assets
+│   │   └── sounds/                           <- Key and lock sounds
 │   └── omarchy/
 │       └── extensions/omarchy-menu.jsonc     <- User menu overrides
 ├── .local/
@@ -240,6 +245,9 @@ The following core packages, daemons, and system utilities power this setup:
 ```qml
 //@ pragma DefaultEnv QS_NO_RELOAD_POPUP=1
 //@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
+import qs.dev
+import qs.islands
+import qs.services
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -279,6 +287,8 @@ Scope {
 ```
 
 Pragmas are only honored before the first `import` statement. `Scope` and `LazyLoader` come from Quickshell, `IpcHandler` from Quickshell.Io; `QtQuick` is there for `Qt.atob` and `Qt.resolvedUrl`.
+
+`shell.qml` is the only QML file at the root. The islands come from `import qs.islands`, the test panel from `import qs.dev`, and `ToggleState` and `Theme` from `import qs.services`. Quickshell loads the config through `qs:@/qs/…` URLs, follows each `import qs.<dir>` line in a file's header, and synthesizes a `qmldir` for that directory, listing a file as a singleton when `pragma Singleton` is in its header. Every file reaches a singleton through the one `qs.services` URL, so each singleton exists once. `Qt.resolvedUrl("islands/KeySounds.qml")` keeps the `qs:` URL for a `.qml` file, so KeySounds reaches the same singletons. JS models are imported by a path relative to the importing file (`import "../models/X.js"`), and assets by root-relative paths (`Quickshell.shellPath("decorations/…")`), since a relative URL resolves against the directory of the file that names it.
 
 All components are declared as top-level children of a root `Scope`. They share the same memory space, enabling fast, zero-latency communication via QML singletons (`services/Theme.qml`, `services/PopoutCoordinator.qml`).
 
@@ -413,22 +423,22 @@ The following diagram illustrates the screen positions of each component in this
 
 | Component | Position | Trigger / Reveal Mechanism |
 | :--- | :--- | :--- |
-| [`islands/WorkspaceBar.qml`](file:///WorkspaceBar.qml) | `topLeft` | Auto-reveals on workspace/window switch in full-width mode; auto-hides |
-| [`islands/TimeBar.qml`](file:///TimeBar.qml) | `topCenter` | Hourly glance, `SUPER + CTRL + T`, IPC (`timeBar toggle`), or an Omarchy reminder: `SUPER + CTRL + R` opens the reminder input beneath the time, `services/Reminders.qml` takes reminder notifications off the toast stack; the island rings the alarm when one goes off and lists pending ones when expanded |
-| [`islands/WifiBar.qml`](file:///WifiBar.qml) | `topRight` | `SUPER + CTRL + W`, IPC (`wifiBar toggle`), or connecting state |
-| [`islands/BluetoothBar.qml`](file:///BluetoothBar.qml) | `topRight` | `SUPER + CTRL + B` or IPC (`bluetoothBar toggle`) |
-| [`islands/AudioBar.qml`](file:///AudioBar.qml) | `centerLeft` | Hardware volume keys via shim or `omarchy audio` commands; `Super+Ctrl+A` (or a click on the meter) expands one column per output device, read by `bin/audio-outputs` |
-| [`islands/BrightnessBar.qml`](file:///BrightnessBar.qml) | `centerLeft` | Hardware brightness keys via shim, or `SUPER + CTRL + D` |
-| [`islands/BatteryBar.qml`](file:///BatteryBar.qml) | `centerRight` | Power state changes, critical battery level, or `SUPER + CTRL + P`; stays hidden and ignores the keybind on machines without a battery |
-| [`islands/OmarchyMenu.qml`](file:///OmarchyMenu.qml) | `bottomCenter` | `SUPER + SPACE`, `SUPER + ALT + SPACE`, or `omarchy menu`; `SUPER + CTRL + E` or `omarchy menu emoji` opens it as the emoji picker |
-| [`islands/NotificationPanel.qml`](file:///NotificationPanel.qml) | `bottomRight` | Incoming desktop notifications or `SUPER + SHIFT + ALT + comma`; supports the `action-icons` hint (icon-only action buttons: a Nerd Font glyph from `models/NotificationLogic.js`, else an Adwaita symbolic icon, else the text label; the label is the hover tooltip). IPC `notifications invokeLastAction <id>` runs a button on the newest toast |
-| [`islands/WallpaperPicker.qml`](file:///WallpaperPicker.qml) | Center Modal | `SUPER + CTRL + SPACE` |
-| [`islands/ThemePicker.qml`](file:///ThemePicker.qml) | Center Modal | `SUPER + SHIFT + CTRL + SPACE` |
-| [`islands/CursorXRay.qml`](file:///CursorXRay.qml) | Dynamic Follower | `SUPER + ALT + C` or IPC (`cursorXRay toggle`); takes the real cursor's shape (arrow, hand, text beam, resize arrows…) from the Phosphor paths in `models/CursorGlyphs.js`. Hyprland exposes the shape nowhere, so while X-Ray is on the real cursor is drawn from a blank theme (`nooxshell-xray`, written by the tracker; swapped in and out by `QsCursor` in `hypr/quickshell-islands.lua`) whose image width is the shape number, and `bin/cursor-tracker` (`src/cursor_tracker.c`, built by `src/build-cursor-tracker.sh`) reads that width, the position and whether the cursor is hidden from an `ext-image-copy-capture-v1` cursor session. No pixels are read and nothing is polled. A cursor an application draws itself stays as it is and the glass stands back. The glass stays on screen when the real cursor hides (typing), so it is in screenshots taken with a key; `stayWhenHidden: false` makes it hide too. IPC `cursorXRay getShape`, `cursorXRay preview <css-name>` |
-| [`islands/ToggleBar.qml`](file:///ToggleBar.qml) | `bottomLeftCorner` (an L) | `SUPER + CTRL + O` shows every toggle (DND, mic, X-Ray, stay awake, Fn lock, Caps Lock, airplane, night light, key sounds, input language); changing one (`SUPER + ALT + N/M/C/I/L/K`, `SUPER + ALT + period`, `XF86RFKill`, IPC `toggleBar …`) shows only that toggle, large, in the corner. State lives in the `services/ToggleState.qml` singleton |
-| [`islands/TileGroups.qml`](file:///TileGroups.qml) | Window Splits | Dots on tiled workspaces with three or more windows; hover, click or drag, `SUPER + SHIFT + arrows` |
-| [`islands/KeySounds.qml`](file:///KeySounds.qml) | No Surface | `SUPER + ALT + K`, the toggle island, or IPC (`toggleBar toggleKeySounds`) |
-| [`islands/RoundedOverlay.qml`](file:///RoundedOverlay.qml) | All Corners | Persistent inward bezel rounding across all connected monitors |
+| [`islands/WorkspaceBar.qml`](islands/WorkspaceBar.qml) | `topLeft` | Auto-reveals on workspace/window switch in full-width mode; auto-hides |
+| [`islands/TimeBar.qml`](islands/TimeBar.qml) | `topCenter` | Hourly glance, `SUPER + CTRL + T`, IPC (`timeBar toggle`), or an Omarchy reminder: `SUPER + CTRL + R` opens the reminder input beneath the time, `services/Reminders.qml` takes reminder notifications off the toast stack; the island rings the alarm when one goes off and lists pending ones when expanded |
+| [`islands/WifiBar.qml`](islands/WifiBar.qml) | `topRight` | `SUPER + CTRL + W`, IPC (`wifiBar toggle`), or connecting state |
+| [`islands/BluetoothBar.qml`](islands/BluetoothBar.qml) | `topRight` | `SUPER + CTRL + B` or IPC (`bluetoothBar toggle`) |
+| [`islands/AudioBar.qml`](islands/AudioBar.qml) | `centerLeft` | Hardware volume keys via shim or `omarchy audio` commands; `Super+Ctrl+A` (or a click on the meter) expands one column per output device, read by `bin/audio-outputs` |
+| [`islands/BrightnessBar.qml`](islands/BrightnessBar.qml) | `centerLeft` | Hardware brightness keys via shim, or `SUPER + CTRL + D` |
+| [`islands/BatteryBar.qml`](islands/BatteryBar.qml) | `centerRight` | Power state changes, critical battery level, or `SUPER + CTRL + P`; stays hidden and ignores the keybind on machines without a battery |
+| [`islands/OmarchyMenu.qml`](islands/OmarchyMenu.qml) | `bottomCenter` | `SUPER + SPACE`, `SUPER + ALT + SPACE`, or `omarchy menu`; `SUPER + CTRL + E` or `omarchy menu emoji` opens it as the emoji picker |
+| [`islands/NotificationPanel.qml`](islands/NotificationPanel.qml) | `bottomRight` | Incoming desktop notifications or `SUPER + SHIFT + ALT + comma`; supports the `action-icons` hint (icon-only action buttons: a Nerd Font glyph from `models/NotificationLogic.js`, else an Adwaita symbolic icon, else the text label; the label is the hover tooltip). IPC `notifications invokeLastAction <id>` runs a button on the newest toast |
+| [`islands/WallpaperPicker.qml`](islands/WallpaperPicker.qml) | Center Modal | `SUPER + CTRL + SPACE` |
+| [`islands/ThemePicker.qml`](islands/ThemePicker.qml) | Center Modal | `SUPER + SHIFT + CTRL + SPACE` |
+| [`islands/CursorXRay.qml`](islands/CursorXRay.qml) | Dynamic Follower | `SUPER + ALT + C` or IPC (`cursorXRay toggle`); takes the real cursor's shape (arrow, hand, text beam, resize arrows…) from the Phosphor paths in `models/CursorGlyphs.js`. Hyprland exposes the shape nowhere, so while X-Ray is on the real cursor is drawn from a blank theme (`nooxshell-xray`, written by the tracker; swapped in and out by `QsCursor` in `hypr/quickshell-islands.lua`) whose image width is the shape number, and `bin/cursor-tracker` (`src/cursor_tracker.c`, built by `src/build-cursor-tracker.sh`) reads that width, the position and whether the cursor is hidden from an `ext-image-copy-capture-v1` cursor session. No pixels are read and nothing is polled. A cursor an application draws itself stays as it is and the glass stands back. The glass stays on screen when the real cursor hides (typing), so it is in screenshots taken with a key; `stayWhenHidden: false` makes it hide too. IPC `cursorXRay getShape`, `cursorXRay preview <css-name>` |
+| [`islands/ToggleBar.qml`](islands/ToggleBar.qml) | `bottomLeftCorner` (an L) | `SUPER + CTRL + O` shows every toggle (DND, mic, X-Ray, stay awake, Fn lock, Caps Lock, airplane, night light, key sounds, input language); changing one (`SUPER + ALT + N/M/C/I/L/K`, `SUPER + ALT + period`, `XF86RFKill`, IPC `toggleBar …`) shows only that toggle, large, in the corner. State lives in the `services/ToggleState.qml` singleton |
+| [`islands/TileGroups.qml`](islands/TileGroups.qml) | Window Splits | Dots on tiled workspaces with three or more windows; hover, click or drag, `SUPER + SHIFT + arrows` |
+| [`islands/KeySounds.qml`](islands/KeySounds.qml) | No Surface | `SUPER + ALT + K`, the toggle island, or IPC (`toggleBar toggleKeySounds`) |
+| [`islands/RoundedOverlay.qml`](islands/RoundedOverlay.qml) | All Corners | Persistent inward bezel rounding across all connected monitors |
 
 ### 6.6 Bluetooth Bar Keys
 
