@@ -342,7 +342,21 @@ Scope {
         if (!adapter.enabled) {
             adapter.enabled = true
         }
+        var starting = !adapter.discovering
         root.toggleDiscovery()
+        if (starting && !root.isExpanded) closedScanStop.restart()
+    }
+
+    // Collapsing stops discovery, but a scan started over IPC (`scan`,
+    // `rescan`) while the island is closed has no collapse coming, and BlueZ
+    // would keep discovering until something else stopped it.
+    Timer {
+        id: closedScanStop
+        interval: 60000
+        onTriggered: {
+            if (!root.isExpanded && root.adapter && root.adapter.discovering)
+                root.adapter.discovering = false
+        }
     }
 
     function togglePower() {
