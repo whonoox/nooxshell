@@ -21,6 +21,10 @@ one in `manifest.json`.
   are none. The session keeps the last 20.
 - Missed while Do Not Disturb. When DND goes off, one toast says how many
   notifications it held back and from whom; its Show button lists them.
+- Power profile switch. A second `Super+Ctrl+P`, or a click on the
+  battery meter, opens a column of the power profiles power-profiles-daemon
+  offers (power saver, balanced, performance where there is one); a click
+  switches profile. The `batteryBar` IPC target gains `expand`.
 
 ### Fixed
 

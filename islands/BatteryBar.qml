@@ -51,9 +51,67 @@ Scope{
     onHasBatteryChanged: {
         if (!hasBattery) {
             autoHide.stop()
+            root.isExpanded = false
             root.hideBar = true
         }
     }
+
+    // ------------------------------------------------------------------
+    // Power profile
+    // ------------------------------------------------------------------
+    // Expanded, the island adds a column beside the meter with the power
+    // profiles power-profiles-daemon offers, the current one filled. That
+    // is all the panel shows (owner's call: the profile, nothing else).
+    // PowerProfiles talks to the daemon over D-Bus: no process, and a
+    // change made elsewhere (powerprofilesctl, Omarchy's menu) shows at once.
+    property bool isExpanded: false
+    // The pointer is over the island on some screen: the auto-hide waits.
+    property bool hovered: false
+
+    readonly property real columnWidth: Theme.sidePanelWidth - Theme.spacing - 2 * Theme.borderWidth
+    readonly property real expandedWidth: Theme.sidePanelWidth + root.columnWidth + Theme.spacing
+
+    // Performance only where the daemon knows one (it needs a platform or
+    // CPU driver that has it). Each entry carries the count, so a button
+    // sizes itself without reaching outside its delegate.
+    readonly property var profiles: {
+        const list = [
+            { profile: PowerProfile.PowerSaver, glyph: "\u{f032a}" },
+            { profile: PowerProfile.Balanced, glyph: "\u{f05d1}" }
+        ]
+        if (PowerProfiles.hasPerformanceProfile)
+            list.push({ profile: PowerProfile.Performance, glyph: "\u{f04c5}" })
+        for (let i = 0; i < list.length; i++) list[i].count = list.length
+        return list
+    }
+
+    function expand() {
+        if (!hasBattery) return
+        hideBar = false
+        isExpanded = true
+        autoHide.restart()
+    }
+
+    function close() {
+        isExpanded = false
+        if (!criticalBattery) {
+            hideBar = true
+            autoHide.stop()
+        }
+    }
+
+    // A click on the meter: the profiles, or back to the meter alone.
+    function toggleExpanded() {
+        if (isExpanded) {
+            isExpanded = false
+            autoHide.restart()
+        } else {
+            expand()
+        }
+    }
+
+    // The pointer leaving restarts the wait it held off.
+    onHoveredChanged: if (!hovered && !hideBar) autoHide.restart()
 
     function reveal() {
         if (hasBattery && !criticalBattery) {
@@ -74,25 +132,26 @@ Scope{
         }
     }
 
+    // Expanded, it also runs on a critical battery, and then only folds
+    // the profiles away: the pill stays.
     Timer {
         id: autoHide
         interval: Theme.hideDelay
         onTriggered: {
-            root.hideBar = true
+            if (root.hovered) return
+            root.isExpanded = false
+            if (!root.criticalBattery) root.hideBar = true
         }
     }
 
-    // The IPC call and the shortcut share it. A critical battery keeps the
-    // pill up, so there is nothing to toggle then.
+    // The IPC call and the shortcut share it: the pill, then the power
+    // profiles, then closed. A critical battery keeps the pill up, so there
+    // the presses only open and fold the profiles.
     function toggle() {
-        if (hasBattery && !criticalBattery) {
-            if (hideBar) {
-                reveal()
-            } else {
-                hideBar = true
-                autoHide.stop()
-            }
-        }
+        if (!hasBattery) return
+        if (hideBar) reveal()
+        else if (!isExpanded) expand()
+        else close()
     }
 
     // IPC Handler
@@ -104,17 +163,17 @@ Scope{
         function open() {
             root.reveal()
         }
+        function expand() {
+            root.expand()
+        }
         function close() {
-            if (!criticalBattery) {
-                root.hideBar = true
-                autoHide.stop()
-            }
+            root.close()
         }
     }
 
     GlobalShortcut {
         name: "batteryToggle"
-        description: "Show the current battery information with the panel window"
+        description: "Show the battery, then the power profiles"
         appid: "quickshell"
         onPressed: root.toggle()
     }
@@ -129,6 +188,9 @@ Scope{
         PanelWindow {
             id: panelWindow
             required property var modelData
+            // The island's state, read through this one property: qmllint
+            // counts every read of an id outside this delegate.
+            readonly property var island: root
 
             screen: modelData
             visible: false
@@ -140,57 +202,70 @@ Scope{
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
 
-            implicitWidth: Theme.sidePanelWidth
+            // Wide enough for the profiles; the mask leaves all but the
+            // island click-through.
+            implicitWidth: panelWindow.island.expandedWidth
             // Same height as the other side panels; see Theme.sidePanelHeight.
             implicitHeight: Theme.sidePanelHeight
             color: "transparent"
 
             mask: Region {
-                item: !root.hideBar ? pillContainer : null
+                item: !panelWindow.island.hideBar ? pillContainer : null
             }
 
+            // Held to the right edge, so expanding grows it leftwards. The
+            // slide moves its right margin; it is set once rather than bound,
+            // since slideAnim owns it and the width changes as it expands.
             Item {
                 id: pillContainer
-                width: parent.width
+                anchors.right: parent.right
+                width: panelWindow.island.isExpanded ? panelWindow.island.expandedWidth : Theme.sidePanelWidth
                 height: parent.height - 2 * Theme.scoopCapOverhang
                 y: Theme.scoopCapOverhang
-                x: width + 10
+
+                Behavior on width {
+                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
+                }
 
                 Component.onCompleted: {
-                    if (!root.hideBar) {
+                    if (!panelWindow.island.hideBar) {
                         panelWindow.visible = true
-                        pillContainer.x = 0
+                        pillContainer.anchors.rightMargin = 0
+                    } else {
+                        pillContainer.anchors.rightMargin = -(pillContainer.width + 10)
                     }
+                }
+
+                HoverHandler {
+                    id: pillHover
+                    onHoveredChanged: panelWindow.island.hovered = pillHover.hovered
                 }
 
                 NumberAnimation {
                     id: slideAnim
                     target: pillContainer
-                    property: "x"
+                    property: "anchors.rightMargin"
                     duration: Theme.durationXl
                     easing.type: Easing.OutCubic
                     onFinished: {
-                        if (root.hideBar) {
+                        if (panelWindow.island.hideBar) {
                             panelWindow.visible = false
                         }
                     }
                 }
 
                 Connections {
-                    target: root
+                    target: panelWindow.island
                     function onHideBarChanged() {
-                        if (!root.hideBar) {
+                        slideAnim.stop()
+                        slideAnim.from = pillContainer.anchors.rightMargin
+                        if (!panelWindow.island.hideBar) {
                             panelWindow.visible = true
-                            slideAnim.stop()
-                            slideAnim.from = pillContainer.x
                             slideAnim.to = 0
-                            slideAnim.start()
                         } else {
-                            slideAnim.stop()
-                            slideAnim.from = pillContainer.x
-                            slideAnim.to = pillContainer.width + 10
-                            slideAnim.start()
+                            slideAnim.to = -(pillContainer.width + 10)
                         }
+                        slideAnim.start()
                     }
                 }
 
@@ -207,11 +282,13 @@ Scope{
 
                 FlexboxLayout {
                     id: batteryFlex
-                    anchors.fill: parent
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.right: parent.right
                     anchors.topMargin: Theme.rounding + Theme.spacing * 2
                     anchors.bottomMargin: Theme.rounding + Theme.spacing * 2
-                    anchors.leftMargin: Theme.spacing + Theme.borderWidth
                     anchors.rightMargin: Theme.borderWidth
+                    width: Theme.sidePanelWidth - Theme.spacing - 2 * Theme.borderWidth
                     direction: FlexboxLayout.Column
                     alignItems: FlexboxLayout.AlignCenter
                     gap: Theme.spacing / 2
@@ -275,6 +352,68 @@ Scope{
                     sourceSize.width: 14
                     sourceSize.height: 14
                     fillMode: Image.PreserveAspectFit
+                }
+
+                // A click on the meter opens the profiles, or folds them.
+                MouseArea {
+                    anchors.fill: batteryFlex
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: panelWindow.island.toggleExpanded()
+                }
+
+                // The profiles, beside the meter and as tall as it, the
+                // current one filled in the brand color.
+                Column {
+                    id: profileColumn
+                    anchors.top: batteryFlex.top
+                    anchors.bottom: batteryFlex.bottom
+                    anchors.right: batteryFlex.left
+                    anchors.rightMargin: Theme.spacing
+                    width: batteryFlex.width
+                    spacing: Theme.spacing / 2
+                    opacity: panelWindow.island.isExpanded ? 1 : 0
+                    visible: opacity > 0
+                    Behavior on opacity { NumberAnimation { duration: Theme.durationMd } }
+
+                    Repeater {
+                        model: panelWindow.island.profiles
+                        delegate: Rectangle {
+                            id: profileButton
+                            required property var modelData
+                            required property int index
+                            readonly property bool current: PowerProfiles.profile === modelData.profile
+                            readonly property bool first: index === 0
+                            readonly property bool last: index === modelData.count - 1
+
+                            width: parent.width
+                            // The column's spacing: qmllint takes parent for the Repeater.
+                            height: (parent.height - Theme.spacing / 2 * (modelData.count - 1)) / modelData.count
+                            topLeftRadius: first ? Theme.rounding : 4
+                            topRightRadius: first ? Theme.rounding : 4
+                            bottomLeftRadius: last ? Theme.rounding : 4
+                            bottomRightRadius: last ? Theme.rounding : 4
+                            color: current ? Theme.brand : (profileMouse.containsMouse ? Theme.selectedFill : "transparent")
+                            border.width: current ? 0 : Theme.selectedBorderWidth
+                            border.color: profileMouse.containsMouse ? Theme.selectedBorder : Theme.tint(Theme.muted, 0.6)
+                            Behavior on color { ColorAnimation { duration: Theme.durationXs } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: profileButton.modelData.glyph
+                                color: profileButton.current ? Theme.bgc : Theme.foreground
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 16
+                            }
+
+                            MouseArea {
+                                id: profileMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: PowerProfiles.profile = profileButton.modelData.profile
+                            }
+                        }
+                    }
                 }
             }
         }

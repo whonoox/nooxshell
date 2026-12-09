@@ -186,7 +186,7 @@ line, restores `shell.json`, and brings the stock Omarchy shell back up.
 | `Super+Ctrl+W` | Wi-Fi |
 | `Super+Ctrl+B` | Bluetooth |
 | `Super+Ctrl+T` | Time |
-| `Super+Ctrl+P` | Power |
+| `Super+Ctrl+P` | Battery; again for the power profile, a third time to close |
 | `Super+Ctrl+D` | Brightness |
 | `Super+Ctrl+A` | Volume, with every output device: `←`/`→` pick, `↑`/`↓` level, `Enter` switch to it, `Esc` or a click outside to close |
 | `Super+Ctrl+Space` | Wallpaper picker |
@@ -249,6 +249,24 @@ in Omarchy's own notification service. Over IPC:
 Do Not Disturb (`Super+Alt+N`) holds notifications back. When it goes off,
 one toast says how many arrived and from whom; its Show button lists them.
 Left alone, they stay in the history, marked DND.
+
+## Power profile
+
+The battery island on the right edge opens wider to switch the power
+profile: press `Super+Ctrl+P` a second time, or click the meter. A column
+beside the meter holds the profiles power-profiles-daemon offers, the
+current one filled in the brand color: a leaf for power saver, scales for
+balanced, and a speedometer for performance (only where the machine has
+one). A click switches to that profile at once, the same as
+`powerprofilesctl set`; a change made elsewhere shows there as well.
+Nothing else is on the panel.
+
+The island stays open while the pointer is on it and hides the usual time
+after it leaves. A third `Super+Ctrl+P` closes it; on a critical battery
+the meter stays and only the profiles fold away. Over IPC, the
+`batteryBar` target takes `open`, `expand` (straight to the profiles),
+`toggle` and `close`:
+`qs -p ~/.config/quickshell ipc call batteryBar expand`.
 
 ## Fn lock and Caps Lock
 

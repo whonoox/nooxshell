@@ -202,6 +202,24 @@ recorded (as in Omarchy's own service), so these steps name an app with
 | 10.1.7 | `nooxshell restart`, then Super+Shift+Alt+, | "No recent notifications" (the history lasts one session) |
 | 10.1.8 | `notify-send -A ok=OK test body`, click OK | a live toast still shows its button and the click works, as in 5.6 |
 
+### 10.2 Power profile (P4-03)
+
+Needs a battery. Start with the battery island hidden and note
+`powerprofilesctl get`.
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 10.2.1 | Super+Ctrl+P | the battery island slides in from the right edge, the meter only, as before |
+| 10.2.2 | Super+Ctrl+P again | the island widens to the left: a column of profile buttons beside the meter (leaf, scales, and a speedometer if `powerprofilesctl list` shows `performance`), the current one filled in the brand color |
+| 10.2.3 | Click each button in turn, running `powerprofilesctl get` after each | it prints `power-saver`, `balanced`, `performance` in turn; the filled button follows |
+| 10.2.4 | `powerprofilesctl set balanced` in a terminal while the column shows | the balanced button fills within a second |
+| 10.2.5 | Super+Ctrl+P a third time | the island slides away |
+| 10.2.6 | Super+Ctrl+P, then click the meter; click it again | the first click opens the column, the second folds it back to the meter |
+| 10.2.7 | Open the column, keep the pointer on the island for longer than the hide delay, then move it off | it stays while the pointer is on it, and hides about the hide delay after it leaves |
+| 10.2.8 | Hover a button that is not the current one | a selection plate, and a hand cursor |
+| 10.2.9 | `qs -p ~/.config/quickshell ipc show` | `batteryBar` lists `expand(): void` beside `open`, `toggle` and `close` |
+| 10.2.10 | Critical battery (on battery at 20 % or less; skip if you cannot): Super+Ctrl+P twice | the first press opens the column beside the pinned meter, the second folds it; the meter never hides |
+
 ## Static checks run for these passes
 
 - Qt 6 `qmllint` per touched file against the `nightly` baseline. The raw
