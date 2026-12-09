@@ -91,3 +91,71 @@ one in `manifest.json`.
 - The README lists every bound key (Super+Ctrl+D, Super+Alt+N/M/C/I/L,
   the airplane key) and every `nooxshell` command. The architecture notes
   and the shims README match the code again.
+- Caps Lock is now bound in Hyprland, without taking the key: the
+  module's new `M.listen_bindings` sends the new global shortcut
+  `quickshell:capsLockChanged` on each press, and the toggles island
+  reads the Caps Lock light then. These bindings are added without
+  unbinding the key, so a Caps Lock binding of your own keeps working.
+- The menu keeps the list of installed packages in
+  `$XDG_RUNTIME_DIR/nooxshell/menu-packages` and lists them again only
+  after pacman installs or removes something.
+
+**For contributors** (no change on screen)
+
+- `Theme.qml` has tokens for values the islands repeated:
+  `durationXs`/`Sm`/`Md`/`Lg`/`Xl` (120, 150, 180, 220, 250 ms),
+  `tint(colour, alpha)`, `scrim(alpha)`, `hairline` and `cardEdge`. Use
+  them rather than the literals.
+- The battery, time, Wi-Fi and Bluetooth islands toggle through one
+  `toggle()` that both the IPC call and the shortcut use.
+- The wallpaper and theme pickers' IPC handler and apply process live in
+  `GridPicker.qml` (`ipcTarget`, `runApply()`). The IPC targets and their
+  functions are unchanged.
+- Every island reaches `bin/` through `Quickshell.shellPath`, never
+  `$HOME/.config/quickshell`.
+- Code that nothing called is gone: unused Wi-Fi, Bluetooth, battery,
+  notification and toggle helpers, and the menu's fuzzy search, which
+  only ever received an empty query. No IPC function was removed.
+- The qmllint warnings that pointed at real code are fixed: two ids in
+  `Theme.qml` that shadowed properties, the key-sound shortcuts'
+  delegate, a url comparison in the toggles island, a key constant in
+  the Wi-Fi island that does not exist (`Qt.Key_s`), and the selection
+  halo's radius lookup.
+
+### Performance
+
+Less work while nothing is happening. Before these changes the islands
+shell woke about ten times as often as Omarchy's own shell (33 against
+3.2 context switches a second on the test machine).
+
+- **Toggles island.** The Caps Lock light was read 5 times a second;
+  now it is read when the key is pressed, with a check every 5 s as a
+  safety net. On IdeaPads the Fn lock is read without starting `cat`
+  every second. Without a Caps Lock light, the shell looks for one once
+  a minute instead of every 5 s. An input-language reader that exits at
+  once is no longer restarted every 5 s forever.
+- **Tile dots.** The window-geometry check slows to every 5 s after ten
+  checks with nothing moved, and returns to every second on any Hyprland
+  event or when the pointer is over a dot. A mouse resize can take up
+  to 5 s to move the dots.
+- **Workspaces bar.** A window whose app has no icon no longer rescans
+  every icon theme once a second. While the bar is hidden, a burst of
+  window events causes one refresh instead of three per event.
+- **Volume HUD.** A burst of audio events runs one probe. There is no
+  poll while the event stream is running, and a failing event stream is
+  restarted less and less often, up to once a minute.
+- **Menu.** Opening the menu reuses the installed-package list (288 ms
+  down to 15 ms on the test machine) and the icon index (rescanned after
+  five minutes, or when the app list changes).
+- **Notifications.** Each toast runs one timer instead of a tick every
+  50 ms. Adwaita's icons are listed when a notification first needs
+  them, not at every start.
+- **Wi-Fi island.** `omarchy-network-band` no longer runs every 1.5 s
+  while the island is expanded. Nothing showed its answer.
+- **Key sounds.** The lock-sound watcher looks for a restarted Omarchy
+  shell every 30 s instead of every 5 s, so after that shell restarts,
+  the lock click can be missing for up to half a minute.
+- **Volume and brightness keys** start one `qs` process each instead of
+  two.
+- **Pickers.** Closing the wallpaper or theme picker frees its
+  thumbnails and its full-screen image.
