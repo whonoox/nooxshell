@@ -189,23 +189,31 @@ Scope {
                     }
                 }
 
-                Connections {
-                    target: root
-                    function onHideBarChanged() {
-                        if (!root.hideBar) {
-                            panelWindow.visible = true
-                            slideAnim.stop()
-                            slideAnim.from = pillContainer.x
-                            slideAnim.to = 0
-                            slideAnim.start()
-                        } else {
-                            slideAnim.stop()
-                            slideAnim.from = pillContainer.x
-                            slideAnim.to = -(pillContainer.width + 10)
-                            slideAnim.start()
-                        }
+                function syncToHud() {
+                    if (!root.hideBar) {
+                        panelWindow.visible = true
+                        slideAnim.stop()
+                        slideAnim.from = pillContainer.x
+                        slideAnim.to = 0
+                        slideAnim.start()
+                    } else {
+                        slideAnim.stop()
+                        slideAnim.from = pillContainer.x
+                        slideAnim.to = -(pillContainer.width + 10)
+                        slideAnim.start()
                     }
                 }
+
+                Connections {
+                    target: root
+                    function onHideBarChanged() { pillContainer.syncToHud() }
+                }
+
+                // BarVariants builds a new window when focus moves to another
+                // monitor. It starts hidden and off-screen, and only a change
+                // of hideBar showed it, so a HUD already up did not follow.
+                // While hidden this slides an off-screen pill off-screen.
+                Component.onCompleted: syncToHud()
 
                 // Unified single-vector background contour (position: centerLeft)
                 ScoopV2 {
