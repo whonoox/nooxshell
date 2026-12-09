@@ -19,7 +19,12 @@ twenty minutes on the live desktop. It grows with each pass of
   to open) and P4-07 (the network corner), then the release commit,
   `chore(release): 1.1.0`. P4-02, P4-04 and P4-05 were not ticked.
 
-The version is `1.1.0`, not tagged.
+The version is `1.1.0`, not tagged. The README's launch-video link now
+points at `releases/download/v1.1.0/nooxshell-launch.mp4`, which does not
+exist until the `v1.1.0` release is created with the video attached (the
+plan's release checklist, step 10); until then it is a dead link. The
+rest of that release checklist (clean-user install, update, uninstall,
+screenshots, merge, tag) is yours.
 
 **Pass 3 is the one change here that nothing could run before you do.**
 Every check an agent can make passed (see "Static checks"), but the moved
@@ -75,7 +80,7 @@ checks that no retired file is left).
 
 | # | Do | Expected |
 | --- | --- | --- |
-| 2.1 | `nooxshell version` | `1.1.0-nightly.1 (blitz/next, <sha>-dirty)`, with the sha from step 1 |
+| 2.1 | `nooxshell version` | `1.1.0 (blitz/next, <sha>-dirty)`, with the sha from step 1 |
 | 2.2 | `nooxshell status` | IPC responding |
 | 2.3 | `qs -p ~/.config/quickshell ipc show \| grep -c '^target '` | `14` |
 | 2.4 | `nooxshell log -n 200` | no `is not a type`, `ReferenceError`, `TypeError` or `Cannot assign` after the last start |

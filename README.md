@@ -11,7 +11,7 @@ desktop as single-vector "scoop" shapes with a compositor-level X-Ray blur.
 
 Managed with the `nooxshell` command.
 
-<a href="https://github.com/whonoox/nooxshell/releases/download/v1.1.0-nightly.1/nooxshell-launch.mp4">
+<a href="https://github.com/whonoox/nooxshell/releases/download/v1.1.0/nooxshell-launch.mp4">
   <img src="docs/screenshots/launch-video.webp" alt="Play the Nooxshell launch video (2:58)">
 </a>
 
@@ -29,7 +29,7 @@ blurred wallpaper shows behind them as it does behind the islands.
 
 ![A tile group picked on the right column, then moved to the left](docs/screenshots/tile-groups.webp)
 
-[Tile groups](#tile-groups), new in nightly. A dot on each split stands for
+[Tile groups](#tile-groups). A dot on each split stands for
 the windows on both sides of it. Hovering the right column's dot picks
 those two windows and closes the gap between them, so they read as one
 piece (top). `Super+Shift+←` then moves the whole group, which trades
@@ -107,7 +107,7 @@ bash <(curl -fsSL https://github.com/whonoox/nooxshell/raw/master/install.sh)
 To install or update to a specific release, name its tag:
 
 ```bash
-NOOXSHELL_REPO_REF=v1.0.4 bash <(curl -fsSL https://github.com/whonoox/nooxshell/raw/v1.0.4/install.sh)
+NOOXSHELL_REPO_REF=v1.1.0 bash <(curl -fsSL https://github.com/whonoox/nooxshell/raw/v1.1.0/install.sh)
 ```
 
 ### Nightly
@@ -363,7 +363,7 @@ restarts.
 ```bash
 nooxshell version         # installed version, branch and commit (also --version)
 nooxshell status          # instance, IPC health, available targets
-nooxshell doctor [--fix]  # check for stray instances and theme problems
+nooxshell doctor [--fix]  # check for stray instances, stale files and theme problems
 nooxshell start | stop | restart
 nooxshell ping            # does the shell answer over IPC
 nooxshell log [-f] [-n N] # this shell's log; -f follows
@@ -414,10 +414,10 @@ a key missing from it keeps its default.
 ```
 install.sh / uninstall.sh     one-click installer and rollback
 manifest.json                 declarative deployment manifest
-config.toml                   user settings (rounding, gaps, app grid, hide delays)
+config.toml                   user settings (rounding, gaps, app grid, hide delays, hover)
 shell.qml                     the root: mounts every island
 islands/                      one file per island (and the key sounds)
-components/                   shared pieces: monitor targeting, scoops, the picker grid
+components/                   shared pieces: monitor targeting, scoops, the picker grid, hover strips
 services/                     the theme, the toggle state, reminders, popout coordination
 models/                       plain JavaScript the islands use
 dev/                          the scoop geometry test panel

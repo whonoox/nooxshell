@@ -4,23 +4,25 @@ A floating-island desktop shell for **Omarchy**, built on **Quickshell**. It
 layers scoop-shaped islands over the stock Omarchy desktop, follows the live
 Omarchy theme, and installs with one command plus a management CLI.
 
-**Version:** `1.1.0-nightly.1` (`manifest.json`). The tag `v1.1.0-nightly.1`
-is 65 commits behind `nightly`, so installs of very different code all report
-that version. `master` is `1.0.4`; tags `v1.0.0`–`v1.0.4` are published. This
-machine runs Quickshell 0.3.2 and Hyprland 0.57.2 (`qs --version`,
-`hyprctl version`). `QUICKSHELL_ARCHITECTURE.md` still says `qs 0.3.1` and
-Hyprland 0.56+.
+**Version:** `1.1.0` (`manifest.json`), set by `chore(release): 1.1.0` on
+`blitz/next` and not tagged yet. `nightly` still says `1.1.0-nightly.1`, the
+pre-release tag 65 commits behind it. `master` is `1.0.4`; tags
+`v1.0.0`–`v1.0.4` are published. This machine runs Quickshell 0.3.2 and
+Hyprland 0.57.2 (`qs --version`, `hyprctl version`), the versions
+`QUICKSHELL_ARCHITECTURE.md` names.
 
-**Branches:** `nightly` is where features land (current, checkpoint `d2f72d4`,
-55 commits ahead of `master`). `master` is what the one-line installer ships.
-Branch blitz work from `nightly`; never commit to `master` directly.
+**Branches:** `nightly` is where features land (checkpoint `d2f72d4`, 55
+commits ahead of `master`). `blitz/next` holds the four 1.1.0 passes, 64
+commits ahead of `nightly`, until it is merged there. `master` is what the
+one-line installer ships. Branch blitz work from `nightly`; never commit to
+`master` directly.
 
-**Scale:** 31 QML files (~16.3k lines: `shell.qml` and 30 in `islands/`,
-`components/`, `services/` and `dev/`), 7 JS modules in `models/` (~1.8k
+**Scale:** 33 QML files (~17.1k lines: `shell.qml` and 32 in `islands/`,
+`components/`, `services/` and `dev/`), 7 JS modules in `models/` (~1.9k
 lines), a 755-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
-`uninstall.sh` (550 lines), Hyprland Lua (737 lines), 13 command shims, 9
+`uninstall.sh` (550 lines), Hyprland Lua (749 lines), 13 command shims, 9
 helpers in `bin/` (8 scripts and one binary), and one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
-`bin/cursor-tracker`). The manifest installs 108 files: 91 `files` entries
+`bin/cursor-tracker`). The manifest installs 110 files: 93 `files` entries
 plus `fonts` (2), `shims` (13), `hypr.module`, and `cli`.
 
 **Do not touch:** `fonts/NooxFont-Regular.ttf` is modified in the working tree.
@@ -65,7 +67,8 @@ services/                 the four singletons (`pragma Singleton`), and only tho
   ToggleState.qml         shared toggle state for ToggleBar (11 `property Process` probes/subscribers)
   Reminders.qml           reminder service used by TimeBar, OmarchyMenu, NotificationPanel
 components/               shared pieces; `import qs.components`
-  BarVariants.qml         per-monitor targeting (a Variants over Quickshell.screens)
+  BarVariants.qml         per-monitor targeting (a Variants over Quickshell.screens; targetScreens)
+  HotZone.qml             hover to open: a 2 px edge strip that fires `triggered` (hover_open)
   ScoopV2 / ScoopContour / ScoopShape.qml   island geometry
   SelectionHalo.qml       shared selection plate (a Rectangle drawn behind a control)
   GridPicker.qml          the pickers' zooming grid, apply process and IPC handler (ipcTarget)
@@ -74,6 +77,7 @@ islands/                  one file per island, all mounted in shell.qml; `import
   WorkspaceBar TimeBar BatteryBar AudioBar BrightnessBar WifiBar BluetoothBar
   RoundedOverlay OmarchyMenu NotificationPanel WallpaperPicker ThemePicker
   ToggleBar CursorXRay TileGroups
+  NetworkCorner           the Wi-Fi/Bluetooth hover corner; takes the two bars by id from shell.qml
   KeySounds — via LazyLoader `Qt.resolvedUrl("islands/KeySounds.qml")`, only while on
 models/                   plain JS, imported by path from an island: `import "../models/MenuModel.js" as MenuModel`
   AppSearch MenuModel NotificationLogic TileTree CursorGlyphs WifiModel BluetoothModel
@@ -91,7 +95,7 @@ bin/*                     helpers installed to ~/.config/quickshell/bin: audio-o
 install.sh / uninstall.sh timestamped backups + manifest-driven install/rollback
 manifest.json             version, dependencies, files/fonts/shims/hypr/cli install lists, retiredShims, retiredFiles, hooks
 docs/                     logo, screenshots, one-click install plan, release plan and checklist
-QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural changes (partly stale: see Version)
+QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural changes
 ```
 
 ## The install manifest is the source of truth
@@ -168,6 +172,9 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   island under it changes behaviour, so it is a feature item, not a
   refactor.
 - Monitor targeting through `BarVariants`; no new hardcoded screen indices.
+  A Variants whose entries need more than the screen maps over
+  `BarVariants.targetScreens` (HotZone, NetworkCorner) instead of choosing
+  screens itself.
   Some `Quickshell.screens[0]` uses remain (GridPicker, BluetoothBar,
   OmarchyMenu); don't copy them.
 - Layout: `shell.qml` alone at the root; singletons in `services/`, shared
@@ -263,7 +270,7 @@ arguments, it prints usage and exits 255.
 Qt 6 qmllint exits 0 even with warnings, so compare **counts**. Plain
 `qmllint <file>` is no use here: nothing commits a `qmldir`, so every
 `import qs.<dir>` fails (`[import]`) and every singleton and component use
-after it is a false warning (2122 in all, against 1460 real ones). Lint a
+after it is a false warning (2226 in all, against 1453 real ones). Lint a
 scratch copy with the `qmldir` files Quickshell would synthesize instead
 (the release plan's appendix script, as a function):
 
@@ -289,7 +296,7 @@ lint_cats() {
   done | sort | uniq -c | awk '{print $2, $3, $1}'
   rm -rf "$T"
 }
-lint_cats > /tmp/lint-before.txt   # before editing; 1460 in all after the P3 move
+lint_cats > /tmp/lint-before.txt   # before editing; 1453 in all at 1.1.0
 ```
 
 Run it from the repo root. It lints the working tree, so take the "before"

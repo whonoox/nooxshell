@@ -4,7 +4,7 @@ Notable changes to nooxshell. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the version is the
 one in `manifest.json`.
 
-## [Unreleased]
+## [1.1.0] — unreleased
 
 ### Added
 

@@ -23,7 +23,7 @@ Rather than using a single static top bar, the shell employs an **island-based d
 
 ```mermaid
 flowchart TD
-    subgraph Compositor ["Wayland Compositor (Hyprland 0.56+)"]
+    subgraph Compositor ["Wayland Compositor (Hyprland 0.57+)"]
         HL_Binds["hyprland.lua / bindings.lua<br/>(Keybinds & Dispatchers)"]
         HL_Layers["looknfeel.lua<br/>(X-Ray Blur Layer Rules)"]
         HL_Autostart["autostart.lua<br/>(qs --no-duplicate)"]
@@ -81,7 +81,7 @@ flowchart TD
 
 The system is constructed on top of several native Linux graphics and Wayland specifications:
 
-### 2.1 Quickshell Runtime (`qs 0.3.1`)
+### 2.1 Quickshell Runtime (`qs 0.3.2`)
 - **Language**: Modern QML (Qt 6.7+ Declarative) with inline JavaScript logic.
 - **Process Model**: A single persistent client process (`/usr/bin/qs`) managing all windows, timers, D-Bus listeners, and subprocesses concurrently.
 - **Zero-Webview Footprint**: Unlike Electron or web-wrapper bars (such as Waybar with CSS hacks, Eww, or AGS), Quickshell uses native C++ QtQuick scenegraph rendering, achieving sub-millisecond response times and minimal memory usage.
@@ -266,8 +266,13 @@ Scope {
     BatteryBar{}
     AudioBar{}
     BrightnessBar{}
-    WifiBar{}
-    BluetoothBar{}
+    WifiBar { id: wifiBar }
+    BluetoothBar { id: bluetoothBar }
+    // Hover to open for the corner the two share.
+    NetworkCorner {
+        wifi: wifiBar
+        bluetooth: bluetoothBar
+    }
     RoundedOverlay{}
     OmarchyMenu{}
     NotificationPanel{}
@@ -423,15 +428,16 @@ The following diagram illustrates the screen positions of each component in this
 
 | Component | Position | Trigger / Reveal Mechanism |
 | :--- | :--- | :--- |
-| [`islands/WorkspaceBar.qml`](islands/WorkspaceBar.qml) | `topLeft` | Auto-reveals on workspace/window switch in full-width mode; auto-hides |
+| [`islands/WorkspaceBar.qml`](islands/WorkspaceBar.qml) | `topLeft` | Auto-reveals on workspace/window switch in full-width mode; auto-hides, but holds while hovered; a click on another workspace's circle switches to it (`hl.dsp.focus`) |
 | [`islands/TimeBar.qml`](islands/TimeBar.qml) | `topCenter` | Hourly glance, `SUPER + CTRL + T`, IPC (`timeBar toggle`), or an Omarchy reminder: `SUPER + CTRL + R` opens the reminder input beneath the time, `services/Reminders.qml` takes reminder notifications off the toast stack; the island rings the alarm when one goes off and lists pending ones when expanded |
 | [`islands/WifiBar.qml`](islands/WifiBar.qml) | `topRight` | `SUPER + CTRL + W`, IPC (`wifiBar toggle`), or connecting state |
 | [`islands/BluetoothBar.qml`](islands/BluetoothBar.qml) | `topRight` | `SUPER + CTRL + B` or IPC (`bluetoothBar toggle`) |
+| [`islands/NetworkCorner.qml`](islands/NetworkCorner.qml) | `topRight` | Hovering the top-right corner (the two bars above share it): a Wi-Fi and a Bluetooth glyph coloured by radio state; a click calls that bar's `expand()`. Takes the two bars as required properties from `shell.qml`; primary screen only, like them |
 | [`islands/AudioBar.qml`](islands/AudioBar.qml) | `centerLeft` | Hardware volume keys via shim or `omarchy audio` commands; `Super+Ctrl+A` (or a click on the meter) expands one column per output device, read by `bin/audio-outputs` |
 | [`islands/BrightnessBar.qml`](islands/BrightnessBar.qml) | `centerLeft` | Hardware brightness keys via shim, or `SUPER + CTRL + D` |
-| [`islands/BatteryBar.qml`](islands/BatteryBar.qml) | `centerRight` | Power state changes, critical battery level, or `SUPER + CTRL + P`; stays hidden and ignores the keybind on machines without a battery |
+| [`islands/BatteryBar.qml`](islands/BatteryBar.qml) | `centerRight` | Power state changes, critical battery level, or `SUPER + CTRL + P`; a second press (or a click on the meter) adds the power-profile column (`PowerProfiles`); stays hidden and ignores the keybind on machines without a battery |
 | [`islands/OmarchyMenu.qml`](islands/OmarchyMenu.qml) | `bottomCenter` | `SUPER + SPACE`, `SUPER + ALT + SPACE`, or `omarchy menu`; `SUPER + CTRL + E` or `omarchy menu emoji` opens it as the emoji picker |
-| [`islands/NotificationPanel.qml`](islands/NotificationPanel.qml) | `bottomRight` | Incoming desktop notifications or `SUPER + SHIFT + ALT + comma`; supports the `action-icons` hint (icon-only action buttons: a Nerd Font glyph from `models/NotificationLogic.js`, else an Adwaita symbolic icon, else the text label; the label is the hover tooltip). IPC `notifications invokeLastAction <id>` runs a button on the newest toast |
+| [`islands/NotificationPanel.qml`](islands/NotificationPanel.qml) | `bottomRight` | Incoming desktop notifications, or `SUPER + SHIFT + ALT + comma` for the session's history (the last 20, the newest 6 shown); when Do Not Disturb goes off it offers what it held back; supports the `action-icons` hint (icon-only action buttons: a Nerd Font glyph from `models/NotificationLogic.js`, else an Adwaita symbolic icon, else the text label; the label is the hover tooltip). IPC `notifications invokeLastAction <id>` runs a button on the newest toast |
 | [`islands/WallpaperPicker.qml`](islands/WallpaperPicker.qml) | Center Modal | `SUPER + CTRL + SPACE` |
 | [`islands/ThemePicker.qml`](islands/ThemePicker.qml) | Center Modal | `SUPER + SHIFT + CTRL + SPACE` |
 | [`islands/CursorXRay.qml`](islands/CursorXRay.qml) | Dynamic Follower | `SUPER + ALT + C` or IPC (`cursorXRay toggle`); takes the real cursor's shape (arrow, hand, text beam, resize arrows…) from the Phosphor paths in `models/CursorGlyphs.js`. Hyprland exposes the shape nowhere, so while X-Ray is on the real cursor is drawn from a blank theme (`nooxshell-xray`, written by the tracker; swapped in and out by `QsCursor` in `hypr/quickshell-islands.lua`) whose image width is the shape number, and `bin/cursor-tracker` (`src/cursor_tracker.c`, built by `src/build-cursor-tracker.sh`) reads that width, the position and whether the cursor is hidden from an `ext-image-copy-capture-v1` cursor session. No pixels are read and nothing is polled. A cursor an application draws itself stays as it is and the glass stands back. The glass stays on screen when the real cursor hides (typing), so it is in screenshots taken with a key; `stayWhenHidden: false` makes it hide too. IPC `cursorXRay getShape`, `cursorXRay preview <css-name>` |
@@ -439,6 +445,8 @@ The following diagram illustrates the screen positions of each component in this
 | [`islands/TileGroups.qml`](islands/TileGroups.qml) | Window Splits | Dots on tiled workspaces with three or more windows; hover, click or drag, `SUPER + SHIFT + arrows` |
 | [`islands/KeySounds.qml`](islands/KeySounds.qml) | No Surface | `SUPER + ALT + K`, the toggle island, or IPC (`toggleBar toggleKeySounds`) |
 | [`islands/RoundedOverlay.qml`](islands/RoundedOverlay.qml) | All Corners | Persistent inward bezel rounding across all connected monitors |
+
+Hover to open: `components/HotZone.qml` puts a 2 px strip (`Theme.hotZoneDepth`) on the edge where an island comes out, on the Top layer beneath the islands, on every screen (or BarVariants' primary one). Resting on it for `Theme.hotZoneDwell` calls the function the island's shortcut calls. Each island owns its zone and arms it only while closed; `hover_open = false` in `config.toml` removes them all. Edges: workspaces (top-left), time (top), network corner (top-right), battery (right), volume (left), toggles (bottom-left), menu (bottom), notification history (bottom-right).
 
 ### 6.6 Bluetooth Bar Keys
 
