@@ -4,7 +4,7 @@ import QtQuick
 QtObject {
     id: root
 
-    property string active: "" // "wifi" | "bluetooth" | "menu"
+    property string active: "" // "wifi" | "bluetooth" | "menu" | "audio" (AudioBar, while expanded)
     property string activeHud: "" // "audio" | "brightness"
 
     function claim(name) {

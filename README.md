@@ -187,13 +187,20 @@ line, restores `shell.json`, and brings the stock Omarchy shell back up.
 | `Super+Ctrl+B` | Bluetooth |
 | `Super+Ctrl+T` | Time |
 | `Super+Ctrl+P` | Power |
+| `Super+Ctrl+D` | Brightness |
 | `Super+Ctrl+A` | Volume, with every output device: `←`/`→` pick, `↑`/`↓` level, `Enter` switch to it, `Esc` or a click outside to close |
 | `Super+Ctrl+Space` | Wallpaper picker |
 | `Super+Shift+Ctrl+Space` | Theme picker |
 | Volume / Brightness keys | Island HUDs |
 | `Super+Shift+Arrows` | Swap the active window, or move the picked tile group |
+| `Super+Alt+N` | Do Not Disturb on or off |
+| `Super+Alt+M` | Microphone mute |
+| `Super+Alt+C` | Cursor X-Ray on or off |
+| `Super+Alt+I` | Stay awake on or off (Omarchy's `Super+Ctrl+I` is unbound) |
+| `Super+Alt+L` | Night light on or off |
 | `Super+Alt+K` | Key sounds on or off |
 | `Super+Alt+.` | Next input language (Fcitx), shown on the toggles island |
+| Airplane-mode key | Airplane mode (every radio), shown on the toggles island |
 
 ## Tile groups
 
@@ -270,12 +277,18 @@ restarts.
 ## Managing the shell
 
 ```bash
-nooxshell --version     # installed version, branch and commit
-nooxshell status        # instance, IPC health, available targets
-nooxshell doctor        # check for stray instances and theme problems
-nooxshell restart
-nooxshell log -f
-nooxshell toggle menu
+nooxshell version         # installed version, branch and commit (also --version)
+nooxshell status          # instance, IPC health, available targets
+nooxshell doctor [--fix]  # check for stray instances and theme problems
+nooxshell start | stop | restart
+nooxshell ping            # does the shell answer over IPC
+nooxshell log [-f] [-n N] # this shell's log; -f follows
+nooxshell toggle <module> # menu, wifi, bluetooth, time, audio, battery, brightness,
+                          # wallpaper, theme, notifications, cursor, xray, notif,
+                          # mic, awake, fnlock, airplane, nightlight, keys
+nooxshell update          # pull the newest revision and restart
+nooxshell uninstall       # remove the shell and restore the stock desktop
+nooxshell help
 ```
 
 Two Quickshell instances are always running: the stock Omarchy shell at

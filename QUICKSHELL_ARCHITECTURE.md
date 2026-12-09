@@ -65,7 +65,7 @@ flowchart TD
 
     S_Vol -->|qs ipc call audioBar| Audio
     S_Bri -->|qs ipc call brightnessBar| Panels
-    S_Menu -->|qs ipc call menu| Menu
+    S_Menu -->|qs ipc call omarchyMenu| Menu
     S_Shell -->|osd / toggle events| Core
 
     Shell --> WS & Time & Wifi & BT & Audio & Bat & Menu & Notif & Picker & Overlay
@@ -88,7 +88,7 @@ The system is constructed on top of several native Linux graphics and Wayland sp
 
 ### 2.2 Wayland Layer Shell Protocol (`wlr-layer-shell-unstable-v1`)
 - All surfaces are instantiated as `PanelWindow` components bound to `WlrLayershell`.
-- Uses `WlrLayer.Top` for floating HUDs, popouts, and menu surfaces to guarantee rendering above standard application windows without disrupting window tiling, while reserving `WlrLayer.Overlay` exclusively for the `CursorXRay` pointer overlay so it always renders above all desktop panels.
+- Uses `WlrLayer.Overlay` (`Theme.islandLayer`) for every island, panel, menu and picker. `Top` is not enough: Hyprland lets a `Top` surface over a fullscreen window only if it mapped after the window went fullscreen, and pushes every `Top` surface already on screen beneath it, so a pinned island (a critical battery) was covered by any fullscreen app. The `CursorXRay` pointer overlay shares the layer and is kept above the islands by an `order = -1` layer rule. `TileGroups` is the exception: its dots sit on `Top` and its fuse on `Bottom`.
 - Uses `ExclusionMode.Ignore` so floating islands do not force window manager resizes or steal layout space from tiled clients.
 - Uses `Region { item: ... }` masking to restrict input capture exclusively to the visible vector boundary, ensuring 100% mouse click-through across the rest of the display.
 
@@ -118,7 +118,7 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
 │   │   ├── shell.qml                         <- Root Scope entry point
 │   │   ├── Theme.qml                         <- Live TOML theme synchronizer
 │   │   ├── config.toml                       <- User settings (rounding, app grid, hide delays), shared with Hyprland
-│   │   ├── shims/                            <- Source copies of interception wrappers
+│   │   ├── bin/                              <- Helpers the islands run (pickers, audio outputs, cursor tracker)
 │   │   └── decorations/                      <- Vector SVG glyphs and assets
 │   └── omarchy/
 │       └── extensions/omarchy-menu.jsonc     <- User menu overrides
@@ -175,15 +175,18 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
 4. **`looknfeel.lua`**:
    - Holds the user's own compositor preferences (decoration, opacity).
    - Gaps, blur, `decoration:rounding` and the window opacity (`active_opacity`, `inactive_opacity`) are owned by `quickshell-islands.lua`, which loads after it. They are read from `~/.config/quickshell/config.toml`, so set them there, not here.
-   - The X-Ray layer rule for the island panels now lives in `quickshell-islands.lua`:
+   - The X-Ray layer rule for the island panels now lives in `quickshell-islands.lua`. It is built from `M.island_namespaces`, one rule per namespace:
       ```lua
-      hl.layer_rule({
-        match = { namespace = "^(workspaces-panel-main|time-panel-main|wifi-panel-main|bluetooth-panel-main|audio-panel-main|brightness-panel-main|battery-panel-main|notification-panel-main|quickshell-omarchy-menu|scoop-v2-inspector|quickshell)$" },
-        blur = true,
-        xray = true,
-        ignore_alpha = 0.005,
-      })
+      M.island_namespaces = {
+        "workspaces-panel-main", "time-panel-main", "wifi-panel-main",
+        "bluetooth-panel-main", "audio-panel-main", "brightness-panel-main",
+        "battery-panel-main", "notification-panel-main", "toggle-panel-main",
+        "cursor-xray-main", "quickshell-omarchy-menu", "scoop-v2-inspector",
+        "quickshell",
+      }
+      -- for each: blur = true, xray = true, ignore_alpha = 0.005
       ```
+     Renaming a `WlrLayershell.namespace` without updating this list silently drops that island's blur.
    - The full-screen backdrops (`quickshell-wallpaper-grid`) and the transparent twin-dismiss catchers (`wifi-panel-twin-dismiss`, `bluetooth-panel-twin-dismiss`) are deliberately excluded: blurring them costs a pass and changes nothing.
    - The picker grids (`quickshell-wallpaper-grid`, `quickshell-theme-grid`) get `no_anim`: they open zoomed into the wallpaper on screen and close zoomed into the new one, so a layer animation of Hyprland's own would show as a frame popping in or fading out over a desktop it already matches.
 
@@ -237,8 +240,18 @@ The following core packages, daemons, and system utilities power this setup:
 //@ pragma DefaultEnv QS_NO_RELOAD_POPUP=1
 //@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
 import Quickshell
+import Quickshell.Io
+import QtQuick
 
 Scope {
+    // The theme arrives over IPC: omarchy-theme-set replaces the theme
+    // directory, which breaks a file watch.
+    IpcHandler {
+        target: "shell"
+        function ping(): string { return "ok" }
+        function applyTheme(colorsB64: string, shellB64: string): string { /* Theme.loadColors(...) */ }
+    }
+
     WorkspaceBar{}
     TimeBar{}
     BatteryBar{}
@@ -251,10 +264,20 @@ Scope {
     NotificationPanel{}
     ScoopTestPanel{}
     WallpaperPicker{}
+    ThemePicker{}
+    ToggleBar{}
+    CursorXRay{}
+    TileGroups{}
+
+    // Only while on: nothing plays and no keys are reported otherwise.
+    LazyLoader {
+        active: ToggleState.keySounds
+        source: Qt.resolvedUrl("KeySounds.qml")
+    }
 }
 ```
 
-Pragmas are only honored before the first `import` statement. The root file needs no `import QtQuick`: `Scope` comes from Quickshell.
+Pragmas are only honored before the first `import` statement. `Scope` and `LazyLoader` come from Quickshell, `IpcHandler` from Quickshell.Io; `QtQuick` is there for `Qt.atob` and `Qt.resolvedUrl`.
 
 All components are declared as top-level children of a root `Scope`. They share the same memory space, enabling fast, zero-latency communication via QML singletons (`Theme.qml`, `PopoutCoordinator.qml`).
 
@@ -394,13 +417,14 @@ The following diagram illustrates the screen positions of each component in this
 | [`WifiBar.qml`](file:///WifiBar.qml) | `topRight` | `SUPER + CTRL + W`, IPC (`wifiBar toggle`), or connecting state |
 | [`BluetoothBar.qml`](file:///BluetoothBar.qml) | `topRight` | `SUPER + CTRL + B` or IPC (`bluetoothBar toggle`) |
 | [`AudioBar.qml`](file:///AudioBar.qml) | `centerLeft` | Hardware volume keys via shim or `omarchy audio` commands; `Super+Ctrl+A` (or a click on the meter) expands one column per output device, read by `bin/audio-outputs` |
-| [`BrightnessBar.qml`](file:///BrightnessBar.qml) | `centerLeft` | Hardware brightness keys via shim |
+| [`BrightnessBar.qml`](file:///BrightnessBar.qml) | `centerLeft` | Hardware brightness keys via shim, or `SUPER + CTRL + D` |
 | [`BatteryBar.qml`](file:///BatteryBar.qml) | `centerRight` | Power state changes, critical battery level, or `SUPER + CTRL + P`; stays hidden and ignores the keybind on machines without a battery |
 | [`OmarchyMenu.qml`](file:///OmarchyMenu.qml) | `bottomCenter` | `SUPER + SPACE`, `SUPER + ALT + SPACE`, or `omarchy menu`; `SUPER + CTRL + E` or `omarchy menu emoji` opens it as the emoji picker |
 | [`NotificationPanel.qml`](file:///NotificationPanel.qml) | `bottomRight` | Incoming desktop notifications or `SUPER + SHIFT + ALT + comma`; supports the `action-icons` hint (icon-only action buttons: a Nerd Font glyph from `NotificationLogic.js`, else an Adwaita symbolic icon, else the text label; the label is the hover tooltip). IPC `notifications invokeLastAction <id>` runs a button on the newest toast |
 | [`WallpaperPicker.qml`](file:///WallpaperPicker.qml) | Center Modal | `SUPER + CTRL + SPACE` |
 | [`ThemePicker.qml`](file:///ThemePicker.qml) | Center Modal | `SUPER + SHIFT + CTRL + SPACE` |
 | [`CursorXRay.qml`](file:///CursorXRay.qml) | Dynamic Follower | `SUPER + ALT + C` or IPC (`cursorXRay toggle`); takes the real cursor's shape (arrow, hand, text beam, resize arrows…) from the Phosphor paths in `CursorGlyphs.js`. Hyprland exposes the shape nowhere, so while X-Ray is on the real cursor is drawn from a blank theme (`nooxshell-xray`, written by the tracker; swapped in and out by `QsCursor` in `hypr/quickshell-islands.lua`) whose image width is the shape number, and `bin/cursor-tracker` (`src/cursor_tracker.c`, built by `src/build-cursor-tracker.sh`) reads that width, the position and whether the cursor is hidden from an `ext-image-copy-capture-v1` cursor session. No pixels are read and nothing is polled. A cursor an application draws itself stays as it is and the glass stands back. The glass stays on screen when the real cursor hides (typing), so it is in screenshots taken with a key; `stayWhenHidden: false` makes it hide too. IPC `cursorXRay getShape`, `cursorXRay preview <css-name>` |
+| [`ToggleBar.qml`](file:///ToggleBar.qml) | `bottomLeftCorner` (an L) | `SUPER + CTRL + O` shows every toggle (DND, mic, X-Ray, stay awake, Fn lock, Caps Lock, airplane, night light, key sounds, input language); changing one (`SUPER + ALT + N/M/C/I/L/K`, `SUPER + ALT + period`, `XF86RFKill`, IPC `toggleBar …`) shows only that toggle, large, in the corner. State lives in the `ToggleState.qml` singleton |
 | [`TileGroups.qml`](file:///TileGroups.qml) | Window Splits | Dots on tiled workspaces with three or more windows; hover, click or drag, `SUPER + SHIFT + arrows` |
 | [`KeySounds.qml`](file:///KeySounds.qml) | No Surface | `SUPER + ALT + K`, the toggle island, or IPC (`toggleBar toggleKeySounds`) |
 | [`RoundedOverlay.qml`](file:///RoundedOverlay.qml) | All Corners | Persistent inward bezel rounding across all connected monitors |
@@ -437,15 +461,12 @@ property and live in `~/.local/state/nooxshell/bluetooth-favorites`.
 ## 7. Troubleshooting & Maintenance
 
 ### 7.1 Inspecting Live Logs
-To monitor live Quickshell reload events, warnings, or binding issues:
+To follow this shell's reload events, warnings, or binding issues, or to read the most recent lines:
 ```bash
-qs log -f
+nooxshell log -f
+nooxshell log -n 200
 ```
-Or to read recent log output:
-```bash
-qs log -t 30
-```
-Both default to the stock Omarchy instance, so name the config path to see this shell's log:
+The CLI names this instance for you. With `qs` directly, always name the config path; a bare `qs log` reads the stock Omarchy instance:
 ```bash
 qs log -p ~/.config/quickshell -f
 ```

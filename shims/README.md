@@ -20,6 +20,7 @@ install -Dm755 shims/omarchy-osd                   ~/.local/bin/omarchy-osd
 install -Dm755 shims/omarchy-menu                  ~/.local/bin/omarchy-menu
 install -Dm755 shims/omarchy-menu-select           ~/.local/bin/omarchy-menu-select
 install -Dm755 shims/omarchy-menu-input            ~/.local/bin/omarchy-menu-input
+install -Dm755 shims/omarchy-menu-emoji            ~/.local/bin/omarchy-menu-emoji
 install -Dm644 shims/_omarchy-menu-shim            ~/.local/bin/_omarchy-menu-shim
 install -Dm755 shims/omarchy-audio-output-volume  ~/.local/bin/omarchy-audio-output-volume
 install -Dm755 shims/omarchy-brightness-display   ~/.local/bin/omarchy-brightness-display
@@ -39,8 +40,13 @@ menu; these summon ours.
 `omarchy` — a pass-through. `/usr/bin/omarchy` derives `OMARCHY_BIN_DIR` from
 its own location, so `omarchy menu ...` resolves to `/usr/bin/omarchy-menu` and
 bypasses the shims above, which would make `omarchy menu` and `omarchy-menu`
-open different menus. This wrapper re-routes only the `menu` group and hands
-every other subcommand to the packaged binary untouched.
+open different menus. This wrapper re-routes `omarchy menu` with no verb or
+with one of the menu's own verbs (`toggle`, `summon`, `close`, `refresh`,
+`ping`, help), `omarchy menu select|input|emoji`, and `omarchy theme bg next`.
+Everything else, including the stock menu commands this shell does not
+replace (`omarchy menu keybindings`, `clipboard`, `file`, `images`, `share`,
+`timezone`, `region-formats`, `plugin`), goes to the packaged binary
+untouched.
 
 `omarchy-shell` — intercepts the OSD show/hide calls that hardware media keys
 and daemons emit, parsing the payload to summon `AudioBar` or `BrightnessBar`
@@ -94,12 +100,21 @@ the islands follow the theme.
 
 Each shim checks that our instance answers (`ping`) and falls back to the
 packaged command when it does not, so a stopped shell degrades into the stock
-menu rather than a dead command. `MENU_QS_PATH`, `MENU_IPC_TIMEOUT` and
-`MENU_QS_TARGET` in `_omarchy-menu-shim` tune the target and timeout.
+menu rather than a dead command. `MENU_QS_PATH` and `MENU_IPC_TIMEOUT` in
+`_omarchy-menu-shim` can be set in the environment to change the instance and
+the timeout; the IPC target, `MENU_QS_TARGET`, is fixed at `omarchyMenu`.
 
 The select and input shims block on a done-file the menu writes once the
 request resolves, then print the selection — which is what makes
-`omarchy-menu-input` usable from scripts.
+`omarchy-menu-input` usable from scripts. Opening anything else on the menu
+while a prompt waits answers that prompt as cancelled (exit 1).
+
+`omarchy-menu-select` takes the stock picker's menu args after `--`:
+`--width`, `--maxheight`, and for a multi-select `--multiple`, `--selected
+<value>` (repeatable), `--on-change <command-json>` and `--change-key <key>`.
+With `--multiple` the rows toggle and an Apply row prints the picked values
+as a JSON array; with `--on-change` each toggle runs that command with the
+selection appended instead, and there is no Apply row.
 
 ## Layout
 

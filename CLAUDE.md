@@ -60,7 +60,7 @@ Singletons (`pragma Singleton`): Theme  PopoutCoordinator  ToggleState  Reminder
 Theme.qml                 live colours from Omarchy + IPC; reads config.toml via Quickshell.shellPath
 config.toml               user settings, applied live (manifest `preserve: true`: never overwritten)
 BarVariants.qml           per-monitor targeting (a Variants over Quickshell.screens)
-PopoutCoordinator.qml     mutual exclusion: claim/release (wifi, bluetooth, menu), claimHud (audio, brightness)
+PopoutCoordinator.qml     mutual exclusion: claim/release (wifi, bluetooth, menu, audio while expanded), claimHud (audio, brightness)
 ScoopV2 / ScoopContour / ScoopShape.qml   island geometry
 ScoopTestPanel.qml        geometry test panel (IPC `scoopTest`). Mounted in shell.qml and shipped
                           in the manifest; "dev only" in purpose, not removable without the owner
@@ -153,9 +153,10 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
 - `readonly property` for derived values. No binding loops. No `Timer` or
   `Process` that keeps running while its island is closed.
 - Islands that coordinate today keep doing it through `PopoutCoordinator`
-  (`claim`/`release`: WifiBar, BluetoothBar, OmarchyMenu; `claimHud`:
-  AudioBar, BrightnessBar). Bringing another island under it changes
-  behaviour, so it is a feature item, not a refactor.
+  (`claim`/`release`: WifiBar, BluetoothBar, OmarchyMenu, and AudioBar
+  while expanded; `claimHud`: AudioBar, BrightnessBar). Bringing another
+  island under it changes behaviour, so it is a feature item, not a
+  refactor.
 - Monitor targeting through `BarVariants`; no new hardcoded screen indices.
   Some `Quickshell.screens[0]` uses remain (GridPicker, BluetoothBar,
   OmarchyMenu); don't copy them.
