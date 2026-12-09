@@ -1926,6 +1926,7 @@ Scope {
                                                         MouseArea {
                                                             anchors.fill: parent
                                                             cursorShape: Qt.PointingHandCursor
+                                                            hoverEnabled: true
                                                             onEntered: { root.focusSection = "wifi"; root.selectedWifiIndex = delegateRoot.index; root.passwordFocusItem = "ok" }
                                                             onClicked: {
                                                                 root.submitPasswordPrompt()
@@ -1953,6 +1954,7 @@ Scope {
                                                         MouseArea {
                                                             anchors.fill: parent
                                                             cursorShape: Qt.PointingHandCursor
+                                                            hoverEnabled: true
                                                             onEntered: { root.focusSection = "wifi"; root.selectedWifiIndex = delegateRoot.index; root.passwordFocusItem = "cancel" }
                                                             onClicked: {
                                                                 root.activePasswordSsid = ""
