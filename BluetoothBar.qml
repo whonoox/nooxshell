@@ -120,6 +120,22 @@ Scope {
         autoHideTimer.restart()
     }
 
+    // A glance from a connection event, not from the user. Claiming would
+    // close whatever popout the user has open (PopoutCoordinator), so over
+    // the menu it shows unclaimed, and over the Wi-Fi panel, which shares
+    // this corner, it is skipped.
+    function autoRevealGlance() {
+        if (root.isExpanded) return
+        var holder = PopoutCoordinator.active
+        if (holder === "" || holder === "bluetooth") {
+            root.revealGlance()
+            return
+        }
+        if (holder === "wifi") return
+        root.hudVisible = true
+        autoHideTimer.restart()
+    }
+
     Timer {
         id: connectionStartupTimer
         interval: 1500
@@ -141,7 +157,7 @@ Scope {
             }
         }
         if (newlyConnected) {
-            root.revealGlance()
+            root.autoRevealGlance()
         }
         root.prevConnectedAddrs = current
     }
@@ -155,7 +171,7 @@ Scope {
                 root.deviceStateVersion++
                 if (!root.connectionWatchReady) return
                 if (modelData && modelData.connected) {
-                    root.revealGlance()
+                    root.autoRevealGlance()
                 }
             }
             function onPairedChanged() {

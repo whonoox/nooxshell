@@ -147,13 +147,13 @@ Scope {
 
     onIsConnectingChanged: {
         if (root.isConnecting) {
-            root.revealGlance()
+            root.autoRevealGlance()
         }
     }
 
     onIsDisconnectingChanged: {
         if (root.isDisconnecting) {
-            root.revealGlance()
+            root.autoRevealGlance()
         }
     }
 
@@ -208,6 +208,22 @@ Scope {
         autoHideTimer.restart()
     }
 
+    // A glance from a connection event, not from the user. Claiming would
+    // close whatever popout the user has open (PopoutCoordinator), so over
+    // the menu it shows unclaimed, and over the Bluetooth panel, which shares
+    // this corner, it is skipped.
+    function autoRevealGlance() {
+        if (root.isExpanded) return
+        var holder = PopoutCoordinator.active
+        if (holder === "" || holder === "wifi") {
+            root.revealGlance()
+            return
+        }
+        if (holder === "bluetooth") return
+        root.hudVisible = true
+        autoHideTimer.restart()
+    }
+
     Timer {
         id: connectionStartupTimer
         interval: 1500
@@ -221,7 +237,7 @@ Scope {
     onCurrentConnectionIdChanged: {
         if (!root.connectionWatchReady) return
         if (root.currentConnectionId !== "" && root.currentConnectionId !== root.prevConnectionId) {
-            root.revealGlance()
+            root.autoRevealGlance()
         }
         root.prevConnectionId = root.currentConnectionId
     }
@@ -235,7 +251,7 @@ Scope {
             if (root.wifiDevice && root.wifiDevice.connected) {
                 root.pendingConnectingSsid = ""
                 root.pendingDisconnectingSsid = ""
-                if (root.connectionWatchReady) root.revealGlance()
+                if (root.connectionWatchReady) root.autoRevealGlance()
             }
         }
         function onStateChanged() {
@@ -244,7 +260,7 @@ Scope {
                 if (root.wifiDevice.state === ConnectionState.Connected) {
                     root.pendingConnectingSsid = ""
                     root.pendingDisconnectingSsid = ""
-                    if (root.connectionWatchReady) root.revealGlance()
+                    if (root.connectionWatchReady) root.autoRevealGlance()
                 } else if (root.wifiDevice.state === ConnectionState.Disconnected) {
                     root.pendingConnectingSsid = ""
                     root.pendingDisconnectingSsid = ""
@@ -264,7 +280,7 @@ Scope {
                 if (modelData && modelData.connected) {
                     root.pendingConnectingSsid = ""
                     root.pendingDisconnectingSsid = ""
-                    if (root.connectionWatchReady) root.revealGlance()
+                    if (root.connectionWatchReady) root.autoRevealGlance()
                 }
             }
             function onStateChanged() {
