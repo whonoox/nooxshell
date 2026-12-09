@@ -1,7 +1,7 @@
 # Release checklist: `blitz/next`
 
 The manual test for the work on `blitz/next`, written to take about
-fifteen minutes on the live desktop. It grows with each pass of
+twenty minutes on the live desktop. It grows with each pass of
 [the release plan](release-plan.md). Stop at the first failure, keep
 `nooxshell log -n 200`, and note the step number.
 
@@ -10,11 +10,18 @@ fifteen minutes on the live desktop. It grows with each pass of
 - pass 1, the P0 rows (every ticked P0 row; P0-18 and P0-19 were not
   ticked);
 - pass 2, every P1 row (idle cost) and the ticked P2 rows (refactor):
-  P2-01, P2-03, P2-04, P2-07, P2-10 and P2-11. P2-02 is blocked until
-  P3-01.
+  P2-01, P2-03, P2-04, P2-07, P2-10 and P2-11;
+- pass 3, the directory move: P3-01 (`retiredFiles`), P2-02 (eight
+  unused icons, which needed P3-01), P3-02 (root-relative asset paths),
+  the three move commits P3-03 to P3-05, and P3-06 (docs).
 
-Not built yet: P3 (directory move), P4 (features) and the release
-commit. The version is still `1.1.0-nightly.1`.
+Not built yet: P4 (features) and the release commit. The version is
+still `1.1.0-nightly.1`.
+
+**Pass 3 is the one change here that nothing could run before you do.**
+Every check an agent can make passed (see "Static checks"), but the moved
+layout first runs on your desktop in step 1. If step 9 fails, roll back
+the move block (see "Roll back") and keep the log.
 
 ## 1. Install this branch (2 min)
 
@@ -22,8 +29,14 @@ commit. The version is still `1.1.0-nightly.1`.
 cd ~/Projects/quickshell
 git switch blitz/next
 git log --oneline -1          # the newest commit of this pass, or later
+nooxshell doctor | grep stale # before installing: see below
 ./install.sh --yes --skip-deps --no-theme
 ```
+
+Before the install, `doctor` prints `stale: not checked: the install is
+behind …/manifest.json (37 of its files missing)`. That is the guard
+working: the checkout already has the new layout, the installed shell
+still runs the old one, and `doctor --fix` must not delete it.
 
 - Install from this clone. `NOOXSHELL_REPO_REF=blitz/next` does not work:
   it fetches from GitHub, and this branch is not pushed.
@@ -33,11 +46,21 @@ git log --oneline -1          # the newest commit of this pass, or later
 - The installer restarts the shell at the end (`post_install`: `hyprctl
   reload`, `nooxshell restart`). The reload is what brings in the new
   Caps Lock binding (step 7.1).
-- **Stale files:** none from these passes. No file was added, moved or
-  removed from the manifest, so `~/.config/quickshell` holds the same
-  file list as before.
+- **Stale files.** This install moves 37 files out of the top of
+  `~/.config/quickshell` and drops 8 icons. The installer copies the new
+  layout first, then removes the 45 old paths (`retiredFiles`) after
+  backing them up in `~/.local/state/nooxshell/backups/<date-time>/`,
+  and removes any directory left empty. Expect the line "Removed 45
+  files an earlier version installed". Afterwards `doctor` lists any
+  that are left (`stale:`), and `nooxshell doctor --fix` removes them.
+- **Between the copy and the restart** the running shell can see both
+  layouts and try to reload a half-new tree. Error lines in
+  `nooxshell log` from before the installer's restart are expected and
+  harmless; only the lines after the last start count (step 2.4).
 
-**Expected:** the summary ends with "All manifest entries verified".
+**Expected:** the summary has "Removed 45 files an earlier version
+installed" and ends with "All manifest entries verified" (it now also
+checks that no retired file is left).
 
 ## 2. Start (1 min)
 
@@ -134,6 +157,30 @@ These change no behaviour; each step checks that nothing moved.
 | 8.5 | Super+Alt+C twice | the X-Ray cursor starts and stops | P2-10 |
 | 8.6 | Super+Ctrl+W twice, then `s` | a rescan starts | P2-11 |
 
+## 9. The new layout (pass 3, 4 min)
+
+Each step checks something only a running shell can show: that
+Quickshell resolves `qs.services`, `qs.components`, `qs.islands` and
+`qs.dev`, that each singleton exists once, that the islands load their
+JS from `models/`, and that icons and sounds load from root-relative
+paths.
+
+| # | Do | Expected | Row |
+| --- | --- | --- | --- |
+| 9.1 | `ls ~/.config/quickshell` and `ls ~/.config/quickshell/*.qml` | `bin components config.toml decorations dev islands models services shell.qml sounds`; the only `.qml` is `shell.qml` | P3-01, P3-05 |
+| 9.2 | `nooxshell doctor \| grep stale` | `stale:    none` | P3-01 |
+| 9.3 | `ls ~/.local/state/nooxshell/backups/$(ls -t ~/.local/state/nooxshell/backups \| head -1)/files/.config/quickshell` | the old top-level files (`WifiBar.qml`, `Theme.qml`, …) and `decorations/` with the 8 icons | P3-01 |
+| 9.4 | `nooxshell log -n 300` | after the last start: no `is not a type`, `is not installed`, `module "qs.`, `ReferenceError`, `TypeError`, `Cannot assign`, or `No such file` for a path under `~/.config/quickshell` | P3-03 to P3-05 |
+| 9.5 | `qs -p ~/.config/quickshell ipc show \| grep '^target ' \| sort \| uniq -d` | no output (no target registered twice), and step 2.3 still prints `14` | P3-03 |
+| 9.6 | `pid=$(qs list -p ~/.config/quickshell \| awk '/Process ID:/ {print $3; exit}'); ps --ppid $pid -o args= \| grep -c 'pactl subscribe'` with key sounds off | `2` (the volume HUD's and ToggleState's). `3` means ToggleState was created twice | P3-03 |
+| 9.7 | Super+Ctrl+W twice, then Super+Ctrl+B twice | the Wi-Fi panel closes as the Bluetooth one opens (one PopoutCoordinator) | P3-03 |
+| 9.8 | Super+Shift+Ctrl+Space, pick another theme, then put it back | every island changes colour (one Theme) | P3-03 |
+| 9.9 | Super+Ctrl+O; Super+Ctrl+W twice; Super+Ctrl+P (laptops) | every toggle icon; the QR, gauge and lock icons; the battery lightning | P3-02 |
+| 9.10 | Super+Ctrl+R, type `1`, Enter, type `test`, Enter, then wait a minute | the alarm icon shows beside the time, and rings with "test" | P3-02 |
+| 9.11 | Super+Alt+K, type, lock (Super+Ctrl+L) and unlock, Super+Alt+K | key clicks and the lock click | P3-02, P3-05 |
+| 9.12 | Super+Space, type a few letters; `notify-send layout test`; Super+Ctrl+B twice; three tiled windows; Super+Alt+C twice | menu rows and icons, a toast, the device list, tile dots, the X-Ray cursor (each loads one of the seven JS models) | P3-05 |
+| 9.13 | Super+Ctrl+Space, Escape | the wallpaper grid opens and closes | P3-04 |
+
 ## Static checks run for these passes
 
 - Qt 6 `qmllint` per touched file against the `nightly` baseline. The raw
@@ -157,15 +204,56 @@ These change no behaviour; each step checks that nothing moved.
   plus one `[unresolved-type]` in ToggleBar for the new `GlobalShortcut`.
 - P2-03 was checked by substituting each token back: every touched file
   came out identical to its parent commit.
+- Pass 3. The installer, uninstaller and `doctor` changes were run as
+  copies against a fake `HOME` under `/tmp`, never as the scripts: first
+  install, update, dry run, git checkout, a current dest, an outside
+  path, a `../` path, a dangling link, nested empty directories,
+  uninstall with a restored file, and `doctor` against an old and a new
+  layout. `bash -n` passes on all three.
+- The move commits are pure renames (100%), apart from the six islands
+  whose JS import lines changed (99%). The manifest checks print nothing,
+  every `dest` mirrors its `src`, no retired path is a current dest, and
+  `rg` finds no old path outside the historical docs.
+- With the plan's appendix lint script (synthesized `qmldir` files),
+  every file and category after each move commit equals the baseline
+  taken just before the move (1460). Negative controls: removing one
+  `import qs.services` (12 to 22 warnings in that file), a wrong JS path
+  (an `[import]` warning), and `shell.qml` without `import qs.islands`
+  (15 `[import]` warnings) are all caught. Plain `qmllint` now reports
+  2122, because it cannot resolve `import qs.<dir>` without a `qmldir`.
+- What the source says: at the installed Quickshell revision (`2b4501a`)
+  the scanner follows `import qs.<dir>` and marks `pragma Singleton`
+  files, the engine's import path is `qs:@/`, and the URL interceptor
+  maps `qs:@/qs/models/X.js` and `qs:/<absolute path>` to files in the
+  config directory. Qt's `QUrl` resolves `../models/X.js` from
+  `qs:@/qs/islands/X.qml` to `qs:@/qs/models/X.js`, so the plan's
+  fallback (JS beside the islands) was not needed.
 
 ## Roll back
 
+- **The move block only** (P3-03 to P3-06), keeping everything else:
+
+  ```bash
+  git revert --no-edit 018f100 24032ff b2bd78e 9053fc3   # newest first
+  ./install.sh --yes --skip-deps --no-theme
+  rm -rf ~/.config/quickshell/{islands,components,services,models,dev}
+  ```
+
+  P3-01, P2-02 and P3-02 stay: the flat layout works with them. The
+  reverted manifest no longer lists the moved files as retired, so the
+  installer puts the top-level files back but leaves the five
+  directories. `shell.qml` never imports them, so they are inert; the
+  `rm` removes them.
 - To the last install of `nightly`: `git switch nightly && ./install.sh
-  --yes --skip-deps --no-theme`. Neither pass adds or removes an
-  installed file, so that restores every file they touched, and the
-  Hyprland module without the Caps Lock binding. The menu's
-  package-list cache in `$XDG_RUNTIME_DIR/nooxshell/` is unused by
-  `nightly` and goes at logout.
+  --yes --skip-deps --no-theme`, then the same `rm -rf` line. `nightly`'s
+  installer knows nothing of `retiredFiles`, so the 8 icons come back,
+  and the five directories stay until removed. It restores every other
+  file these passes touched, and the Hyprland module without the Caps
+  Lock binding. The menu's package-list cache in
+  `$XDG_RUNTIME_DIR/nooxshell/` is unused by `nightly` and goes at
+  logout.
 - To stock Omarchy: `./uninstall.sh`.
 - To drop one change: `git revert <sha>` on `blitz/next` (the shas are
-  in the P0, P1 and P2 tables of the release plan), then install again.
+  in the P0 to P3 tables of the release plan), then install again. A
+  move commit reverts cleanly only together with the move commits after
+  it.

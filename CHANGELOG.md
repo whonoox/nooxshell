@@ -6,6 +6,16 @@ one in `manifest.json`.
 
 ## [Unreleased]
 
+### Added
+
+- Updates clean up after themselves. Files an earlier version installed
+  and this one no longer ships are listed in the manifest
+  (`retiredFiles`). The installer backs each one up, removes it, and
+  removes any directory it leaves empty. `nooxshell doctor` reports any
+  still there, and `nooxshell doctor --fix` removes them. `uninstall.sh`
+  removes them too, along with every empty directory under
+  `~/.config/quickshell` and the font directory.
+
 ### Fixed
 
 **The menu and Omarchy's commands**
@@ -99,6 +109,14 @@ one in `manifest.json`.
 - The menu keeps the list of installed packages in
   `$XDG_RUNTIME_DIR/nooxshell/menu-packages` and lists them again only
   after pacman installs or removes something.
+- The shell's files are organised in directories: `islands/`,
+  `components/`, `services/`, `models/` and `dev/`. Only `shell.qml` and
+  `config.toml` stay at the top of `~/.config/quickshell`. The update
+  removes the 37 old top-level copies, after backing them up in
+  `~/.local/state/nooxshell/backups/<date-time>/`. If you edited one of
+  them by hand, your edit is in that backup, not in the new file.
+- Eight icons that nothing used are no longer installed, and an update
+  removes the installed copies.
 
 **For contributors** (no change on screen)
 
@@ -121,6 +139,14 @@ one in `manifest.json`.
   delegate, a url comparison in the toggles island, a key constant in
   the Wi-Fi island that does not exist (`Qt.Key_s`), and the selection
   halo's radius lookup.
+- The layout's rules (CLAUDE.md, "QML conventions"): a file reaches
+  another directory with `import qs.<dir>`, never a relative directory
+  import; JS with `import "../models/X.js"`; icons, sounds and helpers
+  with `Quickshell.shellPath(…)`. A moved or dropped file's old dest goes
+  into `retiredFiles` in the same commit.
+- Plain `qmllint` no longer resolves anything behind `import qs.<dir>`.
+  CLAUDE.md's `lint_cats` lints a copy with the `qmldir` files Quickshell
+  synthesizes, which is the check to compare before and after an edit.
 
 ### Performance
 
