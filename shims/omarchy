@@ -6,9 +6,10 @@
 # ~/.local/bin/omarchy-menu shadows it for direct calls, which would otherwise
 # make the two spellings open different menus.
 #
-# Only the `menu` group is re-routed here; every other subcommand is handed
-# straight to the packaged binary with its arguments untouched, and omarchy-menu
-# still falls back to the packaged menu when this quickshell instance is down.
+# Only the menu verbs and the select/input/emoji pickers (plus `theme bg next`)
+# are re-routed here; every other subcommand is handed straight to the packaged
+# binary with its arguments untouched, and omarchy-menu still falls back to the
+# packaged menu when this quickshell instance is down.
 
 set -euo pipefail
 
@@ -31,9 +32,17 @@ if [[ ${1-} == menu && ${2-} == emoji ]]; then
   exec "$here/omarchy-menu-emoji" "$@"
 fi
 
+# Only the verbs omarchy-menu itself understands go to the menu shim. Any other
+# word is a sibling command (`omarchy menu keybindings` is omarchy-menu-keybindings,
+# also clipboard, file, share, timezone, region-formats, plugin), which the
+# shim would reject as an unknown verb; the packaged dispatcher finds those.
 if [[ ${1-} == menu ]]; then
-  shift
-  exec "$here/omarchy-menu" "$@"
+  case "${2-}" in
+    "" | toggle | summon | close | refresh | ping | -h | --help | help)
+      shift
+      exec "$here/omarchy-menu" "$@"
+      ;;
+  esac
 fi
 
 if [[ ${1-} == theme && ${2-} == bg && ${3-} == next ]]; then
