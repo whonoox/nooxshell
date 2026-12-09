@@ -35,11 +35,12 @@ BarVariants {
 
     signal triggered()
 
-    // Every screen rather than BarVariants' focused one. Each window gets
-    // this zone through its model entry, so it reads its settings without
-    // reaching outside its delegate.
+    // Every screen, as BarVariants picks them, rather than its focused one.
+    // Each window gets this zone through its model entry, so it reads its
+    // settings without reaching outside its delegate.
+    allScreens: true
     model: zone.armed && Theme.hoverOpen
-        ? Quickshell.screens.map(function (s) { return { screen: s, zone: zone } })
+        ? zone.targetScreens.map(function (s) { return { screen: s, zone: zone } })
         : []
 
     PanelWindow {

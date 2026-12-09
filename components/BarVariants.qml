@@ -41,7 +41,10 @@ Variants {
         return screens[0]
     }
 
-    model: {
+    // The screens the variants are for, which `model` is. A Variants that
+    // needs more than the screen in each entry (HotZone) maps over this
+    // instead of choosing screens itself.
+    readonly property var targetScreens: {
         var screens = Quickshell.screens
         if (!screens || screens.length === 0) return []
         if (root.allScreens) {
@@ -53,4 +56,6 @@ Variants {
         // Default: display ONLY on the active workspace / focused monitor
         return root.activeScreen ? [root.activeScreen] : [screens[0]]
     }
+
+    model: root.targetScreens
 }
