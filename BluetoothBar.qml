@@ -39,8 +39,11 @@ Scope {
     property string renameText: ""
 
     // The favorited device addresses, re-read whenever the file changes.
+    // FileView.text is a function (it reads the notifying __text property, so
+    // the binding still follows reloads); read as a property it was the
+    // function object, and no address ever matched.
     readonly property var favoriteAddresses: {
-        var raw = favoritesFile.text
+        var raw = favoritesFile.text()
         if (!raw) return []
         var out = []
         var lines = String(raw).split("\n")
