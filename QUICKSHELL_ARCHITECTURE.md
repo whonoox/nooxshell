@@ -171,6 +171,7 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
       - `SUPER + ALT + I`: `quickshell:stayAwakeToggle` (Stay awake / idle inhibition). Omarchy's own idle toggle on `SUPER + CTRL + I` is unbound.
       - `SUPER + ALT + L`: `quickshell:nightLightToggle` (Night light blue light filter)
       - `XF86RFKill`: `quickshell:airplaneToggle` (Airplane mode all radios)
+      - `Caps_Lock`: `quickshell:capsLockChanged`, bound `non_consuming` (the key still locks) from `M.listen_bindings`, which are not unbound first. Not a key for the user: it tells the toggles island to read the Caps Lock LED, which it otherwise polls only every 5 s.
    - Using `global` shortcuts eliminates intermediate shell spawns, routing keystrokes straight to Quickshell's event loop.
 4. **`looknfeel.lua`**:
    - Holds the user's own compositor preferences (decoration, opacity).

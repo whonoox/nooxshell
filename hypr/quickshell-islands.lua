@@ -63,6 +63,15 @@ M.bindings = {
   { key = "XF86RFKill", desc = "Airplane mode toggle", dispatch = "quickshell:airplaneToggle" },
 }
 
+-- Keys the shell only listens to. They are non-consuming, so the key still
+-- does its job, and they are bound without unbinding first, so a binding of
+-- the user's own on the same key is kept.
+--   Caps_Lock      the toggles island reads the lock's LED when the key is
+--                  pressed instead of polling it five times a second.
+M.listen_bindings = {
+  { key = "Caps_Lock", desc = "Caps Lock state", dispatch = "quickshell:capsLockChanged", opts = { non_consuming = true, ignore_mods = true } },
+}
+
 -- Omarchy keys the shell has moved elsewhere, dropped so they do nothing.
 --   Super+Ctrl+I   Omarchy's idle lock toggle; stay awake is Super+Alt+I,
 --                  on the toggles island.
@@ -230,6 +239,10 @@ function M.apply()
 
   for _, binding in ipairs(M.bindings) do
     hl.unbind(binding.key)
+    o.bind(binding.key, binding.desc, hl.dsp.global(binding.dispatch), binding.opts)
+  end
+
+  for _, binding in ipairs(M.listen_bindings) do
     o.bind(binding.key, binding.desc, hl.dsp.global(binding.dispatch), binding.opts)
   end
 

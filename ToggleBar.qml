@@ -283,6 +283,16 @@ Scope {
         onPressed: root.cycleInput()
     }
 
+    // Not a key for the user: Hyprland sends it on every Caps Lock press
+    // through a non-consuming bind, so the lock's LED is read only when it
+    // can have changed (ToggleState.capsLockKeyPressed).
+    GlobalShortcut {
+        name: "capsLockChanged"
+        description: "Caps Lock was pressed (re-reads the lock for the toggles island)"
+        appid: "quickshell"
+        onPressed: ToggleState.capsLockKeyPressed()
+    }
+
     // ------------------------------------------------------------------
     // IPC Handler
     // ------------------------------------------------------------------

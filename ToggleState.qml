@@ -416,10 +416,26 @@ QtObject {
         }
     }
 
-    // A sysfs file sends no change notice, so it is read again five times a
-    // second: Caps Lock is pressed often and its state should show at once.
+    // A sysfs file sends no change notice. Rather than read it five times a
+    // second, Hyprland reports the key: a non-consuming Caps_Lock bind in
+    // hypr/quickshell-islands.lua dispatches quickshell:capsLockChanged
+    // (ToggleBar), and the LED is read then, and once more a moment later
+    // in case the compositor sets it after the bind fires. The slow poll is
+    // the safety net for what the bind cannot see: a remapped Caps key, or
+    // the lock changed from another keyboard.
+    function capsLockKeyPressed() {
+        if (!root.capsLockAvailable) return
+        root.capsLockFile.reload()
+        root.capsLockSettleTimer.restart()
+    }
+
+    property Timer capsLockSettleTimer: Timer {
+        interval: 150
+        onTriggered: root.capsLockFile.reload()
+    }
+
     property Timer capsLockPollTimer: Timer {
-        interval: 200
+        interval: 5000
         running: root.capsLockAvailable
         repeat: true
         onTriggered: root.capsLockFile.reload()
