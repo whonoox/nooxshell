@@ -57,16 +57,16 @@ you edit here is live until the user reinstalls.
 ```
 shell.qml                 root Scope; mounts every island; shell IPC (applyTheme, ping)
 Singletons (`pragma Singleton`): Theme  PopoutCoordinator  ToggleState  Reminders
-Theme.qml                 live colours from Omarchy + IPC; reads config.toml via Quickshell.shellPath
+services/Theme.qml        live colours from Omarchy + IPC; reads config.toml via Quickshell.shellPath
 config.toml               user settings, applied live (manifest `preserve: true`: never overwritten)
 BarVariants.qml           per-monitor targeting (a Variants over Quickshell.screens)
-PopoutCoordinator.qml     mutual exclusion: claim/release (wifi, bluetooth, menu, audio while expanded), claimHud (audio, brightness)
+services/PopoutCoordinator.qml mutual exclusion: claim/release (wifi, bluetooth, menu, audio while expanded), claimHud (audio, brightness)
 ScoopV2 / ScoopContour / ScoopShape.qml   island geometry
 ScoopTestPanel.qml        geometry test panel (IPC `scoopTest`). Mounted in shell.qml and shipped
                           in the manifest; "dev only" in purpose, not removable without the owner
 SelectionHalo.qml         shared selection plate (a Rectangle drawn behind a control)
-ToggleState.qml           shared toggle state for ToggleBar (11 `property Process` probes/subscribers)
-Reminders.qml             reminder service used by TimeBar, OmarchyMenu, NotificationPanel
+services/ToggleState.qml  shared toggle state for ToggleBar (11 `property Process` probes/subscribers)
+services/Reminders.qml    reminder service used by TimeBar, OmarchyMenu, NotificationPanel
 ConfirmDialog.qml  GridPicker.qml  WifiGlyph.qml  BluetoothGlyph.qml   shared pieces
 Islands (mounted in shell.qml): WorkspaceBar TimeBar BatteryBar AudioBar BrightnessBar
          WifiBar BluetoothBar RoundedOverlay OmarchyMenu NotificationPanel ScoopTestPanel
@@ -119,13 +119,13 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
 
 ## Theming — already centralized
 
-- `Theme.qml` is the single source of colours. It reads
+- `services/Theme.qml` is the single source of colours. It reads
   `~/.local/state/omarchy/current/theme/colors.toml` and `theme.name`, and takes
   live theme changes over IPC (`applyTheme`, base64 payload) because Omarchy
   replaces the theme directory and breaks file watches.
 - **No new hardcoded colours in islands.** Use `Theme.accent`, `Theme.bgc`,
   `Theme.foreground`, `Theme.selectedFill`, … If one is missing, add a token to
-  `Theme.qml`. About 26 hex/`Qt.rgba` literals remain outside `Theme.qml`
+  `services/Theme.qml`. About 26 hex/`Qt.rgba` literals remain outside `services/Theme.qml`
   (most in ScoopTestPanel, BluetoothBar, NotificationPanel, CursorXRay,
   GridPicker). They are audit material, not precedent.
 - `config.toml` values (rounding, gaps, opacity, hide delay, key volume) apply
@@ -263,7 +263,7 @@ Run it from the repo root (sibling types resolve from the file's directory).
   creatable`, `GlobalShortcut … not resolved`, `PostReloadHook was not
   found`, and `Cannot assign binding of type <Singleton> to QObject`.
 - **Worth reading:** `[unused-imports]`, `[id-shadows-member]`
-  (`Theme.qml:350-351`), `[equality-type-coercion]`, `[required]`
+  (`services/Theme.qml:350-351`), `[equality-type-coercion]`, `[required]`
   (`KeySounds.qml:209`), and `[unqualified]` (1109 — mostly style, sometimes
   a real scoping bug).
 - **Style only:** `[block-scope-var-declaration]` (`var` in loops).

@@ -39,8 +39,8 @@ flowchart TD
 
     subgraph Core ["Quickshell Engine (qs / Qt6 QML)"]
         Shell["shell.qml (Root Scope)"]
-        Theme["Theme.qml (Live TOML Colors)"]
-        Popouts["PopoutCoordinator.qml (Mutual Exclusion)"]
+        Theme["services/Theme.qml (Live TOML Colors)"]
+        Popouts["services/PopoutCoordinator.qml (Mutual Exclusion)"]
         Variants["BarVariants.qml (Monitor Targeting)"]
         Scoop["ScoopV2.qml / ScoopContour.qml (Vector Shapes)"]
     end
@@ -116,7 +116,7 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
 │   │   └── looknfeel.lua                     <- Layer rules (xray, blur) for panel namespaces
 │   ├── quickshell/                           <- Active configuration workspace (This repo)
 │   │   ├── shell.qml                         <- Root Scope entry point
-│   │   ├── Theme.qml                         <- Live TOML theme synchronizer
+│   │   ├── services/Theme.qml                <- Live TOML theme synchronizer
 │   │   ├── config.toml                       <- User settings (rounding, app grid, hide delays), shared with Hyprland
 │   │   ├── bin/                              <- Helpers the islands run (pickers, audio outputs, cursor tracker)
 │   │   └── decorations/                      <- Vector SVG glyphs and assets
@@ -133,8 +133,8 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
 │   │   └── omarchy-theme-bg-boot-intro       <- Starts the login intro once the Omarchy shell has loaded
 │   └── state/
 │       └── omarchy/
-│           ├── current/theme/colors.toml     <- Read reactively by Theme.qml for live palette
-│           ├── current/theme.name            <- Watched by Theme.qml to detect theme switches
+│           ├── current/theme/colors.toml     <- Read reactively by services/Theme.qml for live palette
+│           ├── current/theme.name            <- Watched by services/Theme.qml to detect theme switches
 │           ├── current/background            <- Watched by WallpaperPicker.qml
 │           └── notifications.json            <- DND and sound settings for NotificationPanel
 └── /usr/share/
@@ -199,8 +199,8 @@ Because Omarchy ships with built-in scripts and hotkeys that target `/usr/share/
 - **`omarchy-menu` / `omarchy-menu-input` / `omarchy-menu-select` / `omarchy-menu-emoji`**: Routes menu invocations to `OmarchyMenu.qml`. If `qs` is stopped, it cleanly falls back to `/usr/bin/omarchy-menu`.
 
 ### 3.3 Dynamic State & Theme Files (`~/.local/state/omarchy/`)
-- **`colors.toml` & `theme.name`**: `Theme.qml` attaches `Quickshell.Io.FileView` watchers with a 50ms debounce timer to these paths. Changing themes via the Omarchy CLI immediately updates all colors across every active bar without restarting Quickshell.
-- **`~/.config/quickshell/config.toml`**: `Theme.qml` watches this file too. `rounding` (0-20; larger values are capped, since the panels are laid out for radii up to `Theme.unit`) drives `Theme.rounding`, which every scoop, island corner and the screen bezel derive from, and on each load the shell pushes the same value to Hyprland with `hyprctl eval`, so window corners change live. Content sizing (padding, header heights, label sizes) uses the fixed `Theme.unit` instead, so only the curves and the room each panel leaves for them change with the rounding. `quickshell-islands.lua` reads it as well, so a `hyprctl reload` keeps the value. `two_column_app_grid` (`true`/`false`, default `true`) drives `Theme.twoColumnAppGrid`, which switches the apps menu between a two-column grid and the single list; it is shell-only. `hide_delay` (seconds, default 3.5) drives `Theme.hideDelay`, the auto-hide wait of the time, Wi-Fi, Bluetooth, audio, brightness and battery islands; the toggle HUD waits 5/7 of it (`Theme.toggleHideDelay`). `workspace_hide_factor` (0-1, or a percentage above 1, default 0.43) sets the workspace bar's wait as a fraction of it (`Theme.workspaceHideDelay`). The installer ships a default but never overwrites an existing copy.
+- **`colors.toml` & `theme.name`**: `services/Theme.qml` attaches `Quickshell.Io.FileView` watchers with a 50ms debounce timer to these paths. Changing themes via the Omarchy CLI immediately updates all colors across every active bar without restarting Quickshell.
+- **`~/.config/quickshell/config.toml`**: `services/Theme.qml` watches this file too. `rounding` (0-20; larger values are capped, since the panels are laid out for radii up to `Theme.unit`) drives `Theme.rounding`, which every scoop, island corner and the screen bezel derive from, and on each load the shell pushes the same value to Hyprland with `hyprctl eval`, so window corners change live. Content sizing (padding, header heights, label sizes) uses the fixed `Theme.unit` instead, so only the curves and the room each panel leaves for them change with the rounding. `quickshell-islands.lua` reads it as well, so a `hyprctl reload` keeps the value. `two_column_app_grid` (`true`/`false`, default `true`) drives `Theme.twoColumnAppGrid`, which switches the apps menu between a two-column grid and the single list; it is shell-only. `hide_delay` (seconds, default 3.5) drives `Theme.hideDelay`, the auto-hide wait of the time, Wi-Fi, Bluetooth, audio, brightness and battery islands; the toggle HUD waits 5/7 of it (`Theme.toggleHideDelay`). `workspace_hide_factor` (0-1, or a percentage above 1, default 0.43) sets the workspace bar's wait as a fraction of it (`Theme.workspaceHideDelay`). The installer ships a default but never overwrites an existing copy.
 - **`current/background`**: the pickers read this symlink to open on the wallpaper on screen, and repoint it when they apply one.
 
 ### 3.4 The Pickers (`GridPicker.qml`)
@@ -230,7 +230,7 @@ The following core packages, daemons, and system utilities power this setup:
 | **`jq`** | JSON Processor | Parses menu JSONC files, network dumps, and notification data |
 | **`fontconfig`** (`fc-cache`) | Font Cache | Rebuilds the user font cache after NooxFont is installed or removed |
 | **`uwsm`** (`uwsm-app`) | App Session Manager | Launches desktop apps in isolated systemd scopes |
-| **`NooxFont`** | Typography | The shell's typeface: island titles and readouts (`Theme.displayFont`). Ships in `fonts/` under the SIL OFL 1.1 and is installed to `~/.local/share/fonts/nooxshell/` (opt-out). Without it `Theme.qml` uses the system font |
+| **`NooxFont`** | Typography | The shell's typeface: island titles and readouts (`Theme.displayFont`). Ships in `fonts/` under the SIL OFL 1.1 and is installed to `~/.local/share/fonts/nooxshell/` (opt-out). Without it `services/Theme.qml` uses the system font |
 
 ---
 
@@ -280,7 +280,7 @@ Scope {
 
 Pragmas are only honored before the first `import` statement. `Scope` and `LazyLoader` come from Quickshell, `IpcHandler` from Quickshell.Io; `QtQuick` is there for `Qt.atob` and `Qt.resolvedUrl`.
 
-All components are declared as top-level children of a root `Scope`. They share the same memory space, enabling fast, zero-latency communication via QML singletons (`Theme.qml`, `PopoutCoordinator.qml`).
+All components are declared as top-level children of a root `Scope`. They share the same memory space, enabling fast, zero-latency communication via QML singletons (`services/Theme.qml`, `services/PopoutCoordinator.qml`).
 
 ---
 
@@ -317,7 +317,7 @@ Quickshell's native `Variants` component is wrapped to provide three monitor mod
 
 ---
 
-### 5.4 Mutually Exclusive Popout Coordination (`PopoutCoordinator.qml`)
+### 5.4 Mutually Exclusive Popout Coordination (`services/PopoutCoordinator.qml`)
 ```qml
 pragma Singleton
 import QtQuick
@@ -414,7 +414,7 @@ The following diagram illustrates the screen positions of each component in this
 | Component | Position | Trigger / Reveal Mechanism |
 | :--- | :--- | :--- |
 | [`WorkspaceBar.qml`](file:///WorkspaceBar.qml) | `topLeft` | Auto-reveals on workspace/window switch in full-width mode; auto-hides |
-| [`TimeBar.qml`](file:///TimeBar.qml) | `topCenter` | Hourly glance, `SUPER + CTRL + T`, IPC (`timeBar toggle`), or an Omarchy reminder: `SUPER + CTRL + R` opens the reminder input beneath the time, `Reminders.qml` takes reminder notifications off the toast stack; the island rings the alarm when one goes off and lists pending ones when expanded |
+| [`TimeBar.qml`](file:///TimeBar.qml) | `topCenter` | Hourly glance, `SUPER + CTRL + T`, IPC (`timeBar toggle`), or an Omarchy reminder: `SUPER + CTRL + R` opens the reminder input beneath the time, `services/Reminders.qml` takes reminder notifications off the toast stack; the island rings the alarm when one goes off and lists pending ones when expanded |
 | [`WifiBar.qml`](file:///WifiBar.qml) | `topRight` | `SUPER + CTRL + W`, IPC (`wifiBar toggle`), or connecting state |
 | [`BluetoothBar.qml`](file:///BluetoothBar.qml) | `topRight` | `SUPER + CTRL + B` or IPC (`bluetoothBar toggle`) |
 | [`AudioBar.qml`](file:///AudioBar.qml) | `centerLeft` | Hardware volume keys via shim or `omarchy audio` commands; `Super+Ctrl+A` (or a click on the meter) expands one column per output device, read by `bin/audio-outputs` |
@@ -425,7 +425,7 @@ The following diagram illustrates the screen positions of each component in this
 | [`WallpaperPicker.qml`](file:///WallpaperPicker.qml) | Center Modal | `SUPER + CTRL + SPACE` |
 | [`ThemePicker.qml`](file:///ThemePicker.qml) | Center Modal | `SUPER + SHIFT + CTRL + SPACE` |
 | [`CursorXRay.qml`](file:///CursorXRay.qml) | Dynamic Follower | `SUPER + ALT + C` or IPC (`cursorXRay toggle`); takes the real cursor's shape (arrow, hand, text beam, resize arrows…) from the Phosphor paths in `CursorGlyphs.js`. Hyprland exposes the shape nowhere, so while X-Ray is on the real cursor is drawn from a blank theme (`nooxshell-xray`, written by the tracker; swapped in and out by `QsCursor` in `hypr/quickshell-islands.lua`) whose image width is the shape number, and `bin/cursor-tracker` (`src/cursor_tracker.c`, built by `src/build-cursor-tracker.sh`) reads that width, the position and whether the cursor is hidden from an `ext-image-copy-capture-v1` cursor session. No pixels are read and nothing is polled. A cursor an application draws itself stays as it is and the glass stands back. The glass stays on screen when the real cursor hides (typing), so it is in screenshots taken with a key; `stayWhenHidden: false` makes it hide too. IPC `cursorXRay getShape`, `cursorXRay preview <css-name>` |
-| [`ToggleBar.qml`](file:///ToggleBar.qml) | `bottomLeftCorner` (an L) | `SUPER + CTRL + O` shows every toggle (DND, mic, X-Ray, stay awake, Fn lock, Caps Lock, airplane, night light, key sounds, input language); changing one (`SUPER + ALT + N/M/C/I/L/K`, `SUPER + ALT + period`, `XF86RFKill`, IPC `toggleBar …`) shows only that toggle, large, in the corner. State lives in the `ToggleState.qml` singleton |
+| [`ToggleBar.qml`](file:///ToggleBar.qml) | `bottomLeftCorner` (an L) | `SUPER + CTRL + O` shows every toggle (DND, mic, X-Ray, stay awake, Fn lock, Caps Lock, airplane, night light, key sounds, input language); changing one (`SUPER + ALT + N/M/C/I/L/K`, `SUPER + ALT + period`, `XF86RFKill`, IPC `toggleBar …`) shows only that toggle, large, in the corner. State lives in the `services/ToggleState.qml` singleton |
 | [`TileGroups.qml`](file:///TileGroups.qml) | Window Splits | Dots on tiled workspaces with three or more windows; hover, click or drag, `SUPER + SHIFT + arrows` |
 | [`KeySounds.qml`](file:///KeySounds.qml) | No Surface | `SUPER + ALT + K`, the toggle island, or IPC (`toggleBar toggleKeySounds`) |
 | [`RoundedOverlay.qml`](file:///RoundedOverlay.qml) | All Corners | Persistent inward bezel rounding across all connected monitors |
@@ -495,7 +495,7 @@ which omarchy omarchy-shell omarchy-audio-output-volume
 If every panel appears twice — once in the live theme colors and once in
 the default palette — a second Quickshell instance is drawing the same
 panels. The stray runs with a `HOME` that has no
-`~/.local/state/omarchy/current/theme/colors.toml`, so `Theme.qml` falls
+`~/.local/state/omarchy/current/theme/colors.toml`, so `services/Theme.qml` falls
 back to its hardcoded palette.
 
 ```bash

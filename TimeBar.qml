@@ -1,3 +1,4 @@
+import qs.services
 import Quickshell
 import QtQuick
 import QtQuick.Controls
@@ -17,7 +18,7 @@ Scope {
     property int lastHourlyNotifiedHour: (new Date()).getHours()
 
     // ------------------------------------------------------------------
-    // Reminders (see Reminders.qml)
+    // Reminders (see services/Reminders.qml)
     // ------------------------------------------------------------------
     // A reminder going off pops the island with the alarm ringing beside
     // the time and the reminder's text beneath it, until clicked or for

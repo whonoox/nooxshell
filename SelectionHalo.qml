@@ -1,3 +1,4 @@
+import qs.services
 import QtQuick
 
 // The shared selection plate (Theme.selectedFill edged in

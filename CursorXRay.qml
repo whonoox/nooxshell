@@ -1,3 +1,4 @@
+import qs.services
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland

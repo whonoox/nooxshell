@@ -1,3 +1,4 @@
+import qs.services
 import QtQuick
 
 // Two-button confirmation overlay. Kept local so the menu island doesn't have

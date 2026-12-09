@@ -102,7 +102,7 @@ one in `manifest.json`.
 
 **For contributors** (no change on screen)
 
-- `Theme.qml` has tokens for values the islands repeated:
+- `services/Theme.qml` has tokens for values the islands repeated:
   `durationXs`/`Sm`/`Md`/`Lg`/`Xl` (120, 150, 180, 220, 250 ms),
   `tint(colour, alpha)`, `scrim(alpha)`, `hairline` and `cardEdge`. Use
   them rather than the literals.
@@ -117,7 +117,7 @@ one in `manifest.json`.
   notification and toggle helpers, and the menu's fuzzy search, which
   only ever received an empty query. No IPC function was removed.
 - The qmllint warnings that pointed at real code are fixed: two ids in
-  `Theme.qml` that shadowed properties, the key-sound shortcuts'
+  `services/Theme.qml` that shadowed properties, the key-sound shortcuts'
   delegate, a url comparison in the toggles island, a key constant in
   the Wi-Fi island that does not exist (`Qt.Key_s`), and the selection
   halo's radius lookup.

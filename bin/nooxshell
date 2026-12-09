@@ -193,7 +193,7 @@ cmd_doctor() {
   fi
 
   # NooxFont ships with the shell, but the install can opt out of it, and
-  # Theme.qml then sets titles in the system font.
+  # services/Theme.qml then sets titles in the system font.
   #
   # The count is taken with awk, which always succeeds: `grep -c` exits 1
   # when it finds nothing, and under set -e that would abort the command

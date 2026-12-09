@@ -152,7 +152,7 @@ end
 
 M.config = read_config()
 
--- rounding in config.toml, as Theme.qml reads it: whole pixels, capped at
+-- rounding in config.toml, as services/Theme.qml reads it: whole pixels, capped at
 -- 20, the most the islands are laid out for. Missing or negative gives 20.
 function M.rounding()
   local r = M.config.rounding
@@ -162,7 +162,7 @@ function M.rounding()
   return math.floor(math.min(r, 20))
 end
 
--- active_opacity and inactive_opacity in config.toml, as Theme.qml reads
+-- active_opacity and inactive_opacity in config.toml, as services/Theme.qml reads
 -- them: 0.3-1, 1 for solid windows. Missing or unreadable gives 0.87, the
 -- see-through that lets the blur and grain show behind every window.
 function M.opacity(key)
