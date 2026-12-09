@@ -444,6 +444,12 @@ Scope {
         root.workspacesData = list
     }
 
+    function refreshNow() {
+        Hyprland.refreshWorkspaces()
+        Hyprland.refreshToplevels()
+        root.updateWorkspaces()
+    }
+
     // Event & Full-Width Mode Handler
     function handleEvent(eventName, eventData) {
         // Cache newly opened window class immediately from IPC event data
@@ -459,15 +465,19 @@ Scope {
             autoReindexTimer.restart()
         }
 
-        Hyprland.refreshWorkspaces()
-        Hyprland.refreshToplevels()
-        root.updateWorkspaces()
+        // Hidden, the bar draws nothing, so a burst of events gets one
+        // refresh 60 ms after its first event (triggerDelayTimer, started but
+        // not restarted) instead of three per event: now, at 60 ms and at
+        // 200 ms. Every path below that reveals the bar refreshes at once.
+        if (root.hudVisible) root.refreshNow()
+        else if (!triggerDelayTimer.running) triggerDelayTimer.start()
 
         // 1. Workspace switch: always reveal for 1.5s
         if (eventName === "workspace" || eventName === "focusedmon") {
             var wsId = parseInt(eventData) || (Hyprland.focusedWorkspace ? root.getWorkspaceId(Hyprland.focusedWorkspace) : -1)
             if (wsId !== root.currentWorkspaceId) {
                 root.currentWorkspaceId = wsId
+                if (!root.hudVisible) root.refreshNow()
                 root.hudVisible = true
                 autoHideTimer.restart()
                 triggerDelayTimer.restart()
@@ -487,6 +497,7 @@ Scope {
 
             // Only reveal if the newly focused window is in full-width mode
             if (nextAddr.length > 0 && root.isFullWidthMode()) {
+                if (!root.hudVisible) root.refreshNow()
                 root.hudVisible = true
                 autoHideTimer.restart()
                 triggerDelayTimer.restart()
@@ -502,6 +513,7 @@ Scope {
         if (eventName === "fullscreen") {
             var isFs = (String(eventData).trim() === "1") || root.isFullWidthMode()
             if (isFs) {
+                if (!root.hudVisible) root.refreshNow()
                 root.hudVisible = true
                 autoHideTimer.restart()
                 triggerDelayTimer.restart()
@@ -513,8 +525,10 @@ Scope {
         }
 
         // 4. Structural window updates: refresh internal models without toggling visibility
-        triggerDelayTimer.restart()
-        secondaryDelayTimer.restart()
+        if (root.hudVisible) {
+            triggerDelayTimer.restart()
+            secondaryDelayTimer.restart()
+        }
     }
 
     Connections {
