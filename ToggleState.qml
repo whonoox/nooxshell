@@ -494,12 +494,21 @@ QtObject {
                 root.inputMethod = state.current || ""
             }
         }
+        onStarted: root.inputReaderStartedAt = Date.now()
+        // A reader that dies at once (Omarchy's indicator.py missing, or no
+        // python3) is given three tries and then left alone until the shell
+        // reloads, instead of being started every 5 s forever. One that ran
+        // for a while is restarted as before.
         onExited: {
             root.inputMethods = []
             root.inputMethod = ""
-            inputReaderRestartTimer.restart()
+            if (Date.now() - root.inputReaderStartedAt < 10000) root.inputReaderQuickExits++
+            else root.inputReaderQuickExits = 0
+            if (root.inputReaderQuickExits < 3) root.inputReaderRestartTimer.restart()
         }
     }
+    property double inputReaderStartedAt: 0
+    property int inputReaderQuickExits: 0
 
     property Timer inputReaderRestartTimer: Timer {
         interval: 5000
