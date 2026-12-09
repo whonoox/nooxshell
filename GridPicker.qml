@@ -297,6 +297,10 @@ Scope {
         if (phase === "applying" && zoomDone && applyDone) settleTimer.restart()
     }
 
+    // Dropping the list and the still on close lets every card's thumbnail
+    // and the screen-size still go; kept, they stayed decoded between opens.
+    // The window is already unmapped, so nothing on screen changes, and the
+    // next open fills both in again.
     function close() {
         settleTimer.stop()
         prepareTimeout.stop()
@@ -305,6 +309,8 @@ Scope {
         phase = "closed"
         zoomDone = false
         applyDone = false
+        items = []
+        focusStill = ""
     }
 
     function runZoom(to, duration, easing) {
