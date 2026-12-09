@@ -159,8 +159,10 @@ Scope {
     //
     // Each instance has its own directory, linked from by-shell/<md5 of
     // the shell.qml path>, and the links of finished ones stay behind. The
-    // newest link is the running shell; it is looked for again every 5 s,
-    // so a restarted Omarchy shell is picked up.
+    // newest link is the running shell; it is looked for again every 30 s,
+    // so a restarted Omarchy shell is picked up within half a minute (a
+    // lock in that window has no click). Every 5 s it forked ls, head and
+    // sleep 36 times a minute while key sounds were on.
     readonly property string omarchyShellDir: Quickshell.env("XDG_RUNTIME_DIR") + "/quickshell/by-shell/"
         + Qt.md5((Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy") + "/shell/shell.qml")
 
@@ -178,7 +180,7 @@ Scope {
                         pid=$!
                     fi
                 fi
-                sleep 5 & wait $!
+                sleep 30 & wait $!
             done`, "sh", root.omarchyShellDir]
         running: true
         stdout: SplitParser {
