@@ -370,17 +370,41 @@ Scope {
                 // probe decide whether to reveal. "sink #" never matches
                 // "sink-input #".
                 if (/'(new|remove|change)' on (sink|server|card) #/.test(line)) {
-                    root.refresh()
+                    if (!eventProbe.running) eventProbe.start()
                 }
             }
         }
-        onExited: restartSubscriberTimer.restart()
+        onStarted: root.subscriberStartedAt = Date.now()
+        // From 1 s, doubling to a minute while pactl keeps exiting at once
+        // (no pulse server); back to 1 s after a run of a minute. The probe
+        // on restart catches a change made while it was down.
+        onExited: {
+            root.subscriberRestartDelay = Date.now() - root.subscriberStartedAt > 60000
+                ? 1000 : Math.min(root.subscriberRestartDelay * 2, 60000)
+            restartSubscriberTimer.interval = root.subscriberRestartDelay
+            restartSubscriberTimer.restart()
+        }
+    }
+    property double subscriberStartedAt: 0
+    property int subscriberRestartDelay: 500
+
+    // One audio change can send several events (a volume step on a sink with
+    // two channels, a card and its sink). The first starts this and the rest
+    // ride along, so a burst runs bin/audio-outputs once, not once per event;
+    // a stream of them (a slider dragged elsewhere) still probes every 80 ms.
+    Timer {
+        id: eventProbe
+        interval: 80
+        onTriggered: root.refresh()
     }
 
     Timer {
         id: restartSubscriberTimer
         interval: 1000
-        onTriggered: pactlSubscriber.running = true
+        onTriggered: {
+            pactlSubscriber.running = true
+            root.refresh()
+        }
     }
 
     Component.onCompleted: {
@@ -484,10 +508,12 @@ Scope {
         onTriggered: root.refresh()
     }
 
+    // Only while the subscriber is down: with it running, every change
+    // that matters arrives as an event.
     Timer {
         interval: 900
         repeat: true
-        running: !root.hideBar && root.available
+        running: !root.hideBar && root.available && !pactlSubscriber.running
         onTriggered: root.refresh()
     }
 
