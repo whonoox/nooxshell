@@ -141,15 +141,16 @@ Scope {
         })
 
         if (root.doNotDisturb && !Logic.shouldBypassDnd(notification)) {
-            // A silenced notification is still tracked until it is dropped, so
-            // the sender is not told it closed while we are still reading it.
-            if (Logic.isEphemeral(notification)) {
-                if (root.liveRefs[snapshot.originalId] === notification) {
-                    delete root.liveRefs[snapshot.originalId]
-                }
-                notification.tracked = false
-                return
+            // Nothing shows or acts on a silenced notification, so the object
+            // is let go at once. Kept tracked and in liveRefs, every one
+            // received under DND stayed alive for the rest of the session.
+            // Only the plain snapshot is kept, and not for ephemeral ones.
+            const ephemeral = Logic.isEphemeral(notification)
+            if (root.liveRefs[snapshot.originalId] === notification) {
+                delete root.liveRefs[snapshot.originalId]
             }
+            notification.tracked = false
+            if (ephemeral) return
             root.silenced.push(snapshot)
             if (root.silenced.length > 20) root.silenced = root.silenced.slice(1)
             return
