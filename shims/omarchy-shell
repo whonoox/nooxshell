@@ -47,11 +47,9 @@ if [[ ${1:-} == "osd" && ${2:-} == "show" ]]; then
   payload="${3:-}"
   if [[ $payload =~ \"icon\"[[:space:]]*:[[:space:]]*\"(volume-[a-z]+|volume|muted)\" ]]; then
     timeout --kill-after=1s "${OMARCHY_SHELL_IPC_TIMEOUT:-2s}" qs ipc -n -p "$QS_PATH" call -- audioBar open >/dev/null 2>&1 || true
-    timeout --kill-after=1s "${OMARCHY_SHELL_IPC_TIMEOUT:-2s}" qs ipc -n -p "$QS_PATH" call -- audioBar refresh >/dev/null 2>&1 || true
     exit 0
   elif [[ $payload =~ \"icon\"[[:space:]]*:[[:space:]]*\"brightness\" ]]; then
     timeout --kill-after=1s "${OMARCHY_SHELL_IPC_TIMEOUT:-2s}" qs ipc -n -p "$QS_PATH" call -- brightnessBar open >/dev/null 2>&1 || true
-    timeout --kill-after=1s "${OMARCHY_SHELL_IPC_TIMEOUT:-2s}" qs ipc -n -p "$QS_PATH" call -- brightnessBar refresh >/dev/null 2>&1 || true
     exit 0
   fi
 fi

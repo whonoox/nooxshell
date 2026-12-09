@@ -63,7 +63,8 @@ startup cover. This waits until the shell answers promptly, then hands over to
 the packaged script; its other modes pass straight through.
 
 `omarchy-audio-output-volume` — applies the volume change with `pactl`
-against the active physical sink, then opens and refreshes the audio HUD.
+against the active physical sink, then opens the audio HUD (its `open` re-reads
+the level).
 
 `omarchy-brightness-display` / `omarchy-brightness-display-ddc` — apply the
 backlight step via `brightnessctl` or DDC/CI, then open the brightness HUD.

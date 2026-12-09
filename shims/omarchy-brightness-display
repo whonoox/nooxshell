@@ -85,7 +85,6 @@ notify_brightness_bar() {
   (( no_osd )) && return 0
   QS_PATH="${NOTIFICATION_QS_PATH:-$HOME/.config/quickshell}"
   timeout --kill-after=1s "${OMARCHY_SHELL_IPC_TIMEOUT:-2s}" qs ipc -n -p "$QS_PATH" call -- brightnessBar open >/dev/null 2>&1 || true
-  timeout --kill-after=1s "${OMARCHY_SHELL_IPC_TIMEOUT:-2s}" qs ipc -n -p "$QS_PATH" call -- brightnessBar refresh >/dev/null 2>&1 || true
 }
 
 if use_apple_display; then

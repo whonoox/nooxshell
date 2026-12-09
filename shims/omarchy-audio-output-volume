@@ -76,7 +76,7 @@ else
   exit 1
 fi
 
-# Reveal and refresh AudioBar HUD directly; suppress default Omarchy OSD
+# Reveal the AudioBar HUD directly; suppress default Omarchy OSD. Its IPC
+# `open` re-reads the level itself, so no separate `refresh` call.
 QS_PATH="${NOTIFICATION_QS_PATH:-$HOME/.config/quickshell}"
 timeout --kill-after=1s "${OMARCHY_SHELL_IPC_TIMEOUT:-2s}" qs ipc -n -p "$QS_PATH" call -- audioBar open >/dev/null 2>&1 || true
-timeout --kill-after=1s "${OMARCHY_SHELL_IPC_TIMEOUT:-2s}" qs ipc -n -p "$QS_PATH" call -- audioBar refresh >/dev/null 2>&1 || true
