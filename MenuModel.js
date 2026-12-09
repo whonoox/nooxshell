@@ -412,12 +412,32 @@ var GUARD_READERS = [
 // is set in the environment, which a login shell may well have done, so the
 // parser follows the indented lines rather than reading the first one and
 // dropping half of what is installed.
+//
+// Listing them is the slow part of every menu open (pacman -Qi reads every
+// package's description), and the list only changes when pacman installs or
+// removes something, which touches /var/lib/pacman/local. So the names are
+// kept in $XDG_RUNTIME_DIR/nooxshell/menu-packages under that directory's
+// timestamp, taken before the scan, and listed again only when it differs.
+// The when/checked tests themselves still run on every open.
 function guardHelpers() {
   return 'declare -A __omarchy_pkgs=()\n'
-    + 'mapfile -t __omarchy_pkg_names < <({ pacman -Qq; LC_ALL=C pacman -Qi'
+    + '__omarchy_pkg_cache=${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/nooxshell/menu-packages}\n'
+    + '__omarchy_pkg_stamp=$(stat -c %y /var/lib/pacman/local 2>/dev/null) || :\n'
+    + '__omarchy_pkg_cached=\n'
+    + '[[ -n $__omarchy_pkg_cache && -n $__omarchy_pkg_stamp && -r $__omarchy_pkg_cache ]]'
+    + ' && IFS= read -r __omarchy_pkg_cached < "$__omarchy_pkg_cache" || :\n'
+    + 'if [[ -n $__omarchy_pkg_stamp && $__omarchy_pkg_cached == "$__omarchy_pkg_stamp" ]]; then\n'
+    + '  mapfile -t -s 1 __omarchy_pkg_names < "$__omarchy_pkg_cache"\n'
+    + 'else\n'
+    + '  mapfile -t __omarchy_pkg_names < <({ pacman -Qq; LC_ALL=C pacman -Qi'
     + " | awk '/^[A-Za-z]/ { provides = ($0 ~ /^Provides/); sub(/^[^:]*: /, \"\") }"
     + ' provides && $0 != "None" { n = split($0, p, " ");'
     + ' for (i = 1; i <= n; i++) { sub(/[<>=].*/, "", p[i]); print p[i] } }\'; } 2>/dev/null)\n'
+    + '  if [[ -n $__omarchy_pkg_cache && -n $__omarchy_pkg_stamp ]] && mkdir -p "${__omarchy_pkg_cache%/*}" 2>/dev/null; then\n'
+    + '    { printf "%s\\n" "$__omarchy_pkg_stamp"; printf "%s\\n" "${__omarchy_pkg_names[@]}"; }'
+    + ' > "$__omarchy_pkg_cache.$$" 2>/dev/null && mv -f "$__omarchy_pkg_cache.$$" "$__omarchy_pkg_cache" 2>/dev/null || :\n'
+    + '  fi\n'
+    + 'fi\n'
     + 'for __omarchy_pkg in "${__omarchy_pkg_names[@]}"; do __omarchy_pkgs[$__omarchy_pkg]=1; done\n'
     + '__omarchy_pkg_has() { [[ -n ${__omarchy_pkgs[$1]-} ]] && return 0; '
     + '[[ $1 == *[\\<\\>=]* ]] && { pacman -Q "$1" &>/dev/null; return; }; return 1; }\n'

@@ -407,7 +407,13 @@ Scope {
         return Quickshell.iconPath("application-x-executable", true)
     }
 
+    // An open rescans the icon themes only once the index is five minutes
+    // old. A change to the app list rescans by itself (DesktopEntries,
+    // below); this catches icons that arrive without one, and a find over
+    // every icon theme on each open was most of what opening cost.
+    property double iconIndexScannedAt: 0
     function refreshIcons() {
+        if (Date.now() - root.iconIndexScannedAt < 300000) return
         if (!iconIndexScan.running) iconIndexScan.running = true
     }
 
@@ -1417,7 +1423,10 @@ Scope {
             onRead: function(line) { root.indexIconLine(line) }
         }
         onStarted: root.pendingIconIndex = ({})
-        onExited: root.iconIndex = root.pendingIconIndex
+        onExited: {
+            root.iconIndex = root.pendingIconIndex
+            root.iconIndexScannedAt = Date.now()
+        }
     }
 
     function iconIndexScanCommand() {
