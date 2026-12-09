@@ -1,13 +1,18 @@
 #!/bin/bash
-# omarchy:summary=Pick one option from a menu
+# omarchy:summary=Pick one or multiple options from a menu
 # omarchy:group=menu
 # omarchy:name=select
-# omarchy:args=prompt [option...] [-- menu args...]
+# omarchy:args=prompt [option...] [-- --multiple --selected <value> --on-change <command-json> --change-key <key> --width <pixels> --maxheight <pixels>]
 # omarchy:examples=omarchy menu select Format jpg png|omarchy-menu-select Resolution 4k 1080p 720p -- --width 400
 
 # Shadow of /usr/share/omarchy/bin/omarchy-menu-select. Identical behavior and
 # argument handling; only the summon target differs, so the picker is rendered
 # by this user's own quickshell menu instead of the stock one.
+#
+# With --multiple, Enter or a click toggles a row and Apply prints the picked
+# values as a JSON array. --on-change takes a JSON command array instead: each
+# toggle runs it with the selection JSON appended and there is no Apply row.
+# --selected (repeatable) pre-ticks a value: the label plus any subtext.
 
 set -euo pipefail
 
@@ -24,12 +29,32 @@ shift
 options=()
 menu_width=""
 menu_maxheight=""
+multiple=0
+on_change=""
+change_key=""
+selected=()
 
 while (( $# > 0 )); do
   if [[ "$1" == "--" ]]; then
     shift
     while (( $# > 0 )); do
       case "$1" in
+        --multiple)
+          multiple=1
+          ;;
+        --selected|--on-change|--change-key)
+          arg="$1"
+          shift
+          if (( $# == 0 )); then
+            echo "omarchy-menu-select: $arg requires a value" >&2
+            exit 1
+          fi
+          case "$arg" in
+            --selected) selected+=("$1") ;;
+            --on-change) on_change="$1" ;;
+            --change-key) change_key="$1" ;;
+          esac
+          ;;
         --width)
           shift
           if (( $# == 0 )); then
@@ -72,6 +97,10 @@ if ! menu_instance_ready; then
   menu_args=()
   if [[ -n $menu_width ]]; then menu_args+=(--width "$menu_width"); fi
   if [[ -n $menu_maxheight ]]; then menu_args+=(--maxheight "$menu_maxheight"); fi
+  if (( multiple )); then menu_args+=(--multiple); fi
+  for value in "${selected[@]}"; do menu_args+=(--selected "$value"); done
+  if [[ -n $on_change ]]; then menu_args+=(--on-change "$on_change"); fi
+  if [[ -n $change_key ]]; then menu_args+=(--change-key "$change_key"); fi
   if (( ${#menu_args[@]} > 0 )); then menu_args=(-- "${menu_args[@]}"); fi
   exec /usr/share/omarchy/bin/omarchy-menu-select "$prompt" "${options[@]}" "${menu_args[@]}"
 fi
@@ -81,7 +110,15 @@ done_file=$(mktemp)
 rm -f "$done_file"
 trap 'rm -f "$selection_file" "$done_file"' EXIT
 
-options_json=$(perl -MEncode=decode -MJSON::PP=encode_json -e 'print encode_json([map { decode("UTF-8", $_) } @ARGV])' "${options[@]}")
+json_strings() {
+  perl -MEncode=decode -MJSON::PP=encode_json -e 'print encode_json([map { decode("UTF-8", $_) } @ARGV])' "$@"
+}
+options_json=$(json_strings "${options[@]}")
+selected_json=$(json_strings "${selected[@]}")
+if [[ -n $on_change ]] && ! jq -e 'type == "array" and all(type == "string")' <<<"$on_change" >/dev/null 2>&1; then
+  echo "omarchy-menu-select: --on-change requires a JSON array of strings" >&2
+  exit 1
+fi
 payload=$(perl -MEncode=decode -MJSON::PP=encode_json,decode_json -e '
   my $payload = {
     mode => "select",
@@ -92,8 +129,13 @@ payload=$(perl -MEncode=decode -MJSON::PP=encode_json,decode_json -e '
   };
   $payload->{width} = int($ARGV[4]) if length($ARGV[4] // "");
   $payload->{maxHeight} = int($ARGV[5]) if length($ARGV[5] // "");
+  $payload->{multiple} = $ARGV[6] ? JSON::PP::true : JSON::PP::false;
+  $payload->{selected} = decode_json($ARGV[7]);
+  $payload->{onChange} = decode_json($ARGV[8]) if length($ARGV[8] // "");
+  $payload->{changeKey} = decode("UTF-8", $ARGV[9]) if length($ARGV[9] // "");
   print encode_json($payload)
-' "$prompt" "$options_json" "$selection_file" "$done_file" "$menu_width" "$menu_maxheight")
+' "$prompt" "$options_json" "$selection_file" "$done_file" "$menu_width" "$menu_maxheight" \
+  "$multiple" "$selected_json" "$on_change" "$change_key")
 
 menu_summon "$payload" || exit 1
 

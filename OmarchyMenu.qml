@@ -37,6 +37,16 @@ Scope {
     property int dmenuWidth: 300
     property int dmenuMaxHeight: 0
     property bool requestActive: false
+    // omarchy-menu-select -- --multiple: rows toggle, and an Apply row answers
+    // with the picked values as a JSON array. With --on-change there is no
+    // Apply row; each toggle runs that command (changeProc) instead.
+    // dmenuSaved is the last selection the command accepted, restored when it
+    // fails.
+    property bool dmenuMultiple: false
+    property var dmenuSelected: []
+    property var dmenuSaved: []
+    property var dmenuOnChange: []
+    property string dmenuChangeKey: ""
 
     // The emoji picker (Super+Ctrl+E, or Trigger > Emoji): Omarchy's emoji
     // list as a grid on the menu card, searched from the same header, in
@@ -533,6 +543,26 @@ Scope {
             return
         }
 
+        if (root.dmenuMultiple && root.dmenuOnChange.length === 0) {
+            displayModel.append({
+                itemId: "dmenu.apply",
+                kind: "dmenu",
+                icon: "",
+                iconFont: "",
+                appIcon: "",
+                appId: "",
+                label: "Apply",
+                target: "",
+                detail: root.dmenuSelectedCount(),
+                path: "",
+                childCount: 0,
+                action: "",
+                provider: "",
+                score: -1,
+                section: ""
+            })
+        }
+
         var query = root.filterText.trim().toLowerCase()
         for (var i = 0; i < root.dmenuOptions.length; i++) {
             var parts = String(root.dmenuOptions[i] || "").split("\t")
@@ -543,7 +573,7 @@ Scope {
             displayModel.append({
                 itemId: "dmenu." + i,
                 kind: "dmenu",
-                icon: icon,
+                icon: root.dmenuMultiple ? root.dmenuCheckGlyph(root.dmenuOptions[i]) : icon,
                 iconFont: "",
                 appIcon: "",
                 appId: "",
@@ -565,6 +595,25 @@ Scope {
 
         root.visibleRowsHeight = root.computeRowsHeight()
         Qt.callLater(function() { if (displayModel.count > 0) root.revealCursor() })
+    }
+
+    function dmenuSelectedCount() {
+        return root.dmenuSelected.length + " selected"
+    }
+
+    function dmenuCheckGlyph(option) {
+        return root.dmenuSelected.indexOf(MenuModel.dmenuValue(option)) !== -1 ? "✓" : "○"
+    }
+
+    // In place, so a toggle does not rebuild the list and lose the scroll.
+    function updateDmenuChecks() {
+        for (let i = 0; i < displayModel.count; i++) {
+            const row = displayModel.get(i)
+            if (row.itemId === "dmenu.apply")
+                displayModel.setProperty(i, "detail", root.dmenuSelectedCount())
+            else if (row.kind === "dmenu")
+                displayModel.setProperty(i, "icon", root.dmenuCheckGlyph(root.dmenuOptions[Number(row.itemId.substring(6))]))
+        }
     }
 
     function loadEmojis(raw) {
@@ -960,7 +1009,20 @@ Scope {
             }
             if (index < 0 || index >= displayModel.count) return
             var picked = displayModel.get(index)
-            root.applyDmenuSelection(picked.detail ? picked.label + "\t" + picked.detail : picked.label)
+            if (!root.dmenuMultiple) {
+                root.applyDmenuSelection(picked.detail ? picked.label + "\t" + picked.detail : picked.label)
+            } else if (picked.itemId === "dmenu.apply") {
+                root.applyDmenuSelection(JSON.stringify(MenuModel.dmenuSelections(root.dmenuOptions, root.dmenuSelected)))
+            } else {
+                const value = MenuModel.dmenuValue(root.dmenuOptions[Number(picked.itemId.substring(6))])
+                const selected = MenuModel.toggleDmenuSelection(changeProc.requestedSelection(), value)
+                if (root.dmenuOnChange.length > 0) {
+                    changeProc.enqueue(selected)
+                } else {
+                    root.dmenuSelected = selected
+                    root.updateDmenuChecks()
+                }
+            }
             return
         }
 
@@ -1094,6 +1156,18 @@ Scope {
         root.dmenuPrompt = String(payload.prompt || (root.mode === "input" ? "Input" : "Select"))
         root.dmenuOptions = Array.isArray(payload.options) ? payload.options : []
         root.abandonPendingRequest()
+        root.dmenuMultiple = root.mode === "select" && payload.multiple === true
+        root.dmenuOnChange = root.dmenuMultiple && Array.isArray(payload.onChange)
+            && payload.onChange.length > 0
+            && payload.onChange.every(function(arg) { return typeof arg === "string" }) ? payload.onChange : []
+        root.dmenuChangeKey = String(payload.changeKey || JSON.stringify(root.dmenuOnChange))
+        root.dmenuSelected = MenuModel.dmenuSelections(root.dmenuOptions,
+            Array.isArray(payload.selected) ? payload.selected : [], root.dmenuOnChange.length > 0)
+        root.dmenuSaved = root.dmenuSelected
+        // Reopened while an earlier toggle of the same setting is still queued
+        // or running: show what was asked for, not what was last applied.
+        if (root.dmenuOnChange.length > 0)
+            root.dmenuSelected = MenuModel.dmenuSelections(root.dmenuOptions, changeProc.requestedSelection(), true)
         root.selectionFile = String(payload.selectionFile || "")
         root.doneFile = String(payload.doneFile || "")
         root.requestActive = !!root.doneFile
@@ -1204,6 +1278,68 @@ Scope {
     // ------------------------------------------------------------------
     // Processes
     // ------------------------------------------------------------------
+
+    // Runs the --on-change command once per toggle, in order, with the
+    // selection JSON appended. A command may print the selection it actually
+    // applied (a JSON array); a failure puts the last accepted one back.
+    Process {
+        id: changeProc
+        property string changeKey: ""
+        property var selected: []
+        property var queue: []
+        property string collected: ""
+
+        function requestedSelection() {
+            for (let i = queue.length - 1; i >= 0; i--) {
+                if (queue[i].key === root.dmenuChangeKey) return queue[i].selected
+            }
+            if (running && changeKey === root.dmenuChangeKey) return selected
+            return root.dmenuSelected
+        }
+
+        function enqueue(values) {
+            var next = MenuModel.dmenuSelections(root.dmenuOptions, values, true)
+            queue = queue.concat([{
+                key: root.dmenuChangeKey,
+                selected: next,
+                command: root.dmenuOnChange.concat([JSON.stringify(next)])
+            }])
+            if (!running) startNext()
+        }
+
+        function startNext() {
+            if (queue.length === 0) return
+            var change = queue[0]
+            queue = queue.slice(1)
+            changeKey = change.key
+            selected = change.selected
+            collected = ""
+            command = change.command
+            running = true
+        }
+
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: changeProc.collected = text
+        }
+        onExited: function(exitCode) {
+            if (changeKey === root.dmenuChangeKey && root.dmenuActive && root.dmenuOnChange.length > 0) {
+                if (exitCode === 0) {
+                    let applied = selected
+                    if (collected.trim()) {
+                        try { applied = JSON.parse(collected) } catch (e) { applied = root.dmenuSelected }
+                    }
+                    if (Array.isArray(applied))
+                        root.dmenuSelected = MenuModel.dmenuSelections(root.dmenuOptions, applied, true)
+                    root.dmenuSaved = root.dmenuSelected
+                } else {
+                    root.dmenuSelected = root.dmenuSaved
+                }
+                root.updateDmenuChecks()
+            }
+            startNext()
+        }
+    }
 
     Process {
         id: providerProc

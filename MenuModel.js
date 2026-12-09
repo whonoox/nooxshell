@@ -513,3 +513,27 @@ if (typeof module !== "undefined") {
     displayRow: displayRow
   }
 }
+
+// ---- multi-select (omarchy-menu-select -- --multiple) ---------------------
+
+// What a select row answers with: the label, plus "<TAB><subtext>" when the
+// option has one. A leading glyph field is never returned.
+function dmenuValue(option) {
+  var parts = String(option || "").split("\t")
+  if (parts.length > 1) parts.shift()
+  return parts.join("\t")
+}
+
+// The values of `selected` that are still options, once each. In option order
+// unless preserveOrder; an on-change command gets the order it was clicked in.
+function dmenuSelections(options, selected, preserveOrder) {
+  var available = options.map(dmenuValue)
+  return (preserveOrder ? selected : available).filter(function(value, index, values) {
+    return available.indexOf(value) !== -1 && selected.indexOf(value) !== -1 && values.indexOf(value) === index
+  })
+}
+
+function toggleDmenuSelection(selected, value) {
+  return selected.indexOf(value) === -1 ? selected.concat([value])
+    : selected.filter(function(item) { return item !== value })
+}
