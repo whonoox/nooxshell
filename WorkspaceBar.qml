@@ -40,6 +40,8 @@ Scope {
     property var iconIndex: ({})
     property var pendingIconIndex: ({})
     property var desktopMap: ({})
+    // Window classes that already had their one rescan for a missing icon.
+    property var iconRescanTried: ({})
     property var pendingDesktopMap: ({})
 
     function iconIndexScanCommand() {
@@ -363,8 +365,15 @@ Scope {
         var initialTitle = rt.lastIpcObject ? (rt.lastIpcObject.initialTitle || "") : ""
         var appInfo = root.resolveAppInfo(appClass, rt.title || "", initialTitle)
 
-        if ((!appInfo.iconUrl || appInfo.iconUrl.length === 0) && !iconIndexScan.running && !autoReindexTimer.running) {
-            autoReindexTimer.restart()
+        // A class with no icon gets one rescan (it may have just been
+        // installed). One that still has none afterwards is not retried:
+        // every scan ends in updateWorkspaces(), so a window without an icon
+        // used to rescan every second for as long as it was open. Opening a
+        // window still rescans (handleEvent).
+        var missKey = String(appClass || "")
+        if ((!appInfo.iconUrl || appInfo.iconUrl.length === 0) && !root.iconRescanTried[missKey]) {
+            root.iconRescanTried[missKey] = true
+            if (!iconIndexScan.running && !autoReindexTimer.running) autoReindexTimer.restart()
         }
 
         return {
