@@ -141,10 +141,10 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   the blur/X-Ray and `no_anim` layer rules (`M.island_namespaces`, around
   `hypr/quickshell-islands.lua:98`). Renaming one silently drops its blur.
 - **Installed paths:** code hardcodes `$HOME/.config/quickshell/…`: the
-  `bin/` helpers in `CursorXRay.qml:234`, `WallpaperPicker.qml:19`,
-  `ThemePicker.qml:24`, and `shims/omarchy-theme-bg-next:50`; `config.toml`
-  in `hypr/quickshell-islands.lua:126`; and the config root in every shim and
-  in `bin/nooxshell:12`.
+  `bin/` helpers in `shims/omarchy-theme-bg-next:50`; `config.toml` in
+  `hypr/quickshell-islands.lua`; and the config root in every shim and in
+  `bin/nooxshell:12`. QML reaches `bin/` and `config.toml` through
+  `Quickshell.shellPath(…)`, never through `$HOME`.
 - Renaming any of these means updating `bin/nooxshell`,
   `hypr/quickshell-islands.lua`, `shims/`, and the README in the same commit.
 

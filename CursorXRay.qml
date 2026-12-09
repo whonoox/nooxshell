@@ -229,13 +229,13 @@ Scope {
     Process {
         id: trackerProc
         running: root.active || settleTimer.running
+        // The built tracker when it is there, else the Python fallback,
+        // both from this shell's own bin/ (root-relative, so a moved QML
+        // file or another config path still finds them).
         command: [
             "bash", "-c",
-            "if [ -x \"$HOME/.config/quickshell/bin/cursor-tracker\" ]; then " +
-            "  exec \"$HOME/.config/quickshell/bin/cursor-tracker\"; " +
-            "else " +
-            "  exec python3 -u \"$HOME/.config/quickshell/bin/cursor-tracker.py\"; " +
-            "fi"
+            "if [ -x \"$1\" ]; then exec \"$1\"; else exec python3 -u \"$2\"; fi",
+            "bash", Quickshell.shellPath("bin/cursor-tracker"), Quickshell.shellPath("bin/cursor-tracker.py")
         ]
         stdout: SplitParser {
             splitMarker: "\n"

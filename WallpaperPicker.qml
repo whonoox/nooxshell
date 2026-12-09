@@ -16,7 +16,7 @@ import QtQuick
 Scope {
     id: root
 
-    readonly property string binDir: Quickshell.env("HOME") + "/.config/quickshell/bin"
+    readonly property string binDir: Quickshell.shellPath("bin")
 
     GridPicker {
         id: grid
