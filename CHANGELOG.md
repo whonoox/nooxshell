@@ -15,6 +15,12 @@ one in `manifest.json`.
   still there, and `nooxshell doctor --fix` removes them. `uninstall.sh`
   removes them too, along with every empty directory under
   `~/.config/quickshell` and the font directory.
+- Notification history. `Super+Shift+Alt+,` (Omarchy's "Open
+  notification history", a no-op until now) brings back the last six
+  notifications, each labelled with the time it arrived, or says there
+  are none. The session keeps the last 20.
+- Missed while Do Not Disturb. When DND goes off, one toast says how many
+  notifications it held back and from whom; its Show button lists them.
 
 ### Fixed
 

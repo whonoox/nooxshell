@@ -181,6 +181,27 @@ paths.
 | 9.12 | Super+Space, type a few letters; `notify-send layout test`; Super+Ctrl+B twice; three tiled windows; Super+Alt+C twice | menu rows and icons, a toast, the device list, tile dots, the X-Ray cursor (each loads one of the seven JS models) | P3-05 |
 | 9.13 | Super+Ctrl+Space, Escape | the wallpaper grid opens and closes | P3-04 |
 
+## 10. Features (pass 4)
+
+Each feature's steps come straight after it is built; run them in order.
+
+### 10.1 Notification history (P4-01)
+
+`notify-send` on its own sends as the app `notify-send`, which is not
+recorded (as in Omarchy's own service), so these steps name an app with
+`-a`.
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 10.1.1 | `notify-send -a test "history one"`, wait for it to go; `notify-send -a test "history two"` and right-click it away; then Super+Shift+Alt+, | both come back, "history two" on top, each labelled `TEST · <time it arrived>` |
+| 10.1.2 | Super+Shift+Alt+, again while they show | the same two, not four |
+| 10.1.3 | Click one of them | it goes; nothing else happens (there is no `test` window to focus) |
+| 10.1.4 | Super+Alt+N (DND on), `for i in 1 2 3; do notify-send -a app$i "held $i"; done`, Super+Alt+N (off) | nothing while DND is on; then one toast: `DO NOT DISTURB`, "3 notifications arrived while it was on", "From app3, app2 and 1 other", and a Show button |
+| 10.1.5 | Click Show | "held 3", "held 2", "held 1", each labelled `APP<n> · <time> · DND` |
+| 10.1.6 | DND on, `notify-send -a late "held later"`, DND off, let the offer go, then Super+Shift+Alt+, | "held later" is in the list, marked DND |
+| 10.1.7 | `nooxshell restart`, then Super+Shift+Alt+, | "No recent notifications" (the history lasts one session) |
+| 10.1.8 | `notify-send -A ok=OK test body`, click OK | a live toast still shows its button and the click works, as in 5.6 |
+
 ## Static checks run for these passes
 
 - Qt 6 `qmllint` per touched file against the `nightly` baseline. The raw

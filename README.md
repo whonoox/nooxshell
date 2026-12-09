@@ -194,6 +194,7 @@ line, restores `shell.json`, and brings the stock Omarchy shell back up.
 | Volume / Brightness keys | Island HUDs |
 | `Super+Shift+Arrows` | Swap the active window, or move the picked tile group |
 | `Super+Alt+N` | Do Not Disturb on or off |
+| `Super+Shift+Alt+,` | Notification history (Omarchy's own binding) |
 | `Super+Alt+M` | Microphone mute |
 | `Super+Alt+C` | Cursor X-Ray on or off |
 | `Super+Alt+I` | Stay awake on or off (Omarchy's `Super+Ctrl+I` is unbound) |
@@ -229,6 +230,25 @@ into an L in that corner, system toggles up the screen's edge and input
 ones along the bottom, with the one that last changed in the corner. A
 toggle that is on is filled in the brand color; one that is off is an
 outline in grey.
+
+## Notifications
+
+Notifications stack on an island in the bottom-right corner. Hovering it
+holds every toast; a click acts on one (its default action, or focusing the
+app), a right click or its × dismisses it.
+
+`Super+Shift+Alt+,` (Omarchy's "Open notification history") brings back
+the last six notifications, newest on top, each labelled with the time it
+arrived. They no longer have a sender to answer their buttons, so a click
+focuses the app instead. With nothing recorded it says "No recent
+notifications". The history keeps the last 20 for the session; Omarchy's
+own feedback toasts and `notify-send` without `-a <app>` are not kept, as
+in Omarchy's own notification service. Over IPC:
+`omarchy-shell notifications showHistory`.
+
+Do Not Disturb (`Super+Alt+N`) holds notifications back. When it goes off,
+one toast says how many arrived and from whom; its Show button lists them.
+Left alone, they stay in the history, marked DND.
 
 ## Fn lock and Caps Lock
 

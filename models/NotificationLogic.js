@@ -363,3 +363,123 @@ function focusCandidatesFor(entry) {
   return out
 }
 
+
+// ---------------------------------------------------------------------------
+// History
+//
+// What left the screen, and what Do Not Disturb held back, kept as plain
+// snapshots for the rest of the session, newest first. showHistory brings the
+// last few back as toasts, as Omarchy's own notification service does.
+// ---------------------------------------------------------------------------
+
+var HISTORY_LIMIT = 20
+var HISTORY_REPLAY = 6
+
+// Newest first by arrival, at most `limit` entries.
+function addToHistory(history, entry, limit) {
+  var list = Array.isArray(history) ? history.slice() : []
+  if (!entry) return list
+  list.push(entry)
+  list.sort(function (a, b) { return Number(b.timestamp || 0) - Number(a.timestamp || 0) })
+  var max = Math.max(1, parseInt(limit, 10) || HISTORY_LIMIT)
+  if (list.length > max) list.length = max
+  return list
+}
+
+// A toast row for a notification that is no longer live. It has no sender
+// left to answer an action, so it carries no buttons and no id the server
+// knows; a click still runs its own command or focuses its app. An image
+// from the server's image provider dies with the notification, so it is
+// dropped and the app icon shows instead. `kind` is "held" for one DND held
+// back and "history" otherwise; the row keeps its arrival time.
+function restoredRow(entry) {
+  var image = String(entry.image || "")
+  return {
+    id: -1,
+    originalId: -1,
+    app: String(entry.app || ""),
+    appIcon: String(entry.appIcon || ""),
+    summary: String(entry.summary || ""),
+    body: String(entry.body || ""),
+    image: image.indexOf("image:") === 0 ? "" : image,
+    glyph: String(entry.glyph || ""),
+    execArgv: String(entry.execArgv || ""),
+    urgency: Number(entry.urgency || 0),
+    expireTimeout: 0,
+    desktopEntry: String(entry.desktopEntry || ""),
+    imagePath: String(entry.imagePath || ""),
+    actionsJson: "[]",
+    timestamp: Number(entry.timestamp || 0),
+    kind: entry.held ? "held" : "history",
+    ephemeral: false
+  }
+}
+
+// A row the shell writes itself: "notice" says there is nothing to show,
+// "offer" offers what DND held back. Neither is recorded in history.
+function shellRow(kind, appLabel, summary, body, glyph, urgency, actions, now) {
+  return {
+    id: -1,
+    originalId: -1,
+    app: String(appLabel || ""),
+    appIcon: "",
+    summary: String(summary || ""),
+    body: String(body || ""),
+    image: "",
+    glyph: String(glyph || ""),
+    execArgv: "",
+    urgency: Number(urgency || 0),
+    expireTimeout: 0,
+    desktopEntry: "",
+    imagePath: "",
+    actionsJson: JSON.stringify(actions || []),
+    timestamp: Number(now || 0),
+    kind: kind,
+    ephemeral: false
+  }
+}
+
+// "From Slack, Mail and 2 others" for the entries DND held back.
+function heldSenders(entries) {
+  var names = []
+  var seen = {}
+  for (var i = 0; i < (entries || []).length; i++) {
+    var name = String(entries[i].app || "").trim()
+    if (!name || seen[name.toLowerCase()]) continue
+    seen[name.toLowerCase()] = true
+    names.push(name)
+  }
+  if (names.length === 0) return ""
+  if (names.length === 1) return "From " + names[0]
+  var shown = names.slice(0, 2)
+  var rest = names.length - shown.length
+  if (rest === 0) return "From " + shown[0] + " and " + shown[1]
+  return "From " + shown.join(", ") + " and " + rest + (rest === 1 ? " other" : " others")
+}
+
+function heldSummary(count) {
+  return count === 1
+    ? "1 notification arrived while it was on"
+    : count + " notifications arrived while it was on"
+}
+
+// The label above a toast's summary: the app, and for a restored row the
+// time it arrived (and DND, if DND held it back).
+function rowLabel(app, kind, timeText) {
+  var name = String(app || "")
+  if (kind !== "history" && kind !== "held") return name
+  var parts = []
+  if (name) parts.push(name)
+  if (timeText) parts.push(timeText)
+  if (kind === "held") parts.push("DND")
+  return parts.join(" · ")
+}
+
+// How long a toast stays: a live one by its urgency and request; a restored
+// row or the offer as a normal toast, so a critical one does not stick
+// again; the empty-history notice briefly.
+function rowDuration(kind, urgency, expireTimeout, criticalUrgency) {
+  if (!kind) return durationFor(urgency, expireTimeout, criticalUrgency)
+  if (kind === "notice") return LOW_POPUP_DURATION
+  return NORMAL_POPUP_DURATION
+}

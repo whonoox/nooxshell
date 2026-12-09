@@ -63,7 +63,11 @@ Scope {
             desktopEntry: desktopEntry,
             imagePath: imagePath,
             actionsJson: actionsJson,
-            timestamp: Date.now()
+            timestamp: Date.now(),
+            // "" for a live toast; restored and shell-written rows say what
+            // they are (see Logic.restoredRow, Logic.shellRow).
+            kind: "",
+            ephemeral: Logic.isEphemeral(notification)
         }
     }
 
@@ -150,6 +154,7 @@ Scope {
             if (ephemeral) return
             root.silenced.push(snapshot)
             if (root.silenced.length > 20) root.silenced = root.silenced.slice(1)
+            root.history = Logic.addToHistory(root.history, Object.assign({ held: true }, snapshot))
             return
         }
 
@@ -159,6 +164,75 @@ Scope {
 
     // Notifications held back by DND, so they can be surfaced rather than lost.
     property var silenced: []
+
+    // ------------------------------------------------------------------
+    // History
+    // ------------------------------------------------------------------
+
+    // Plain snapshots of what left the screen and what DND held back,
+    // newest first, for the session (Logic.addToHistory). A live toast is
+    // recorded as it goes, so an updated one is kept as it last read and
+    // nothing still on screen is replayed beside itself.
+    property var history: []
+
+    // What DND held back, offered once when DND goes off (offerHeld).
+    property var held: []
+
+    function recordRow(index) {
+        const row = popupModel.get(index)
+        if (!row || row.kind !== "" || row.ephemeral) return
+        const entry = {}
+        for (let i = 0; i < root.popupRoles.length; i++) entry[root.popupRoles[i]] = row[root.popupRoles[i]]
+        entry.timestamp = row.timestamp
+        root.history = Logic.addToHistory(root.history, entry)
+    }
+
+    // Brings back the last few (Super+Shift+Alt+comma, Omarchy's "Open
+    // notification history"). A second call replaces the first one's rows
+    // rather than stacking them; with nothing recorded it says so, since
+    // nothing at all would look like a dead key.
+    function showHistory() {
+        root.presentRows(root.history.slice(0, Logic.HISTORY_REPLAY).map(Logic.restoredRow),
+            Logic.shellRow("notice", "Notifications", "No recent notifications", "", "\u{f009a}",
+                NotificationUrgency.Low, [], Date.now()))
+    }
+
+    // DND going off with something held back offers it, once, as one toast;
+    // "Show" (or a click) lists them. Ignored, they stay in the history.
+    onDoNotDisturbChanged: if (!root.doNotDisturb) root.offerHeld()
+
+    function offerHeld() {
+        if (root.silenced.length === 0) return
+        root.held = root.silenced.slice().reverse()
+        root.silenced = []
+        root.presentRows([Logic.shellRow("offer", "Do Not Disturb",
+            Logic.heldSummary(root.held.length), Logic.heldSenders(root.held), "\u{f009b}",
+            NotificationUrgency.Normal, [{ identifier: "show-held", text: "Show" }], Date.now())], null)
+    }
+
+    function showHeld() {
+        const entries = root.held.map(function (e) { return Logic.restoredRow(Object.assign({ held: true }, e)) })
+        root.held = []
+        root.presentRows(entries, null)
+    }
+
+    // Puts rows the shell wrote on top of the stack, in place of any it
+    // wrote before; `empty` stands in when there are none.
+    function presentRows(rows, empty) {
+        const list = rows.length > 0 ? rows : (empty ? [empty] : [])
+        if (list.length === 0) return
+        root.dismissTimer.stop()
+        if (root.isDismissing) {
+            popupModel.clear()
+            root.isDismissing = false
+        }
+        const stale = []
+        for (let i = 0; i < popupModel.count; i++) {
+            if (popupModel.get(i).kind !== "") stale.push(i)
+        }
+        for (let j = list.length - 1; j >= 0; j--) popupModel.insert(0, list[j])
+        for (let k = stale.length - 1; k >= 0; k--) popupModel.remove(stale[k] + list.length)
+    }
 
     function watchForUpdates(notification, snapshot) {
         for (var i = 0; i < root.updateSignals.length; i++) {
@@ -195,16 +269,13 @@ Scope {
     // Lifecycle
     // ------------------------------------------------------------------
 
-    function durationFor(urgency, expireTimeout) {
-        return Logic.durationFor(urgency, expireTimeout, NotificationUrgency.Critical)
-    }
-
     function dismissPopup(index) { root.removePopup(index, "dismiss") }
 
     function expirePopup(index) { root.removePopup(index, "expire") }
 
     function removePopup(index, reason) {
         if (index < 0 || index >= popupModel.count || root.isDismissing) return
+        root.recordRow(index)
         var originalId = popupModel.get(index) ? popupModel.get(index).originalId : -1
         var ref = originalId >= 0 ? root.liveRefs[originalId] : null
 
@@ -230,6 +301,7 @@ Scope {
     function clearPopups() {
         if (popupModel.count === 0 || root.isDismissing) return
         for (var i = 0; i < popupModel.count; i++) {
+            root.recordRow(i)
             var row = popupModel.get(i)
             var ref = row && row.originalId >= 0 ? root.liveRefs[row.originalId] : null
             if (ref) {
@@ -367,6 +439,14 @@ Scope {
         if (index < 0 || index >= popupModel.count) return "none"
         var entry = popupModel.get(index)
         if (!entry) return "none"
+        if (entry.kind === "offer") {
+            root.showHeld()
+            return "ok"
+        }
+        if (entry.kind === "notice") {
+            root.dismissPopup(index)
+            return "ok"
+        }
 
         // 1. omarchy-supplied argv (e.g. omarchy-capture-screenshot --exec)
         var argv = Logic.parseExecArgv(entry.execArgv)
@@ -407,6 +487,10 @@ Scope {
         if (index < 0 || index >= popupModel.count) return "none"
         var entry = popupModel.get(index)
         if (!entry) return "none"
+        if (entry.kind === "offer" && actionId === "show-held") {
+            root.showHeld()
+            return "ok"
+        }
 
         var ref = entry.originalId >= 0 ? root.liveRefs[entry.originalId] : null
         try {
@@ -498,7 +582,10 @@ Scope {
             return dndState()
         }
 
-        function showHistory(): string { return "ok" }
+        function showHistory(): string {
+            root.showHistory()
+            return "ok"
+        }
 
         function dismissAll(): string { root.clearPopups(); return "ok" }
 
@@ -753,6 +840,8 @@ Scope {
                         required property string desktopEntry
                         required property string imagePath
                         required property string actionsJson
+                        required property string kind
+                        required property real timestamp
 
                         readonly property var actionList: {
                             try {
@@ -762,7 +851,7 @@ Scope {
                             }
                         }
 
-                        readonly property real lifetime: root.durationFor(row.urgency, row.expireTimeout)
+                        readonly property real lifetime: Logic.rowDuration(row.kind, row.urgency, row.expireTimeout, NotificationUrgency.Critical)
                         readonly property bool ticking: row.lifetime > 0 && !trayHover.hovered && !root.isDismissing
                         readonly property color accent: row.urgency === NotificationUrgency.Critical
                             ? Theme.red
@@ -864,7 +953,7 @@ Scope {
 
                                 Text {
                                     width: parent.width
-                                    text: row.app.toUpperCase()
+                                    text: Logic.rowLabel(row.app, row.kind, Qt.formatDateTime(new Date(row.timestamp), "hh:mm AP")).toUpperCase()
                                     color: Theme.darkForeground
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 9
