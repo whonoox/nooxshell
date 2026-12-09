@@ -20,7 +20,7 @@ Branch blitz work from `nightly`; never commit to `master` directly.
 Hyprland Lua (724 lines), 13 command shims, 9 helpers in `bin/` (8 scripts and
 one binary), and one
 C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
-`bin/cursor-tracker`). The manifest installs 116 files: 99 `files` entries
+`bin/cursor-tracker`). The manifest installs 108 files: 91 `files` entries
 plus `fonts` (2), `shims` (13), `hypr.module`, and `cli`.
 
 **Do not touch:** `fonts/NooxFont-Regular.ttf` is modified in the working tree.
@@ -93,7 +93,7 @@ QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural change
 ## The install manifest is the source of truth
 
 `install.sh` installs the `{src, dest}` entries of five manifest sections:
-`files` (99; `config.toml` has `preserve: true`), `fonts`, `shims` (with
+`files` (91; `config.toml` has `preserve: true`), `fonts`, `shims` (with
 `mode`), `hypr.module`, and `cli`. It fails on a `src` that is not a regular
 file. It also removes `retiredShims` and `retiredFiles`, edits
 `~/.config/hypr/hyprland.lua` (`hypr.require`) and

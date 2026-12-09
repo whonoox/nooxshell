@@ -107,17 +107,11 @@
     { "src": "decorations/keyboard-fill.svg", "dest": "~/.config/quickshell/decorations/keyboard-fill.svg" },
     { "src": "decorations/moon-fill.svg", "dest": "~/.config/quickshell/decorations/moon-fill.svg" },
     { "src": "decorations/bell-fill.svg", "dest": "~/.config/quickshell/decorations/bell-fill.svg" },
-    { "src": "decorations/bell-slash-fill.svg", "dest": "~/.config/quickshell/decorations/bell-slash-fill.svg" },
     { "src": "decorations/bell-slash.svg", "dest": "~/.config/quickshell/decorations/bell-slash.svg" },
     { "src": "decorations/alarm-body.svg", "dest": "~/.config/quickshell/decorations/alarm-body.svg" },
     { "src": "decorations/alarm-bells.svg", "dest": "~/.config/quickshell/decorations/alarm-bells.svg" },
     { "src": "decorations/bell.svg", "dest": "~/.config/quickshell/decorations/bell.svg" },
-    { "src": "decorations/bluetooth.svg", "dest": "~/.config/quickshell/decorations/bluetooth.svg" },
-    { "src": "decorations/bluetoothidle.svg", "dest": "~/.config/quickshell/decorations/bluetoothidle.svg" },
     { "src": "decorations/coffee.svg", "dest": "~/.config/quickshell/decorations/coffee.svg" },
-    { "src": "decorations/corner-center.svg", "dest": "~/.config/quickshell/decorations/corner-center.svg" },
-    { "src": "decorations/corner-left.svg", "dest": "~/.config/quickshell/decorations/corner-left.svg" },
-    { "src": "decorations/corner-right.svg", "dest": "~/.config/quickshell/decorations/corner-right.svg" },
     { "src": "decorations/cursor.svg", "dest": "~/.config/quickshell/decorations/cursor.svg" },
     { "src": "decorations/cursor-fill.svg", "dest": "~/.config/quickshell/decorations/cursor-fill.svg" },
     { "src": "decorations/function.svg", "dest": "~/.config/quickshell/decorations/function.svg" },
@@ -128,12 +122,10 @@
     { "src": "decorations/lock.svg", "dest": "~/.config/quickshell/decorations/lock.svg" },
     { "src": "decorations/lightning-fill.svg", "dest": "~/.config/quickshell/decorations/lightning-fill.svg" },
     { "src": "decorations/microphone-fill.svg", "dest": "~/.config/quickshell/decorations/microphone-fill.svg" },
-    { "src": "decorations/microphone-slash-fill.svg", "dest": "~/.config/quickshell/decorations/microphone-slash-fill.svg" },
     { "src": "decorations/microphone-slash.svg", "dest": "~/.config/quickshell/decorations/microphone-slash.svg" },
     { "src": "decorations/microphone.svg", "dest": "~/.config/quickshell/decorations/microphone.svg" },
     { "src": "decorations/moon.svg", "dest": "~/.config/quickshell/decorations/moon.svg" },
     { "src": "decorations/qr-code.svg", "dest": "~/.config/quickshell/decorations/qr-code.svg" },
-    { "src": "decorations/signal.svg", "dest": "~/.config/quickshell/decorations/signal.svg" },
     { "src": "bin/audio-outputs", "dest": "~/.config/quickshell/bin/audio-outputs" },
     { "src": "bin/notification-sounds", "dest": "~/.config/quickshell/bin/notification-sounds" },
     { "src": "bin/cursor-tracker", "dest": "~/.config/quickshell/bin/cursor-tracker" },
@@ -174,7 +166,16 @@
     "~/.local/bin/omarchy-menu-images"
   ],
 
-  "retiredFiles": [],
+  "retiredFiles": [
+    "~/.config/quickshell/decorations/bell-slash-fill.svg",
+    "~/.config/quickshell/decorations/microphone-slash-fill.svg",
+    "~/.config/quickshell/decorations/bluetooth.svg",
+    "~/.config/quickshell/decorations/bluetoothidle.svg",
+    "~/.config/quickshell/decorations/signal.svg",
+    "~/.config/quickshell/decorations/corner-left.svg",
+    "~/.config/quickshell/decorations/corner-center.svg",
+    "~/.config/quickshell/decorations/corner-right.svg"
+  ],
 
   "hypr": {
     "module": {
