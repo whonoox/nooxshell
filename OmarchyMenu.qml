@@ -1152,7 +1152,9 @@ Scope {
         var id = root.resolveRoute(initialMenu)
         var entry = root.items[id]
         if (entry && entry.kind === "action" && entry.action) {
-            root.cancel()
+            // Closing a menu that is not open still runs the slide-out, and
+            // its full-screen dismiss layer would swallow clicks for 400 ms.
+            if (root.opened) root.cancel()
             root.runAction(entry.action)
             return "ok"
         }
@@ -1167,7 +1169,9 @@ Scope {
         var id = root.resolveRoute(initialMenu || "root")
         var entry = root.items[id]
         if (entry && entry.kind === "action" && entry.action) {
-            root.cancel()
+            // Closing a menu that is not open still runs the slide-out, and
+            // its full-screen dismiss layer would swallow clicks for 400 ms.
+            if (root.opened) root.cancel()
             root.runAction(entry.action)
             return "ok"
         }
