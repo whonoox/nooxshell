@@ -72,6 +72,7 @@
     { "src": "dev/ScoopTestPanel.qml", "dest": "~/.config/quickshell/dev/ScoopTestPanel.qml" },
     { "src": "components/ScoopV2.qml", "dest": "~/.config/quickshell/components/ScoopV2.qml" },
     { "src": "components/SelectionHalo.qml", "dest": "~/.config/quickshell/components/SelectionHalo.qml" },
+    { "src": "components/HotZone.qml", "dest": "~/.config/quickshell/components/HotZone.qml" },
     { "src": "services/Theme.qml", "dest": "~/.config/quickshell/services/Theme.qml" },
     { "src": "components/GridPicker.qml", "dest": "~/.config/quickshell/components/GridPicker.qml" },
     { "src": "islands/ThemePicker.qml", "dest": "~/.config/quickshell/islands/ThemePicker.qml" },

@@ -263,6 +263,17 @@ Scope {
         else root.expand()
     }
 
+    // Hover to open: the left edge does what the shortcut does, the island
+    // with every output device. The brightness HUD comes out at the same
+    // place; while it is up the edge is its own, and brightness keeps its
+    // keys rather than a strip of its own.
+    HotZone {
+        edge: "left"
+        length: Theme.sidePanelHeight
+        armed: root.hideBar && PopoutCoordinator.activeHud !== "brightness"
+        onTriggered: root.cycle()
+    }
+
     IpcHandler {
         target: "audioBar"
 

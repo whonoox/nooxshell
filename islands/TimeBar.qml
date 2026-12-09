@@ -301,6 +301,14 @@ Scope {
         }
     }
 
+    // Hover to open: the top centre does what the shortcut's first press
+    // does, the time.
+    HotZone {
+        edge: "top"
+        armed: root.hideAll && !root.inputOpen
+        onTriggered: root.toggle()
+    }
+
     // Main Top-Center Island Window
     BarVariants {
         PanelWindow {

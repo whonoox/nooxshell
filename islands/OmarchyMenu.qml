@@ -1610,6 +1610,15 @@ Scope {
         iconIndexScan.running = true
     }
 
+    // Hover to open: the bottom centre, where the card comes up, does what
+    // Super+Space does. The menu then takes the keyboard, as it does from
+    // the shortcut, until it closes.
+    HotZone {
+        edge: "bottom"
+        armed: !root.opened && !root.isDismissing
+        onTriggered: root.toggle("root")
+    }
+
     // ------------------------------------------------------------------
     // IPC
     // ------------------------------------------------------------------

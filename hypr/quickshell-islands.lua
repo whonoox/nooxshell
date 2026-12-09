@@ -100,10 +100,10 @@ M.hardware_bindings = {
 -- edge around each island is blurred and the interior stays crisp.
 --
 -- Only the panel surfaces are listed. The full-screen backdrops
--- (quickshell-wallpaper-grid) and the invisible twin-dismiss catchers
--- (wifi-panel-twin-dismiss, bluetooth-panel-twin-dismiss) are deliberately
--- excluded: they are opaque or fully transparent, so blurring them does
--- nothing but costs a pass.
+-- (quickshell-wallpaper-grid), the invisible twin-dismiss catchers
+-- (wifi-panel-twin-dismiss, bluetooth-panel-twin-dismiss) and the hover
+-- strips (quickshell-hot-zone) are deliberately excluded: they are opaque
+-- or fully transparent, so blurring them does nothing but costs a pass.
 M.island_namespaces = {
   "workspaces-panel-main",
   "time-panel-main",
@@ -270,6 +270,17 @@ function M.apply()
   hl.layer_rule({
     match = { namespace = "^cursor-xray-main$" },
     order = -1,
+  })
+
+  -- The hover strips (components/HotZone.qml) share the Top layer with
+  -- Omarchy's own bar and anything else docked to an edge. A higher order
+  -- is drawn first, so they go under all of it and never take a click
+  -- meant for one. They are invisible, so no animation either.
+  hl.layer_rule({
+    match = { namespace = "^quickshell-hot-zone$" },
+    order = 1,
+    no_anim = true,
+    animation = "none",
   })
 
   -- The pickers animate themselves: they open zoomed into the wallpaper on

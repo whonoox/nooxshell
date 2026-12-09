@@ -234,6 +234,33 @@ Open windows on workspaces 1, 2 and 3, then go to workspace 1.
 | 10.3.6 | Second monitor (skip without one): click a circle on its bar | that workspace comes up wherever Hyprland keeps it, as Super+<n> would |
 | 10.3.7 | Click just below the bar, on a window's title area | the window gets the click; only the bar itself takes clicks |
 
+### 10.4 Hover to open (P4-06)
+
+"Rest" means push the pointer against the edge and keep it still. Start
+with every island closed. The install runs `hyprctl reload`, which loads
+the new layer rule; if you skipped it, run it once.
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 10.4.1 | `hyprctl layers \| grep -c quickshell-hot-zone` | 7 per monitor (6 without a battery): one strip per island below |
+| 10.4.2 | Rest on the top-left corner, first from the top edge, then (after it hides) from the left edge | the workspace bar comes out after about 0.2 s both times, and stays while the pointer is on it |
+| 10.4.3 | Rest on the top edge, centre | the time island, as the first Super+Ctrl+T; it hides after `hide_delay` |
+| 10.4.4 | Rest on the right edge, middle | the battery meter, as the first Super+Ctrl+P (skip without a battery: nothing opens) |
+| 10.4.5 | Rest on the left edge, middle | the volume island with every output device, as Super+Ctrl+A; it takes the arrow keys and Esc, and closes on Esc or a click outside |
+| 10.4.6 | Press a brightness key, then rest on the left edge while its HUD is up | nothing new opens; once the HUD has gone, resting there opens volume |
+| 10.4.7 | Rest on the bottom-left corner | every toggle (the L), as Super+Ctrl+O |
+| 10.4.8 | Rest on the bottom edge, centre | the Omarchy menu, as Super+Space; typing searches it; Esc closes it and the keyboard goes back to the window |
+| 10.4.9 | Rest on the bottom-right corner with no toast showing | the notification history, as in 10.1.1 (or "No recent notifications") |
+| 10.4.10 | Slide the pointer quickly along each edge and across every corner | nothing opens |
+| 10.4.11 | Let an island close while the pointer still rests on its edge (the time island after `hide_delay`) | it does not come back until the pointer leaves the edge and returns |
+| 10.4.12 | Click on a window right next to the screen edge (its border, its last row of text), and drag a window's edge to resize it | the window gets the click and the drag; only the outer 2 px of the screen belong to the strips |
+| 10.4.13 | Fullscreen a window (Super+F), rest on each edge, click at the very edge; then a video in a browser, fullscreen | nothing opens, the window gets every click; leave fullscreen and hovering works again |
+| 10.4.14 | `omarchy-toggle-bar` to show Omarchy's bar, then push the pointer to the top edge over its left end and its centre and click | the bar gets the click and nothing opens; `omarchy-toggle-bar` again to hide it |
+| 10.4.15 | Second monitor (skip without one): rest on its edges | the same islands open, on that monitor |
+| 10.4.16 | Set `hover_open = false` in `~/.config/quickshell/config.toml` and save | within a second, `hyprctl layers \| grep -c quickshell-hot-zone` prints 0 and no edge opens anything; set it back to `true` and they return |
+| 10.4.17 | Keybinds and IPC: Super+Ctrl+T, P, A, O, Super+Space, `qs -p ~/.config/quickshell ipc show` | all as before; no new IPC target |
+| 10.4.18 | Idle cost: note `ps -o rss=,nlwp= -p <pid>` (the pid from `nooxshell status`), set `hover_open = false`, wait 5 s, run it again | write both down; the difference is the strips' cost (a few MB, a few threads) |
+
 ## Static checks run for these passes
 
 - Qt 6 `qmllint` per touched file against the `nightly` baseline. The raw

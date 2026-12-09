@@ -551,6 +551,21 @@ Scope {
         }
     }
 
+    // Hover to open: the top-left corner shows the bar the way a workspace
+    // change does. The bar has no shortcut of its own.
+    function reveal() {
+        if (!root.hudVisible) root.refreshNow()
+        root.hudVisible = true
+        autoHideTimer.restart()
+    }
+
+    HotZone {
+        edge: "top"
+        align: "start"
+        armed: !root.hudVisible
+        onTriggered: root.reveal()
+    }
+
     Component.onCompleted: {
         iconIndexScan.running = true
         Hyprland.refreshWorkspaces()

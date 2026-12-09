@@ -184,6 +184,15 @@ Scope{
         }
     }
 
+    // Hover to open: the right edge does what the shortcut's first press
+    // does, the meter.
+    HotZone {
+        edge: "right"
+        length: Theme.sidePanelHeight
+        armed: root.hideBar && root.hasBattery
+        onTriggered: root.toggle()
+    }
+
     BarVariants {
         PanelWindow {
             id: panelWindow

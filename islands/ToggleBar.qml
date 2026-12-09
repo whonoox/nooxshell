@@ -295,6 +295,15 @@ Scope {
         onPressed: ToggleState.capsLockKeyPressed()
     }
 
+    // Hover to open: the bottom-left corner does what Super+Ctrl+O does,
+    // every toggle.
+    HotZone {
+        edge: "bottom"
+        align: "start"
+        armed: root.hideBar
+        onTriggered: root.toggleShown()
+    }
+
     // ------------------------------------------------------------------
     // IPC Handler
     // ------------------------------------------------------------------

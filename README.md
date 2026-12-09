@@ -203,6 +203,35 @@ line, restores `shell.json`, and brings the stock Omarchy shell back up.
 | `Super+Alt+.` | Next input language (Fcitx), shown on the toggles island |
 | Airplane-mode key | Airplane mode (every radio), shown on the toggles island |
 
+## Hover to open
+
+Rest the pointer on the screen edge where an island comes out and it
+opens, as its shortcut would:
+
+| Edge | Opens |
+| :--- | :--- |
+| Top-left corner | Workspace bar |
+| Top, centre | Time (`Super+Ctrl+T`) |
+| Right edge, middle | Battery (`Super+Ctrl+P`; only with a battery) |
+| Left edge, middle | Volume with every output device (`Super+Ctrl+A`) |
+| Bottom-left corner | Every toggle (`Super+Ctrl+O`) |
+| Bottom, centre | Omarchy menu (`Super+Space`) |
+| Bottom-right corner | Notification history, when no notification is showing |
+
+The pointer has to rest there for a fifth of a second, so passing along an
+edge or crossing to another monitor opens nothing; a corner works from
+either of its edges. An island opened this way closes the way it always
+does, and one that takes the keyboard from its shortcut (the menu, the
+volume island) takes it from a hover too, until it closes. The pointer has
+to leave the edge before the same island opens again.
+
+The strips are invisible, two pixels deep (inside the gap every window
+keeps from the edge) and on every monitor. A fullscreen window and
+Omarchy's own bar stay above them, so neither loses its edge. Brightness
+comes out where the volume does and keeps to its keys; the wallpaper and
+theme pickers, which fill the screen, have no edge. Set
+`hover_open = false` in `config.toml` to turn all of it off.
+
 ## Workspace bar
 
 The workspace bar comes out of the top-left corner when the workspace
@@ -359,6 +388,7 @@ two_column_app_grid = true   # the apps menu two to a line; false for a single l
 hide_delay = 3.5             # seconds an island stays after popping up on its own (0.5-60)
 workspace_hide_factor = 0.43 # the workspace bar's wait as a fraction of hide_delay (0-1, or 0-100 as %)
 key_sound_volume = 80        # loudness of the key sounds on the built-in speaker (0-100)
+hover_open = true            # rest the pointer on an island's edge to open it; false turns it off
 ```
 
 Hyprland's window rounding, gaps and opacity follow these values, so set
@@ -367,7 +397,8 @@ let the blurred, grainy wallpaper show behind them, as behind the islands;
 Omarchy's own per-app opacity (terminals, Glassy windows) multiplies on
 top, so its Opaque window mode no longer makes windows solid: set both
 opacities to 1 for that. An odd `gaps` rounds down to the even
-number below it, so the gap between two windows splits evenly. Reinstalling keeps your copy.
+number below it, so the gap between two windows splits evenly. Reinstalling keeps your copy;
+a key missing from it keeps its default.
 
 ## Layout
 

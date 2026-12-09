@@ -119,6 +119,29 @@ QtObject {
     property real workspaceHideFactor: 1500 / 3500
     readonly property int workspaceHideDelay: Math.max(100, Math.round(hideDelay * workspaceHideFactor))
 
+    // Hover to open: the strips on the screen edges that open an island
+    // when the pointer rests on them (components/HotZone.qml). hover_open
+    // in config.toml turns them all off.
+    property bool hoverOpen: true
+    // How long the pointer rests on a strip before its island opens, so a
+    // pointer passing along the edge, or crossing to another monitor,
+    // opens nothing.
+    readonly property int hotZoneDwell: 200
+    // How far a strip reaches in from the edge: the narrowest gap a window
+    // keeps from it (gaps is never below minGaps), so no window lies under
+    // one. A pointer pushed against the edge stops on its last pixel, so a
+    // deeper strip would be no easier to hit.
+    readonly property int hotZoneDepth: minGaps
+    // Along the edge: a centred strip (time, menu), and each arm of a
+    // corner (workspaces, toggles, notifications). The strips on the sides
+    // (volume, battery) run the height of their island, sidePanelHeight.
+    readonly property int hotZoneLength: 12 * unit
+    readonly property int hotZoneCorner: 6 * unit
+    // Top, under the islands on Overlay, so an open island always takes its
+    // own edge; and under a fullscreen window (see islandLayer), so a game
+    // or a video keeps the screen edge.
+    readonly property int hotZoneLayer: WlrLayer.Top
+
     // key_sound_volume in config.toml, as a fraction: how loud the key
     // sounds play on the built-in speaker, on top of its own volume.
     property real keySoundVolume: 0.8
@@ -262,6 +285,9 @@ QtObject {
         // A missing or unreadable value keeps the default (true).
         var twoColumns = String(d.two_column_app_grid || "").toLowerCase()
         root.twoColumnAppGrid = twoColumns !== "false"
+
+        // A missing or unreadable value keeps the default (true).
+        root.hoverOpen = String(d.hover_open || "").toLowerCase() !== "false"
 
         // Seconds, decimals allowed; 0.5 to 60. Missing or unreadable keeps 3.5.
         var delay = parseFloat(d.hide_delay)

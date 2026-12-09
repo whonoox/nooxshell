@@ -27,6 +27,14 @@ one in `manifest.json`.
   switches profile. The `batteryBar` IPC target gains `expand`.
 - Clickable workspace pills. A click on a workspace's circle in the
   workspace bar switches to it; the bar stays while the pointer is on it.
+- Hover to open. Resting the pointer on the screen edge where an island
+  comes out opens it as its shortcut would: the workspace bar (top-left
+  corner), the time (top centre), the battery (right edge), the volume
+  (left edge), every toggle (bottom-left corner), the Omarchy menu (bottom
+  centre) and the notification history (bottom-right corner). The strips
+  are 2 px deep, on every monitor, under fullscreen windows and Omarchy's
+  bar, and open nothing for a pointer that only passes by (200 ms).
+  `hover_open = false` in `config.toml` turns it off.
 
 ### Fixed
 

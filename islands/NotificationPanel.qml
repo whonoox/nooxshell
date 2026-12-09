@@ -558,6 +558,15 @@ Scope {
         }
     }
 
+    // Hover to open: the bottom-right corner, with no toast showing, does
+    // what Omarchy's history binding does.
+    HotZone {
+        edge: "bottom"
+        align: "end"
+        armed: popupModel.count === 0 && !root.isDismissing
+        onTriggered: root.showHistory()
+    }
+
     // ------------------------------------------------------------------
     // IPC -- same target and method names the stock service exposed, so
     // omarchy-notification-dismiss, the DND toggle and the hypr keybindings
