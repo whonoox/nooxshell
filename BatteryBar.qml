@@ -80,18 +80,24 @@ Scope{
         }
     }
 
+    // The IPC call and the shortcut share it. A critical battery keeps the
+    // pill up, so there is nothing to toggle then.
+    function toggle() {
+        if (hasBattery && !criticalBattery) {
+            if (hideBar) {
+                reveal()
+            } else {
+                hideBar = true
+                autoHide.stop()
+            }
+        }
+    }
+
     // IPC Handler
     IpcHandler {
         target: "batteryBar"
         function toggle() {
-            if (hasBattery && !criticalBattery) {
-                if (root.hideBar) {
-                    root.reveal()
-                } else {
-                    root.hideBar = true
-                    autoHide.stop()
-                }
-            }
+            root.toggle()
         }
         function open() {
             root.reveal()
@@ -108,16 +114,7 @@ Scope{
         name: "batteryToggle"
         description: "Show the current battery information with the panel window"
         appid: "quickshell"
-        onPressed: {
-            if (root.hasBattery && !criticalBattery) {
-                if (root.hideBar) {
-                    root.reveal()
-                } else {
-                    root.hideBar = true
-                    autoHide.stop()
-                }
-            }
-        }
+        onPressed: root.toggle()
     }
 
     Component.onCompleted: {

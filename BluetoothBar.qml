@@ -265,23 +265,29 @@ Scope {
         }
     }
 
+    // The glance on the first toggle, the controller on the second, closed
+    // on the third or while expanded. The IPC call and the shortcut share it.
+    function toggle() {
+        if (hideAll) {
+            PopoutCoordinator.claim("bluetooth")
+            hudVisible = true
+            isExpanded = false
+        } else if (hudVisible && !isExpanded) {
+            PopoutCoordinator.claim("bluetooth")
+            isExpanded = true
+            hudVisible = false
+        } else {
+            isExpanded = false
+            hudVisible = false
+            PopoutCoordinator.release("bluetooth")
+        }
+    }
+
     // IPC Handler
     IpcHandler {
         target: "bluetoothBar"
         function toggle() {
-            if (root.hideAll) {
-                PopoutCoordinator.claim("bluetooth")
-                root.hudVisible = true
-                root.isExpanded = false
-            } else if (root.hudVisible && !root.isExpanded) {
-                PopoutCoordinator.claim("bluetooth")
-                root.isExpanded = true
-                root.hudVisible = false
-            } else {
-                root.isExpanded = false
-                root.hudVisible = false
-                PopoutCoordinator.release("bluetooth")
-            }
+            root.toggle()
         }
         function open() {
             root.revealGlance()
@@ -316,23 +322,7 @@ Scope {
             var now = Date.now()
             if (now - root.lastToggleTime < 40) return
             root.lastToggleTime = now
-
-            if (root.hideAll) {
-                // 1st Press: Show glance HUD
-                PopoutCoordinator.claim("bluetooth")
-                root.hudVisible = true
-                root.isExpanded = false
-            } else if (root.hudVisible && !root.isExpanded) {
-                // 2nd Press: Expand into full controller
-                PopoutCoordinator.claim("bluetooth")
-                root.isExpanded = true
-                root.hudVisible = false
-            } else {
-                // 3rd Press or while expanded: Close
-                root.isExpanded = false
-                root.hudVisible = false
-                PopoutCoordinator.release("bluetooth")
-            }
+            root.toggle()
         }
     }
 

@@ -235,24 +235,30 @@ Scope {
         }
     }
 
+    // The time on the first toggle, the date on the second, closed on the
+    // third or while the date shows. The IPC call and the shortcut share it.
+    function toggle() {
+        dropReminderInput()
+        if (hideAll) {
+            hudVisible = true
+            isExpanded = false
+            autoHideTimer.restart()
+        } else if (hudVisible && !isExpanded) {
+            isExpanded = true
+            hudVisible = false
+            autoHideTimer.restart()
+        } else {
+            isExpanded = false
+            hudVisible = false
+            autoHideTimer.stop()
+        }
+    }
+
     // IPC Handler
     IpcHandler {
         target: "timeBar"
         function toggle() {
-            root.dropReminderInput()
-            if (root.hideAll) {
-                root.hudVisible = true
-                root.isExpanded = false
-                autoHideTimer.restart()
-            } else if (root.hudVisible && !root.isExpanded) {
-                root.isExpanded = true
-                root.hudVisible = false
-                autoHideTimer.restart()
-            } else {
-                root.isExpanded = false
-                root.hudVisible = false
-                autoHideTimer.stop()
-            }
+            root.toggle()
         }
         function open() {
             root.hudVisible = true
@@ -289,23 +295,7 @@ Scope {
             var now = Date.now()
             if (now - root.lastToggleTime < 40) return
             root.lastToggleTime = now
-
-            root.dropReminderInput()
-            if (root.hideAll) {
-                // 1st Press: Show time glance HUD
-                root.hudVisible = true
-                root.isExpanded = false
-                autoHideTimer.restart()
-            } else if (root.hudVisible && !root.isExpanded) {
-                // 2nd Press: Expand into date view and reset timer
-                root.isExpanded = true
-                root.hudVisible = false
-                autoHideTimer.restart()
-            } else {
-                // 3rd Press or while expanded: Collapse and close
-                root.isExpanded = false
-                root.hudVisible = false
-            }
+            root.toggle()
         }
     }
 

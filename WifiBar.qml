@@ -478,25 +478,31 @@ Scope {
         }
     }
 
+    // The glance on the first toggle, the controller on the second, closed
+    // on the third or while expanded. The IPC call and the shortcut share it.
+    function toggle() {
+        if (hideAll) {
+            PopoutCoordinator.claim("wifi")
+            hudVisible = true
+            isExpanded = false
+        } else if (hudVisible && !isExpanded) {
+            PopoutCoordinator.claim("wifi")
+            isExpanded = true
+            hudVisible = false
+            refreshStatus()
+        } else {
+            isExpanded = false
+            hudVisible = false
+            activePasswordSsid = ""
+            PopoutCoordinator.release("wifi")
+        }
+    }
+
     // IPC Handler
     IpcHandler {
         target: "wifiBar"
         function toggle() {
-            if (root.hideAll) {
-                PopoutCoordinator.claim("wifi")
-                root.hudVisible = true
-                root.isExpanded = false
-            } else if (root.hudVisible && !root.isExpanded) {
-                PopoutCoordinator.claim("wifi")
-                root.isExpanded = true
-                root.hudVisible = false
-                root.refreshStatus()
-            } else {
-                root.isExpanded = false
-                root.hudVisible = false
-                root.activePasswordSsid = ""
-                PopoutCoordinator.release("wifi")
-            }
+            root.toggle()
         }
         function open() {
             root.revealGlance()
@@ -533,25 +539,7 @@ Scope {
             var now = Date.now()
             if (now - root.lastToggleTime < 40) return
             root.lastToggleTime = now
-
-            if (root.hideAll) {
-                // 1st Press: Show micro HUD
-                PopoutCoordinator.claim("wifi")
-                root.hudVisible = true
-                root.isExpanded = false
-            } else if (root.hudVisible && !root.isExpanded) {
-                // 2nd Press: Expand into full controller
-                PopoutCoordinator.claim("wifi")
-                root.isExpanded = true
-                root.hudVisible = false
-                root.refreshStatus()
-            } else {
-                // 3rd Press or while expanded: Close
-                root.isExpanded = false
-                root.hudVisible = false
-                root.activePasswordSsid = ""
-                PopoutCoordinator.release("wifi")
-            }
+            root.toggle()
         }
     }
 
