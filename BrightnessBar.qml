@@ -28,6 +28,10 @@ Scope {
     }
 
     property bool hideBar: true
+    // The pointer is on the pill: the auto-hide waits for it to leave, as
+    // AudioBar's does. A wheel step restarts the timer, which used to hide
+    // the pill under a pointer that was still scrolling it.
+    property bool hovered: false
 
     readonly property string probeCommand: 'omarchy-brightness-display 2>/dev/null || echo none'
 
@@ -117,10 +121,16 @@ Scope {
         }
     }
 
+    function setHovered(on) {
+        root.hovered = on
+        if (on) autoHide.stop()
+        else autoHide.restart()
+    }
+
     Timer {
         id: autoHide
         interval: Theme.hideDelay
-        onTriggered: root.hideBar = true
+        onTriggered: if (!root.hovered) root.hideBar = true
     }
 
     Timer {
@@ -288,8 +298,8 @@ Scope {
                     anchors.fill: parent
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton
-                    onEntered: autoHide.stop()
-                    onExited: autoHide.restart()
+                    onEntered: root.setHovered(true)
+                    onExited: root.setHovered(false)
                     onWheel: function (wheel) {
                         root.nudge(wheel.angleDelta.y > 0 ? 10 : -10)
                         autoHide.restart()
