@@ -71,6 +71,14 @@ Scope {
         if (!root.isExpanded) root.hudVisible = false
     }
 
+    // A toggle while the reminder input is open moves the island on without
+    // it. Left open it kept exclusive keyboard focus and held off the
+    // auto-hide on a view that no longer shows the field.
+    function dropReminderInput() {
+        root.inputOpen = false
+        root.inputError = ""
+    }
+
     function submitReminderInput(value) {
         var text = String(value || "").trim()
         if (root.inputStep === "minutes") {
@@ -231,6 +239,7 @@ Scope {
     IpcHandler {
         target: "timeBar"
         function toggle() {
+            root.dropReminderInput()
             if (root.hideAll) {
                 root.hudVisible = true
                 root.isExpanded = false
@@ -281,6 +290,7 @@ Scope {
             if (now - root.lastToggleTime < 40) return
             root.lastToggleTime = now
 
+            root.dropReminderInput()
             if (root.hideAll) {
                 // 1st Press: Show time glance HUD
                 root.hudVisible = true
