@@ -13,15 +13,24 @@ twenty minutes on the live desktop. It grows with each pass of
   P2-01, P2-03, P2-04, P2-07, P2-10 and P2-11;
 - pass 3, the directory move: P3-01 (`retiredFiles`), P2-02 (eight
   unused icons, which needed P3-01), P3-02 (root-relative asset paths),
-  the three move commits P3-03 to P3-05, and P3-06 (docs).
+  the three move commits P3-03 to P3-05, and P3-06 (docs);
+- pass 4, the ticked P4 rows: P4-01 (notification history), P4-03 (the
+  power-profile switch), P4-08 (clickable workspace pills), P4-06 (hover
+  to open) and P4-07 (the network corner), then the release commit,
+  `chore(release): 1.1.0`. P4-02, P4-04 and P4-05 were not ticked.
 
-Not built yet: P4 (features) and the release commit. The version is
-still `1.1.0-nightly.1`.
+The version is `1.1.0`, not tagged.
 
 **Pass 3 is the one change here that nothing could run before you do.**
 Every check an agent can make passed (see "Static checks"), but the moved
 layout first runs on your desktop in step 1. If step 9 fails, roll back
 the move block (see "Roll back") and keep the log.
+
+**Pass 4 is all new behaviour**, written down in section 10 one feature
+at a time. Hover to open (10.4) adds invisible strips on the screen edges:
+if one ever takes a click meant for a window, or opens an island you did
+not want, set `hover_open = false` in `~/.config/quickshell/config.toml`
+(it applies at once) and note the edge and the step.
 
 ## 1. Install this branch (2 min)
 
@@ -329,17 +338,37 @@ islands closed.
   `qs:@/qs/islands/X.qml` to `qs:@/qs/models/X.js`, so the plan's
   fallback (JS beside the islands) was not needed.
 
+- Pass 4, per commit, in qmldir mode against the start of the pass
+  (1460): no file gained a warning in any category. The two new files
+  carry only `PanelWindow is not creatable` (`components/HotZone.qml`,
+  `islands/NetworkCorner.qml`); `[unqualified]` fell in BatteryBar
+  (16 to 11), NotificationPanel (27 to 26) and WorkspaceBar (21 to 18).
+  The manifest checks, `bash -n`, `luac -p` on the Hyprland module and
+  `nooxshell help` pass after every commit. `rg quickshell-hot-zone`
+  finds the strip's namespace only in HotZone, its layer rule and these
+  steps; `network-corner-main` is in `M.island_namespaces`.
+- `NotificationLogic.js` was run under node: history order and cap,
+  restored rows, the held-senders sentence, labels and lifetimes.
+- Not checked here, because nothing could run on a desktop: everything in
+  section 10, and whether Hyprland moves its focused monitor to the
+  pointer resting on another monitor's edge (10.4.15).
+
 ## Roll back
 
-- **The move block only** (P3-03 to P3-06), keeping everything else:
+- **The move block** (P3-03 to P3-06). Pass 4 edits the moved files, so
+  it goes first; on `blitz/next` with nothing committed after the release
+  commit:
 
   ```bash
-  git revert --no-edit 018f100 24032ff b2bd78e 9053fc3   # newest first
+  git revert --no-edit 9fcd9d6..HEAD                     # pass 4 and the release commit, newest first
+  git revert --no-edit 018f100 24032ff b2bd78e 9053fc3   # the move block, newest first
   ./install.sh --yes --skip-deps --no-theme
   rm -rf ~/.config/quickshell/{islands,components,services,models,dev}
   ```
 
-  P3-01, P2-02 and P3-02 stay: the flat layout works with them. The
+  Both reverts were tried in a scratch worktree and apply without a
+  conflict. Passes 1 and 2, P3-01, P2-02 and P3-02 stay: the flat layout
+  works with them. The
   reverted manifest no longer lists the moved files as retired, so the
   installer puts the top-level files back but leaves the five
   directories. `shell.qml` never imports them, so they are inert; the
@@ -354,6 +383,9 @@ islands closed.
   logout.
 - To stock Omarchy: `./uninstall.sh`.
 - To drop one change: `git revert <sha>` on `blitz/next` (the shas are
-  in the P0 to P3 tables of the release plan), then install again. A
+  in the P0 to P4 tables of the release plan), then install again. A
   move commit reverts cleanly only together with the move commits after
-  it.
+  it. P4-07 (`e92afcb`) needs P4-06 (`d0100be`) and the refactor between
+  them (`9a5f058`): revert it first.
+- To turn off hover to open alone, no revert: `hover_open = false` in
+  `~/.config/quickshell/config.toml`.
