@@ -108,7 +108,6 @@ Scope {
     property bool searchDivider: false
     // Fixed height for the card to prevent layout shifts when filtering or navigating.
     readonly property int cardHeight: 450
-    readonly property int maxCardHeight: cardHeight
     // Breathing room under the last row so it never sits on the bottom edge
     // (and so the scoop's bottom corners cannot crowd it).
     readonly property int bottomInset: Theme.rounding + Theme.borderWidth
@@ -355,7 +354,7 @@ Scope {
 
     function mergeAppRows() {
         var values = (DesktopEntries.applications && DesktopEntries.applications.values) ? DesktopEntries.applications.values : []
-        var rows = AppSearch.sortedEntries(values, "", function(entry) { return root.isHiddenEntry(entry) })
+        var rows = AppSearch.sortedEntries(values, function(entry) { return root.isHiddenEntry(entry) })
         var appRows = []
 
         for (var j = 0; j < rows.length; j++) {
@@ -491,10 +490,6 @@ Scope {
 
     function rowHeightForDetail(detail) {
         return (root.filterText || root.dmenuActive) && detail ? root.detailRowHeight : root.baseRowHeight
-    }
-
-    function naturalCardHeight() {
-        return root.cardHeight
     }
 
     function availableRowsHeight() {

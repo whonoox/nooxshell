@@ -78,7 +78,6 @@ QtObject {
     // Microphone Mute State
     // ------------------------------------------------------------------
     property bool micMuted: false
-    property bool micAvailable: true
 
     function refreshMic() {
         if (!probeMicProcess.running) {
@@ -110,13 +109,8 @@ QtObject {
         stdout: SplitParser {
             onRead: function(line) {
                 var l = String(line || "").trim()
-                if (l === "muted") {
-                    root.micMuted = true
-                    root.micAvailable = true
-                } else if (l === "live") {
-                    root.micMuted = false
-                    root.micAvailable = true
-                }
+                if (l === "muted") root.micMuted = true
+                else if (l === "live") root.micMuted = false
             }
         }
     }
@@ -218,16 +212,6 @@ QtObject {
         stayAwakeSettleTimer.restart()
     }
 
-    function setStayAwake(val) {
-        var cmd = val ? "stay-awake" : "allow-idle"
-        Quickshell.execDetached([
-            "bash", "-c",
-            "if which omarchy-toggle-idle >/dev/null 2>&1; then omarchy-toggle-idle " + cmd + "; else mkdir -p \"$HOME/.local/state/omarchy/indicators\"; if [ \"" + (val ? "1" : "0") + "\" = \"1\" ]; then touch \"$HOME/.local/state/omarchy/indicators/stay-awake\"; else rm -f \"$HOME/.local/state/omarchy/indicators/stay-awake\"; fi; fi"
-        ])
-        root.stayAwake = !!val
-        stayAwakeSettleTimer.restart()
-    }
-
     property Timer stayAwakeSettleTimer: Timer {
         interval: 200
         onTriggered: root.refreshStayAwake()
@@ -282,17 +266,6 @@ QtObject {
             "val=$(cat /sys/class/leds/platform::fnlock/brightness 2>/dev/null || echo 0); if [ \"$val\" = \"1\" ]; then brightnessctl -q -d platform::fnlock set 0; else brightnessctl -q -d platform::fnlock set 1; fi"
         ])
         root.fnLock = !root.fnLock
-        fnLockSettleTimer.restart()
-    }
-
-    function setFnLock(val) {
-        if (!root.fnLockSettable) return
-        var target = val ? "1" : "0"
-        Quickshell.execDetached([
-            "bash", "-c",
-            "brightnessctl -q -d platform::fnlock set " + target
-        ])
-        root.fnLock = !!val
         fnLockSettleTimer.restart()
     }
 
@@ -541,15 +514,6 @@ QtObject {
         airplaneSettleTimer.restart()
     }
 
-    function setAirplane(val) {
-        Quickshell.execDetached([
-            "bash", "-c",
-            val ? "rfkill block all" : "rfkill unblock all"
-        ])
-        root.airplaneMode = !!val
-        airplaneSettleTimer.restart()
-    }
-
     property Timer airplaneSettleTimer: Timer {
         interval: 250
         onTriggered: root.refreshAirplane()
@@ -615,16 +579,6 @@ QtObject {
             "omarchy-toggle-nightlight"
         ])
         root.nightLight = !root.nightLight
-        nightLightSettleTimer.restart()
-    }
-
-    function setNightLight(val) {
-        var targetTemp = val ? 4000 : 6500
-        Quickshell.execDetached([
-            "bash", "-c",
-            "pgrep -x hyprsunset >/dev/null || { setsid uwsm-app -- hyprsunset >/dev/null 2>&1 & sleep 1; }; hyprctl hyprsunset temperature " + targetTemp
-        ])
-        root.nightLight = !!val
         nightLightSettleTimer.restart()
     }
 

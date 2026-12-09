@@ -382,10 +382,6 @@ Scope {
         if (adapter) adapter.enabled = !adapter.enabled
     }
 
-    function launchBlueman() {
-        Quickshell.execDetached(["hyprctl", "dispatch", "exec", "[float; size 750 500; center] blueman-manager"])
-    }
-
     function connectDevice(dev) {
         if (!dev || !dev.deviceObject) return
         if (dev.connected) {

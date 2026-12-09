@@ -1,68 +1,7 @@
-function parseNetworkStatus(raw) {
-  var parts = String(raw || "disconnected\t\t\t").replace(/\r?\n+$/, "").split("\t")
-  return {
-    kind: parts[0] || "disconnected",
-    label: parts[1] || "",
-    signalStrength: parts[2] ? parseInt(parts[2], 10) : -1,
-    frequency: parts[3] || ""
-  }
-}
-
 function wifiIconFor(strength) {
   var icons = ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"]
   var index = Math.max(0, Math.min(4, Math.ceil(strength / 20) - 1))
   return icons[index]
-}
-
-function connectionIcon(kind, signalStrength) {
-  if (kind === "wifi") return wifiIconFor(signalStrength)
-  if (kind === "ethernet") return "󰈀"
-  return "󰤮"
-}
-
-function formatHeaderSpeed(mbps) {
-  var v = parseInt(mbps, 10)
-  if (!v || v < 0) return ""
-  if (v >= 1000) return (v / 1000).toFixed(v % 1000 === 0 ? 0 : 1) + "gbit"
-  return v + "mbit"
-}
-
-function formatHeaderFreq(mhz) {
-  var v = parseFloat(mhz)
-  if (!v) return ""
-
-  if (v >= 2400 && v < 2500) return "2.4ghz"
-  if (v >= 4900 && v < 5925) return "5ghz"
-  if (v >= 5925 && v < 7125) return "6ghz"
-  if (v >= 57000 && v < 71000) return "60ghz"
-
-  var ghz = v / 1000
-  return ghz.toFixed(ghz % 1 === 0 ? 0 : 1) + "ghz"
-}
-
-function headerDetail(info) {
-  var value = info || {}
-  if (value.type === "ethernet") return formatHeaderSpeed(value.speed || "")
-  return ""
-}
-
-function bandLabel(band) {
-  if (band === "auto") return "Auto"
-  if (!band) return ""
-  return band + "ghz"
-}
-
-function bandSectionTitle(selected, current) {
-  if (selected !== "auto") return "WI-FI BAND"
-  var label = bandLabel(current)
-  if (label === "") return "WI-FI BAND"
-  return "WI-FI BAND: " + label.toUpperCase()
-}
-
-function bandTooltip(band) {
-  if (band === "auto") return "Let Wi-Fi pick the band"
-  if (!band) return ""
-  return "Stay on " + bandLabel(band)
 }
 
 function decodeIwSsid(value) {
@@ -253,18 +192,6 @@ function sortWifiRows(rows) {
     return b.signal - a.signal
   })
   return nets
-}
-
-function wifiSectionTitle(wifiNetworks, index) {
-  var networks = Array.isArray(wifiNetworks) ? wifiNetworks : []
-  if (index < 0 || index >= networks.length) return ""
-
-  var net = networks[index]
-  if (!net) return ""
-
-  if (net.known && index === 0) return "KNOWN NETWORKS"
-  if (!net.known && (index === 0 || (networks[index - 1] && networks[index - 1].known))) return "OTHER NETWORKS"
-  return ""
 }
 
 // `security` is the `WifiSecurityType` enum, never a string, and enum members

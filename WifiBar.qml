@@ -42,8 +42,6 @@ Scope {
 
     property int networkStateVersion: 0
 
-    readonly property var connectedWifiDevice: (wifiDevice && wifiDevice.connected) ? wifiDevice : null
-
     readonly property var connectedNetwork: {
         var _ = networkStateVersion
         if (!wifiDevice || !wifiDevice.connected || !wifiDevice.networks) return null

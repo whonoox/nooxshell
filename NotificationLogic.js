@@ -150,30 +150,6 @@ function escapeText(value) {
     .replace(/>/g, "&gt;")
 }
 
-// omarchy-action sends headlines that already begin with the glyph followed by
-// two spaces; showing the icon slot as well would double it up.
-function summaryStartsWithGlyph(summary) {
-  var text = String(summary || "")
-  if (!text.startsWith("__ ")) return false
-  var glyph = text.substring(0, 2)
-  return glyph.length === 2 && glyph.charCodeAt(0) > 0x2000
-}
-
-function shouldRenderCompactGlyph(glyph, smallIconSource, singleLineToast) {
-  if (!glyph) return false
-  if (!singleLineToast) return false
-  return !smallIconSource
-}
-
-// Newest first, which is the order the stack renders in.
-function sortPopups(rows) {
-  var list = Array.isArray(rows) ? rows.slice() : []
-  list.sort(function (a, b) {
-    return (b.timestamp || 0) - (a.timestamp || 0)
-  })
-  return list
-}
-
 function desktopEntryFrom(notification) {
   if (!notification) return ""
   var entry = String(notification.desktopEntry || "")

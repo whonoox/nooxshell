@@ -23,7 +23,6 @@ Scope {
     id: root
 
     readonly property string home: Quickshell.env("HOME")
-    readonly property string settingsPath: home + "/.local/state/omarchy/notifications.json"
 
     readonly property bool doNotDisturb: ToggleState.dnd
 
@@ -33,10 +32,6 @@ Scope {
     // segfaults in QQmlListModel::data. A JS map holds a wrapper, which degrades
     // to a catchable error instead.
     property var liveRefs: ({})
-
-    function shellQuote(value) {
-        return "'" + String(value === undefined || value === null ? "" : value).replace(/'/g, "'\\''") + "'"
-    }
 
     // ------------------------------------------------------------------
     // Snapshot

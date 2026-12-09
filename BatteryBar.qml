@@ -37,7 +37,6 @@ Scope{
     readonly property bool lowBattery: battery.percentage <= 0.25
     readonly property bool mediumBattery: battery.percentage <= 0.50
     readonly property bool highBattery: battery.percentage <= 0.75
-    readonly property bool fullBattery: battery.percentage === 1.00
 
     onCriticalBatteryChanged: {
         if (criticalBattery) {
