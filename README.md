@@ -212,6 +212,7 @@ opens, as its shortcut would:
 | :--- | :--- |
 | Top-left corner | Workspace bar |
 | Top, centre | Time (`Super+Ctrl+T`) |
+| Top-right corner | The network corner: Wi-Fi and Bluetooth (below) |
 | Right edge, middle | Battery (`Super+Ctrl+P`; only with a battery) |
 | Left edge, middle | Volume with every output device (`Super+Ctrl+A`) |
 | Bottom-left corner | Every toggle (`Super+Ctrl+O`) |
@@ -231,6 +232,14 @@ Omarchy's own bar stay above them, so neither loses its edge. Brightness
 comes out where the volume does and keeps to its keys; the wallpaper and
 theme pickers, which fill the screen, have no edge. Set
 `hover_open = false` in `config.toml` to turn all of it off.
+
+Wi-Fi and Bluetooth come out of the same top-right corner, so resting
+there opens a small island with both glyphs, each in the brand color while
+that radio is on and grey while it is off. Click one to expand that island,
+as a second press of `Super+Ctrl+W` or `Super+Ctrl+B` does. It goes when
+the pointer leaves it, or when either island opens on its own; the
+shortcuts still open each island directly. Like the two islands, it is on
+the primary monitor only.
 
 ## Workspace bar
 

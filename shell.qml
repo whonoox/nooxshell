@@ -44,8 +44,13 @@ Scope {
     BatteryBar{}
     AudioBar{}
     BrightnessBar{}
-    WifiBar{}
-    BluetoothBar{}
+    WifiBar { id: wifiBar }
+    BluetoothBar { id: bluetoothBar }
+    // Hover to open for the corner the two share.
+    NetworkCorner {
+        wifi: wifiBar
+        bluetooth: bluetoothBar
+    }
     RoundedOverlay{}
     OmarchyMenu{}
     NotificationPanel{}

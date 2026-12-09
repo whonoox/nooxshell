@@ -109,6 +109,7 @@ M.island_namespaces = {
   "time-panel-main",
   "wifi-panel-main",
   "bluetooth-panel-main",
+  "network-corner-main",
   "audio-panel-main",
   "brightness-panel-main",
   "battery-panel-main",

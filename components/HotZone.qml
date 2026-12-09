@@ -35,10 +35,11 @@ BarVariants {
 
     signal triggered()
 
-    // Every screen, as BarVariants picks them, rather than its focused one.
-    // Each window gets this zone through its model entry, so it reads its
-    // settings without reaching outside its delegate.
-    allScreens: true
+    // Every screen, as BarVariants picks them, rather than its focused one;
+    // with primaryOnly, only the screen an island that is primaryOnly opens
+    // on. Each window gets this zone through its model entry, so it reads
+    // its settings without reaching outside its delegate.
+    allScreens: !zone.primaryOnly
     model: zone.armed && Theme.hoverOpen
         ? zone.targetScreens.map(function (s) { return { screen: s, zone: zone } })
         : []

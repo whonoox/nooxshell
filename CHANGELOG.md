@@ -35,6 +35,11 @@ one in `manifest.json`.
   are 2 px deep, on every monitor, under fullscreen windows and Omarchy's
   bar, and open nothing for a pointer that only passes by (200 ms).
   `hover_open = false` in `config.toml` turns it off.
+- The network corner. Resting the pointer on the top-right corner, which
+  Wi-Fi and Bluetooth share, opens a small island with both glyphs,
+  coloured by whether each radio is on; a click expands that island as
+  its shortcut's second press does. The `wifiBar` and `bluetoothBar`
+  `expand` calls now share that one function with it.
 
 ### Fixed
 

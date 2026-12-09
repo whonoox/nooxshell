@@ -81,6 +81,7 @@
     { "src": "services/ToggleState.qml", "dest": "~/.config/quickshell/services/ToggleState.qml" },
     { "src": "services/Reminders.qml", "dest": "~/.config/quickshell/services/Reminders.qml" },
     { "src": "islands/WallpaperPicker.qml", "dest": "~/.config/quickshell/islands/WallpaperPicker.qml" },
+    { "src": "islands/NetworkCorner.qml", "dest": "~/.config/quickshell/islands/NetworkCorner.qml" },
     { "src": "islands/WifiBar.qml", "dest": "~/.config/quickshell/islands/WifiBar.qml" },
     { "src": "components/WifiGlyph.qml", "dest": "~/.config/quickshell/components/WifiGlyph.qml" },
     { "src": "models/WifiModel.js", "dest": "~/.config/quickshell/models/WifiModel.js" },

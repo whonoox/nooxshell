@@ -242,7 +242,7 @@ the new layer rule; if you skipped it, run it once.
 
 | # | Do | Expected |
 | --- | --- | --- |
-| 10.4.1 | `hyprctl layers \| grep -c quickshell-hot-zone` | 7 per monitor (6 without a battery): one strip per island below |
+| 10.4.1 | `hyprctl layers \| grep -c quickshell-hot-zone` | 7 per monitor (6 without a battery): one strip per island below; after P4-07, one more on the primary monitor, the network corner (10.5) |
 | 10.4.2 | Rest on the top-left corner, first from the top edge, then (after it hides) from the left edge | the workspace bar comes out after about 0.2 s both times, and stays while the pointer is on it |
 | 10.4.3 | Rest on the top edge, centre | the time island, as the first Super+Ctrl+T; it hides after `hide_delay` |
 | 10.4.4 | Rest on the right edge, middle | the battery meter, as the first Super+Ctrl+P (skip without a battery: nothing opens) |
@@ -260,6 +260,26 @@ the new layer rule; if you skipped it, run it once.
 | 10.4.16 | Set `hover_open = false` in `~/.config/quickshell/config.toml` and save | within a second, `hyprctl layers \| grep -c quickshell-hot-zone` prints 0 and no edge opens anything; set it back to `true` and they return |
 | 10.4.17 | Keybinds and IPC: Super+Ctrl+T, P, A, O, Super+Space, `qs -p ~/.config/quickshell ipc show` | all as before; no new IPC target |
 | 10.4.18 | Idle cost: note `ps -o rss=,nlwp= -p <pid>` (the pid from `nooxshell status`), set `hover_open = false`, wait 5 s, run it again | write both down; the difference is the strips' cost (a few MB, a few threads) |
+
+### 10.5 Network corner (P4-07)
+
+On the primary monitor (the first in `hyprctl monitors`), with both
+islands closed.
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 10.5.1 | Rest on the top-right corner, from the top edge and (after it goes) from the right edge | after about 0.2 s a small island slides down in the corner: the Wi-Fi glyph in the corner, the Bluetooth glyph beside it; each in the brand color if that radio is on, grey if off |
+| 10.5.2 | Move onto the island and hover each glyph | a hand cursor and a selection plate; the island stays while the pointer is on it |
+| 10.5.3 | Click the Wi-Fi glyph | the corner island slides away and the Wi-Fi controller expands, exactly as a second Super+Ctrl+W: arrows work, Esc closes it |
+| 10.5.4 | Rest on the corner again, click the Bluetooth glyph | the Bluetooth controller expands, as a second Super+Ctrl+B |
+| 10.5.5 | Open the corner island, then move the pointer away | it slides away about 0.2 s after the pointer leaves it |
+| 10.5.6 | Rest on the far end of the corner's strip (right edge, about 100 px down) without touching the island | it opens and, never entered, goes after `hide_delay` |
+| 10.5.7 | Open it, then press Super+Ctrl+W | the corner island goes and the Wi-Fi glance shows, as always |
+| 10.5.8 | Open it, then switch Wi-Fi off and on (or reconnect) so the connection glance comes up | the corner island goes and the glance shows; they never overlap |
+| 10.5.9 | `rfkill block bluetooth` (or Bluetooth off in its island), then open the corner; `rfkill unblock bluetooth` while it shows | the Bluetooth glyph is grey, and turns to the brand color while it shows |
+| 10.5.10 | Second monitor (skip without one): rest on its top-right corner; then expand Wi-Fi from the primary corner and click on the second monitor | nothing opens on the second monitor; the click there closes Wi-Fi (its twin-dismiss window), and the corner island is not in the way |
+| 10.5.11 | `hyprctl layers \| grep network-corner` while it shows; then look at its edge over a bright window | `network-corner-main` is listed, and its border is frosted like the other islands' |
+| 10.5.12 | Super+Ctrl+W twice and Super+Ctrl+B twice; `qs -p ~/.config/quickshell ipc call wifiBar expand` | unchanged: glance, then controller; the IPC call expands Wi-Fi |
 
 ## Static checks run for these passes
 

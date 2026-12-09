@@ -500,6 +500,15 @@ Scope {
         }
     }
 
+    // The controller, as the shortcut's second press opens it. The IPC call
+    // and the network corner (NetworkCorner.qml) share it.
+    function expand() {
+        PopoutCoordinator.claim("wifi")
+        isExpanded = true
+        hudVisible = false
+        refreshStatus()
+    }
+
     // IPC Handler
     IpcHandler {
         target: "wifiBar"
@@ -510,10 +519,7 @@ Scope {
             root.revealGlance()
         }
         function expand() {
-            PopoutCoordinator.claim("wifi")
-            root.isExpanded = true
-            root.hudVisible = false
-            root.refreshStatus()
+            root.expand()
         }
         function close() {
             root.isExpanded = false

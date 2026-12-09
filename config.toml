@@ -41,9 +41,10 @@ workspace_hide_factor = 0.43
 
 # Hover to open: resting the pointer on the screen edge where an island
 # comes out opens it, as its shortcut would. The workspace bar (top-left
-# corner), the time (top centre), the battery (right edge), the volume
-# (left edge), the toggles (bottom-left corner), the menu (bottom centre)
-# and the notification history (bottom-right corner). false turns it off.
+# corner), the time (top centre), Wi-Fi and Bluetooth (top-right corner,
+# a picker for the two), the battery (right edge), the volume (left edge),
+# the toggles (bottom-left corner), the menu (bottom centre) and the
+# notification history (bottom-right corner). false turns it off.
 hover_open = true
 
 # Loudness of the key sounds (Super + Alt + K, or the keyboard button in

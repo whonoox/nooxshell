@@ -285,6 +285,14 @@ Scope {
         }
     }
 
+    // The controller, as the shortcut's second press opens it. The IPC call
+    // and the network corner (NetworkCorner.qml) share it.
+    function expand() {
+        PopoutCoordinator.claim("bluetooth")
+        isExpanded = true
+        hudVisible = false
+    }
+
     // IPC Handler
     IpcHandler {
         target: "bluetoothBar"
@@ -295,9 +303,7 @@ Scope {
             root.revealGlance()
         }
         function expand() {
-            PopoutCoordinator.claim("bluetooth")
-            root.isExpanded = true
-            root.hudVisible = false
+            root.expand()
         }
         function close() {
             root.isExpanded = false
