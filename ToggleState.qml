@@ -437,8 +437,11 @@ QtObject {
         onTriggered: root.capsLockFile.reload()
     }
 
+    // With no caps-lock LED (most desktops) this looks again once a minute
+    // rather than every 5 s: a keyboard plugged in later is found within a
+    // minute, without a shell spawned twelve times a minute meanwhile.
     property Timer capsLockFindTimer: Timer {
-        interval: 5000
+        interval: 60000
         running: !root.capsLockAvailable
         repeat: true
         onTriggered: root.findCapsLock()
