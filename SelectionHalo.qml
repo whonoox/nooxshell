@@ -24,5 +24,5 @@ Rectangle {
     opacity: active ? 1 : 0
     visible: opacity > 0
 
-    Behavior on opacity { NumberAnimation { duration: 120 } }
+    Behavior on opacity { NumberAnimation { duration: Theme.durationXs } }
 }

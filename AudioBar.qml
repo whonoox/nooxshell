@@ -104,7 +104,7 @@ Scope {
     function trackFor(device) {
         if (device && device.isDefault) return Theme.brandBgc
         var c = Theme.lightForeground
-        return Qt.rgba(c.r, c.g, c.b, Theme.isLight ? 0.2 : 0.25)
+        return Theme.tint(c, Theme.isLight ? 0.2 : 0.25)
     }
 
     // Bar 1 is the bottom one.
@@ -544,7 +544,7 @@ Scope {
             border.width: Theme.selectedBorderWidth
             border.color: Theme.selectedBorder
             opacity: root.isExpanded && root.selectedIndex === meter.index ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 120 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.durationXs } }
         }
 
         MouseArea {
@@ -571,7 +571,7 @@ Scope {
             direction: FlexboxLayout.Column
             alignItems: FlexboxLayout.AlignCenter
             gap: root.segmentGap
-            Behavior on gap { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+            Behavior on gap { NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic } }
 
             // Bar 4 (top)
             Rectangle {
@@ -583,7 +583,7 @@ Scope {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 color: root.barColor(meter.device, 4)
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.durationXs } }
             }
 
             // Bar 3
@@ -592,7 +592,7 @@ Scope {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 color: root.barColor(meter.device, 3)
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.durationXs } }
             }
 
             Text {
@@ -603,7 +603,7 @@ Scope {
                 font.pixelSize: boosted ? Theme.readoutSize - 3 : Theme.readoutSize
                 font.weight: Theme.titleWeight
                 font.capitalization: Font.AllUppercase
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.durationXs } }
             }
 
             // Bar 2
@@ -612,7 +612,7 @@ Scope {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 color: root.barColor(meter.device, 2)
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.durationXs } }
             }
 
             // Bar 1 (bottom): the output's kind, and its mute switch.
@@ -624,7 +624,7 @@ Scope {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 color: root.barColor(meter.device, 1)
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.durationXs } }
 
                 Text {
                     anchors.centerIn: parent
@@ -635,7 +635,7 @@ Scope {
                     color: root.stepsFor(meter.device) >= 1
                         ? Theme.bgc
                         : (meter.device.muted ? Theme.red : root.accentFor(meter.device))
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                 }
 
                 MouseArea {
@@ -758,17 +758,17 @@ Scope {
                 Component.onCompleted: x = -(width + 10)
 
                 Behavior on width {
-                    NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
                 }
                 Behavior on height {
-                    NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
                 }
 
                 NumberAnimation {
                     id: slideAnim
                     target: pillContainer
                     property: "x"
-                    duration: 250
+                    duration: Theme.durationXl
                     easing.type: Easing.OutCubic
                     onFinished: {
                         if (root.hideBar) {

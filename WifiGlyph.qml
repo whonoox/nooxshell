@@ -64,7 +64,7 @@ Item {
         height: width
         radius: width / 2
         color: root.alert ? root.alertColor : root.dotColor
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: Theme.durationSm } }
     }
 
     // The mark's stem, from under the dot to level with the outer wave.
@@ -89,7 +89,7 @@ Item {
         fillColor: "transparent"
         capStyle: ShapePath.RoundCap
         joinStyle: ShapePath.RoundJoin
-        Behavior on strokeColor { ColorAnimation { duration: 150 } }
+        Behavior on strokeColor { ColorAnimation { duration: Theme.durationSm } }
 
         // Down from level with the dot, round the bend, across to under it.
         startX: root.dotX - reach

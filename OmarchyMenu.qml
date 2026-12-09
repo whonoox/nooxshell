@@ -1746,7 +1746,7 @@ Scope {
                 Behavior on y {
                     NumberAnimation {
                         id: yAnim
-                        duration: 220
+                        duration: Theme.durationLg
                         easing.type: Easing.OutCubic
                         onRunningChanged: {
                             if (!running && root.isDismissing) {
@@ -1763,11 +1763,11 @@ Scope {
             // card growing out of a collapsed stub as it slides.
             Behavior on width {
                 enabled: root.isPresented
-                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
             }
             Behavior on height {
                 enabled: root.isPresented
-                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
             }
 
             ScoopV2 {
@@ -2235,7 +2235,7 @@ Scope {
                             ? Math.max(0, Math.min(1, (root.activeView.contentY - root.activeView.originY) / height)) : 0
                         gradient: Gradient {
                             GradientStop { position: 0; color: Theme.bgc }
-                            GradientStop { position: 1; color: Qt.rgba(Theme.bgc.r, Theme.bgc.g, Theme.bgc.b, 0) }
+                            GradientStop { position: 1; color: Theme.tint(Theme.bgc, 0) }
                         }
                     }
 
@@ -2248,7 +2248,7 @@ Scope {
                         opacity: root.activeView.contentHeight > root.activeView.height
                             ? Math.max(0, Math.min(1, (root.activeView.originY + root.activeView.contentHeight - root.activeView.height - root.activeView.contentY) / height)) : 0
                         gradient: Gradient {
-                            GradientStop { position: 0; color: Qt.rgba(Theme.bgc.r, Theme.bgc.g, Theme.bgc.b, 0) }
+                            GradientStop { position: 0; color: Theme.tint(Theme.bgc, 0) }
                             GradientStop { position: 1; color: Theme.bgc }
                         }
                     }

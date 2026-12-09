@@ -597,7 +597,7 @@ Scope {
 
                 Behavior on height {
                     enabled: root.isPresented
-                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Theme.durationLg; easing.type: Easing.OutCubic }
                 }
 
                 anchors.right: parent.right
@@ -608,7 +608,7 @@ Scope {
                     id: traySlideAnim
                     target: tray
                     property: "anchors.bottomMargin"
-                    duration: 220
+                    duration: Theme.durationLg
                     easing.type: Easing.OutCubic
                 }
 
@@ -682,7 +682,7 @@ Scope {
                     z: 10
                     visible: opacity > 0
                     opacity: shown && target ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.durationXs } }
                     width: actionTipText.implicitWidth + 14
                     height: actionTipText.implicitHeight + 8
                     radius: 6
@@ -796,7 +796,7 @@ Scope {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             height: 1
-                            color: Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.6)
+                            color: Theme.tint(Theme.muted, 0.6)
                         }
 
                         Rectangle {
@@ -914,9 +914,9 @@ Scope {
                                             width: iconic ? 30 : btnText.implicitWidth + 14
                                             height: iconic ? 24 : 22
                                             radius: 6
-                                            color: actionBtnMouse.containsMouse ? Theme.selectedFill : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.9)
+                                            color: actionBtnMouse.containsMouse ? Theme.selectedFill : Theme.tint(Theme.surface, 0.9)
                                             border.width: Theme.selectedBorderWidth
-                                            border.color: actionBtnMouse.containsMouse ? Theme.selectedBorder : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.6)
+                                            border.color: actionBtnMouse.containsMouse ? Theme.selectedBorder : Theme.tint(Theme.muted, 0.6)
 
                                             Text {
                                                 id: btnText

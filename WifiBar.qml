@@ -1141,13 +1141,13 @@ Scope {
                     height: root.isExpanded ? Math.min(520, summaryHeader.height + detailsColumn.implicitHeight + Theme.rounding + Theme.spacing * 2) + Theme.borderWidth : Theme.topIslandHeight + Theme.rounding
 
                     Behavior on width {
-                        NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
                     }
                     Behavior on height {
-                        NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
                     }
                     Behavior on y {
-                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Theme.durationLg; easing.type: Easing.OutCubic }
                     }
 
                     // Unified single-vector background contour (position: topRight)
@@ -1255,7 +1255,7 @@ Scope {
                                 id: rateReadout
                                 visible: opacity > 0
                                 opacity: root.isExpanded && root.hasConnection ? 1 : 0
-                                Behavior on opacity { NumberAnimation { duration: 150 } }
+                                Behavior on opacity { NumberAnimation { duration: Theme.durationSm } }
                                 anchors.right: wifiGlyph.left
                                 anchors.rightMargin: Theme.spacing * 1.5
                                 // A row has no baseline of its own: it takes
@@ -1293,7 +1293,7 @@ Scope {
                             opacity: root.isExpanded ? 1 : 0
 
                             Behavior on opacity {
-                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic }
                             }
 
                             Rectangle {
@@ -1438,7 +1438,7 @@ Scope {
                                         anchors.verticalCenter: parent.verticalCenter
                                         x: Networking.wifiEnabled ? parent.width - width - 3 : 3
                                         color: Networking.wifiEnabled ? Theme.darkBackground : Theme.lightForeground
-                                        Behavior on x { NumberAnimation { duration: 150 } }
+                                        Behavior on x { NumberAnimation { duration: Theme.durationSm } }
                                     }
 
                                     MouseArea {

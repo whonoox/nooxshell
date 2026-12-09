@@ -30,7 +30,7 @@ Item {
 
     // Visual attributes
     property color fillColor: Theme.bgc
-    property color borderColor: Qt.rgba(0, 0, 0, 0.01)
+    property color borderColor: Theme.hairline
     property real borderWidth: Theme.borderWidth
     property real radius: Theme.rounding
     property real cornerRadius: Theme.rounding

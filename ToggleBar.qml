@@ -555,7 +555,7 @@ Scope {
                 property real form: root.expanded ? 1 : 0
                 Behavior on form {
                     enabled: panelWindow.visible
-                    NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
                 }
 
                 width: compactWidth + (fullWidth - compactWidth) * form + edge
@@ -576,7 +576,7 @@ Scope {
                     id: slideAnim
                     target: cardContainer
                     property: "outward"
-                    duration: 250
+                    duration: Theme.durationXl
                     easing.type: Easing.OutCubic
                     onFinished: {
                         if (root.hideBar) {
@@ -672,7 +672,7 @@ Scope {
                         property: "scale"
                         from: 0.6
                         to: 1
-                        duration: 220
+                        duration: Theme.durationLg
                         easing.type: Easing.OutBack
                     }
 
@@ -744,7 +744,7 @@ Scope {
 
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
-                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
                             Image {
                                 id: notifRawIcon
@@ -765,7 +765,7 @@ Scope {
                                 colorizationColor: !notifButton.isDnd
                                     ? Theme.brand
                                     : (notifButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                                Behavior on colorizationColor { ColorAnimation { duration: Theme.durationSm } }
                             }
 
                             MouseArea {
@@ -789,7 +789,7 @@ Scope {
 
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
-                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
                             Image {
                                 id: micRawIcon
@@ -810,7 +810,7 @@ Scope {
                                 colorizationColor: !micButton.isMuted
                                     ? Theme.brand
                                     : (micButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                                Behavior on colorizationColor { ColorAnimation { duration: Theme.durationSm } }
                             }
 
                             MouseArea {
@@ -834,7 +834,7 @@ Scope {
 
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
-                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
                             Image {
                                 id: awakeRawIcon
@@ -855,7 +855,7 @@ Scope {
                                 colorizationColor: awakeButton.isAwake
                                     ? Theme.brand
                                     : (awakeButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                                Behavior on colorizationColor { ColorAnimation { duration: Theme.durationSm } }
                             }
 
                             MouseArea {
@@ -879,7 +879,7 @@ Scope {
 
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
-                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
                             Image {
                                 id: airplaneRawIcon
@@ -900,7 +900,7 @@ Scope {
                                 colorizationColor: airplaneButton.isAirplane
                                     ? Theme.brand
                                     : (airplaneButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                                Behavior on colorizationColor { ColorAnimation { duration: Theme.durationSm } }
                             }
 
                             MouseArea {
@@ -924,7 +924,7 @@ Scope {
 
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
-                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
                             Image {
                                 id: nightLightRawIcon
@@ -945,7 +945,7 @@ Scope {
                                 colorizationColor: nightLightButton.isNightLight
                                     ? Theme.brand
                                     : (nightLightButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                                Behavior on colorizationColor { ColorAnimation { duration: Theme.durationSm } }
                             }
 
                             MouseArea {
@@ -990,7 +990,7 @@ Scope {
 
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
-                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
                             Image {
                                 id: fnLockRawIcon
@@ -1011,7 +1011,7 @@ Scope {
                                 colorizationColor: fnLockButton.isFnLock
                                     ? Theme.brand
                                     : (fnLockButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                                Behavior on colorizationColor { ColorAnimation { duration: Theme.durationSm } }
                             }
 
                             MouseArea {
@@ -1039,7 +1039,7 @@ Scope {
 
                             scale: isTriggered ? root.triggeredScale : 0.9
 
-                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
                             Image {
                                 id: capsLockRawIcon
@@ -1060,7 +1060,7 @@ Scope {
                                 colorizationColor: capsLockButton.isCapsLock
                                     ? Theme.brand
                                     : Theme.darkForeground
-                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                                Behavior on colorizationColor { ColorAnimation { duration: Theme.durationSm } }
                             }
                         }
 
@@ -1079,7 +1079,7 @@ Scope {
 
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
-                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
                             Text {
                                 id: inputText
@@ -1112,7 +1112,7 @@ Scope {
 
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
-                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
                             Image {
                                 id: cursorRawIcon
@@ -1133,7 +1133,7 @@ Scope {
                                 colorizationColor: cursorButton.isXRay
                                     ? Theme.brand
                                     : (cursorButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                                Behavior on colorizationColor { ColorAnimation { duration: Theme.durationSm } }
                             }
 
                             MouseArea {
@@ -1157,7 +1157,7 @@ Scope {
 
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
-                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
                             Image {
                                 id: keysRawIcon
@@ -1178,7 +1178,7 @@ Scope {
                                 colorizationColor: keysButton.isKeys
                                     ? Theme.brand
                                     : (keysButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
-                                Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+                                Behavior on colorizationColor { ColorAnimation { duration: Theme.durationSm } }
                             }
 
                             MouseArea {

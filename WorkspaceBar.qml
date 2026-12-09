@@ -586,7 +586,7 @@ Scope {
                 height: Theme.topIslandHeight + Theme.rounding
 
                 Behavior on y {
-                    NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
                 }
                 Behavior on width {
                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic }

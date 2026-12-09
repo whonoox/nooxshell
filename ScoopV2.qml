@@ -20,7 +20,7 @@ Item {
 
     // Border attributes (X-Ray native compositor border: near-zero alpha for 0-blur see-through)
     property real borderWidth: Theme.borderWidth
-    property color borderColor: Qt.rgba(0, 0, 0, 0.01)
+    property color borderColor: Theme.hairline
 
     // Base minimum geometric constraints for single shape curve integrity
     readonly property real baseMinWidth: {

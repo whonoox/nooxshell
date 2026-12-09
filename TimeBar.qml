@@ -383,13 +383,13 @@ Scope {
                     + Theme.borderWidth
 
                 Behavior on width {
-                    NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
                 }
                 Behavior on height {
-                    NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
                 }
                 Behavior on y {
-                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Theme.durationLg; easing.type: Easing.OutCubic }
                 }
 
                 // Unified single-vector background contour (position: topCenter)
@@ -448,7 +448,7 @@ Scope {
                             // Off centre by half the alarm, so the pair is centred.
                             anchors.horizontalCenterOffset: root.showAlarmIcon ? (alarmIcon.size + Theme.spacing) / 2 : 0
                             Behavior on anchors.horizontalCenterOffset {
-                                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
                             }
                             // Centered above the whole border stroke, not just
                             // its outer half: the inner half reads as edge, not
@@ -478,7 +478,7 @@ Scope {
                             anchors.verticalCenterOffset: -Theme.borderWidth / 2
                             opacity: root.showAlarmIcon ? 1 : 0
                             visible: opacity > 0
-                            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
                             // Padded so the bells are not clipped as they swing.
                             Item {
@@ -577,7 +577,7 @@ Scope {
                                 ParallelAnimation {
                                     SequentialAnimation {
                                         NumberAnimation { target: alarmArt; property: "scale"; to: 1.15; duration: 90; easing.type: Easing.OutQuad }
-                                        NumberAnimation { target: alarmArt; property: "scale"; to: 1.0; duration: 220; easing.type: Easing.InOutQuad }
+                                        NumberAnimation { target: alarmArt; property: "scale"; to: 1.0; duration: Theme.durationLg; easing.type: Easing.InOutQuad }
                                     }
                                     SequentialAnimation {
                                         NumberAnimation { target: bodyTilt; property: "angle"; to: -10; duration: 60 }
@@ -610,7 +610,7 @@ Scope {
                         opacity: root.showNotice ? 1 : 0
 
                         Behavior on opacity {
-                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic }
                         }
 
                         Rectangle {
@@ -668,7 +668,7 @@ Scope {
                         opacity: root.inputOpen ? 1 : 0
 
                         Behavior on opacity {
-                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic }
                         }
 
                         Rectangle {
@@ -760,7 +760,7 @@ Scope {
                         opacity: root.isExpanded ? 1 : 0
 
                         Behavior on opacity {
-                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic }
                         }
 
                         Rectangle {

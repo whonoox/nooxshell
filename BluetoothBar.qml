@@ -822,13 +822,13 @@ Scope {
                     height: root.isExpanded ? Math.min(520, summaryHeader.height + detailsColumn.implicitHeight + Theme.rounding + Theme.spacing * 2) + Theme.borderWidth : Theme.topIslandHeight + Theme.rounding
 
                     Behavior on width {
-                        NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
                     }
                     Behavior on height {
-                        NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
                     }
                     Behavior on y {
-                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Theme.durationLg; easing.type: Easing.OutCubic }
                     }
 
                     // Unified single-vector background contour (position: topRight)
@@ -927,7 +927,7 @@ Scope {
                                 id: batteryText
                                 visible: opacity > 0
                                 opacity: root.isExpanded && root.hasBattery ? 1 : 0
-                                Behavior on opacity { NumberAnimation { duration: 150 } }
+                                Behavior on opacity { NumberAnimation { duration: Theme.durationSm } }
                                 anchors.right: btGlyph.left
                                 anchors.rightMargin: Theme.spacing * 1.5
                                 anchors.baseline: btLabel.baseline
@@ -955,7 +955,7 @@ Scope {
                             opacity: root.isExpanded ? 1 : 0
 
                             Behavior on opacity {
-                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic }
                             }
 
                             Rectangle {
@@ -1000,7 +1000,7 @@ Scope {
                                     radius: 6
                                     readonly property bool isDiscovering: !!(root.adapter && root.adapter.discovering)
                                     readonly property bool isSelected: root.focusSection === "header" && root.headerIndex === 0
-                                    color: isDiscovering ? Qt.rgba(Theme.cyan.r, Theme.cyan.g, Theme.cyan.b, 0.25) : (isSelected ? Theme.selectedFill : "transparent")
+                                    color: isDiscovering ? Theme.tint(Theme.cyan, 0.25) : (isSelected ? Theme.selectedFill : "transparent")
                                     border.color: isDiscovering ? Theme.cyan : (isSelected ? Theme.selectedBorder : Theme.selection)
                                     border.width: 1
 
@@ -1047,7 +1047,7 @@ Scope {
                                         anchors.verticalCenter: parent.verticalCenter
                                         x: (root.adapter && root.adapter.enabled) ? parent.width - width - 3 : 3
                                         color: (root.adapter && root.adapter.enabled) ? Theme.darkBackground : Theme.lightForeground
-                                        Behavior on x { NumberAnimation { duration: 150 } }
+                                        Behavior on x { NumberAnimation { duration: Theme.durationSm } }
                                     }
 
                                     MouseArea {
@@ -1171,10 +1171,10 @@ Scope {
                                             width: rowBatteryText.implicitWidth + 8
                                             radius: 4
                                             color: dev.battery < 0.2 
-                                                ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.2)
+                                                ? Theme.tint(Theme.red, 0.2)
                                                 : (dev.battery < 0.4 
-                                                    ? Qt.rgba(Theme.yellow.r, Theme.yellow.g, Theme.yellow.b, 0.2)
-                                                    : Qt.rgba(Theme.brand.r, Theme.brand.g, Theme.brand.b, 0.2))
+                                                    ? Theme.tint(Theme.yellow, 0.2)
+                                                    : Theme.tint(Theme.brand, 0.2))
                                             border.color: dev.battery < 0.2 ? Theme.red : (dev.battery < 0.4 ? Theme.yellow : Theme.brand)
                                             border.width: 1
                                             Layout.alignment: Qt.AlignVCenter
@@ -1245,7 +1245,7 @@ Scope {
                                 opacity: root.renaming ? 1 : 0
 
                                 Behavior on opacity {
-                                    NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                                    NumberAnimation { duration: Theme.durationXs; easing.type: Easing.OutCubic }
                                 }
 
                                 Text {
@@ -1307,7 +1307,7 @@ Scope {
                                 opacity: root.renaming ? 0 : 0.75
 
                                 Behavior on opacity {
-                                    NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                                    NumberAnimation { duration: Theme.durationXs; easing.type: Easing.OutCubic }
                                 }
 
                                 Row {

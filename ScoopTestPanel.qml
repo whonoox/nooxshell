@@ -74,7 +74,7 @@ Scope {
             // Dimmed semi-transparent backdrop
             Rectangle {
                 anchors.fill: parent
-                color: Qt.rgba(0, 0, 0, 0.65)
+                color: Theme.scrim(0.65)
 
                 MouseArea {
                     anchors.fill: parent

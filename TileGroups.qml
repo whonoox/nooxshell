@@ -509,7 +509,7 @@ Scope {
                     width: r ? r.w : 0
                     height: r ? r.h : 0
                     radius: Theme.rounding
-                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                    color: Theme.tint(Theme.accent, 0.22)
                     border.width: 2
                     border.color: Theme.accent
                 }
@@ -540,7 +540,7 @@ Scope {
                             border.color: Theme.background
 
                             Behavior on width {
-                                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: Theme.durationXs; easing.type: Easing.OutCubic }
                             }
                         }
 

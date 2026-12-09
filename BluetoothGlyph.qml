@@ -56,7 +56,7 @@ Item {
         height: width
         radius: width / 2
         color: root.dotColor
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: Theme.durationSm } }
     }
 
     component Line: ShapePath {
@@ -64,7 +64,7 @@ Item {
         fillColor: "transparent"
         capStyle: ShapePath.RoundCap
         joinStyle: ShapePath.RoundJoin
-        Behavior on strokeColor { ColorAnimation { duration: 150 } }
+        Behavior on strokeColor { ColorAnimation { duration: Theme.durationSm } }
     }
 
     // From level with the dot, slanting down to under it.

@@ -180,7 +180,7 @@ Scope {
                     id: slideAnim
                     target: pillContainer
                     property: "x"
-                    duration: 250
+                    duration: Theme.durationXl
                     easing.type: Easing.OutCubic
                     onFinished: {
                         if (root.hideBar) {
@@ -246,7 +246,7 @@ Scope {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.barColor(4)
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                     }
 
                     // Bar 3
@@ -255,7 +255,7 @@ Scope {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.barColor(3)
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                     }
 
                     Text {
@@ -273,7 +273,7 @@ Scope {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.barColor(2)
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                     }
 
                     // Bar 1 (bottom)
@@ -286,7 +286,7 @@ Scope {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.barColor(1)
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.durationXs } }
 
                         Text {
                             anchors.centerIn: parent
@@ -295,7 +295,7 @@ Scope {
                             font.pixelSize: 12
                             font.weight: Font.Bold
                             color: root.steps >= 1 ? Theme.bgc : Theme.brand
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                         }
                     }
                 }

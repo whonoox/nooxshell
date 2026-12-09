@@ -62,6 +62,25 @@ QtObject {
     readonly property real selectedBorderWidth: 1
     readonly property real selectedHaloPad: spacing / 2
 
+    // Shades and tints that carry no theme colour of their own.
+    //   hairline   the near-invisible scoop border Hyprland's X-Ray blur
+    //              uses as its aperture (see ScoopV2.qml)
+    //   cardEdge   the edge of a picker card that is not selected
+    //   scrim(a)   black at opacity a, behind a dialog or a cursor
+    //   tint(c, a) a palette colour at opacity a
+    readonly property color hairline: Qt.rgba(0, 0, 0, 0.01)
+    readonly property color cardEdge: Qt.rgba(1, 1, 1, 0.12)
+    function scrim(alpha) { return Qt.rgba(0, 0, 0, alpha) }
+    function tint(c, alpha) { return Qt.rgba(c.r, c.g, c.b, alpha) }
+
+    // The animation durations the islands share, in ms. Only these five
+    // values are tokens; a duration used once or twice stays a literal.
+    readonly property int durationXs: 120
+    readonly property int durationSm: 150
+    readonly property int durationMd: 180
+    readonly property int durationLg: 220
+    readonly property int durationXl: 250
+
     // The layer every island, panel and picker sits on. Overlay, not Top:
     // Hyprland lets a Top surface over a fullscreen window only if it
     // mapped after the window went fullscreen, and pushes every Top surface

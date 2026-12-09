@@ -51,7 +51,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.55)
+        color: Theme.scrim(0.55)
 
         // The scrim is a plain Rectangle, which does not accept mouse events,
         // so without this every click during the prompt would fall through to

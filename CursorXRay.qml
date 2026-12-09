@@ -169,7 +169,7 @@ Scope {
             property: "cursorScaleFactor"
             from: root.cursorScaleFactor
             to: 1.0
-            duration: 120
+            duration: Theme.durationXs
             easing.type: Easing.OutCubic
         }
         NumberAnimation {
@@ -377,10 +377,10 @@ Scope {
                         preferredRendererType: Shape.CurveRenderer
 
                         ShapePath {
-                            fillColor: Qt.rgba(0, 0, 0, 0.40)
+                            fillColor: Theme.scrim(0.40)
                             fillRule: ShapePath.WindingFill
                             strokeWidth: root.borderWidth > 0 ? (root.borderWidth / root.glyphScale) : 0
-                            strokeColor: root.borderWidth > 0 ? Qt.rgba(0, 0, 0, 0.40) : "transparent"
+                            strokeColor: root.borderWidth > 0 ? Theme.scrim(0.40) : "transparent"
                             joinStyle: ShapePath.RoundJoin
                             capStyle: ShapePath.RoundCap
                             PathSvg {
@@ -398,7 +398,7 @@ Scope {
 
                         // Interior X-Ray Aperture (alpha > 0.005 triggers Hyprland xray blur) + Thin Hairline Border
                         ShapePath {
-                            fillColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
+                            fillColor: Theme.tint(Theme.accent, 0.12)
                             fillRule: ShapePath.WindingFill
                             strokeWidth: root.borderWidth > 0 ? (root.borderWidth / root.glyphScale) : 0
                             strokeColor: root.borderWidth > 0 ? Theme.accent : "transparent"

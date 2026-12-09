@@ -562,7 +562,7 @@ Scope {
                                 radius: card.radius
                                 color: "transparent"
                                 border.width: (card.isSelected ? 3 : 1) * root.ui * (card.isFocus ? 1.0 - root.zoomProgress : 1.0)
-                                border.color: card.isSelected ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
+                                border.color: card.isSelected ? Theme.accent : Theme.cardEdge
                                 visible: border.width > 0.01
                             }
 

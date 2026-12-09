@@ -168,7 +168,7 @@ Scope{
                     id: slideAnim
                     target: pillContainer
                     property: "x"
-                    duration: 250
+                    duration: Theme.durationXl
                     easing.type: Easing.OutCubic
                     onFinished: {
                         if (root.hideBar) {
@@ -225,14 +225,14 @@ Scope{
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.highBattery ? Theme.brandBgc : Theme.brand
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                     }
                     Rectangle {
                         radius: 4
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.mediumBattery ? Theme.brandBgc : Theme.brand
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                     }
                     Text {
                         text: Math.round(root.battery.percentage * 100)
@@ -247,7 +247,7 @@ Scope{
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.lowBattery ? Theme.brandBgc : Theme.brand
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                     }
                     Rectangle {
                         id: batteryBottom
@@ -258,7 +258,7 @@ Scope{
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.criticalBattery ? Theme.urgent : root.lowBattery ? Theme.orange : Theme.brand
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                     }
                 }
 
