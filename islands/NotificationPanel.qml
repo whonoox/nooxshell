@@ -8,7 +8,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
 
-import "NotificationLogic.js" as Logic
+import "../models/NotificationLogic.js" as Logic
 
 // Notification daemon and toast stack for this config.
 //

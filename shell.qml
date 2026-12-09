@@ -1,5 +1,7 @@
 //@ pragma DefaultEnv QS_NO_RELOAD_POPUP=1
 //@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
+import qs.dev
+import qs.islands
 import qs.services
 import Quickshell
 import Quickshell.Io
@@ -57,6 +59,6 @@ Scope {
     // Only while on: nothing plays and no keys are reported otherwise.
     LazyLoader {
         active: ToggleState.keySounds
-        source: Qt.resolvedUrl("KeySounds.qml")
+        source: Qt.resolvedUrl("islands/KeySounds.qml")
     }
 }

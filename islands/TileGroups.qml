@@ -5,7 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Io
 import QtQuick
 import QtQuick.Shapes
-import "TileTree.js" as TileTree
+import "../models/TileTree.js" as TileTree
 
 // Tile groups: a dot on each split between tiled windows stands for the
 // windows on both sides of that split, the branch of the dwindle tree it

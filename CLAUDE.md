@@ -62,7 +62,7 @@ config.toml               user settings, applied live (manifest `preserve: true`
 components/BarVariants.qml per-monitor targeting (a Variants over Quickshell.screens)
 services/PopoutCoordinator.qml mutual exclusion: claim/release (wifi, bluetooth, menu, audio while expanded), claimHud (audio, brightness)
 ScoopV2 / ScoopContour / components/ScoopShape.qml island geometry
-ScoopTestPanel.qml        geometry test panel (IPC `scoopTest`). Mounted in shell.qml and shipped
+dev/ScoopTestPanel.qml    geometry test panel (IPC `scoopTest`). Mounted in shell.qml and shipped
                           in the manifest; "dev only" in purpose, not removable without the owner
 components/SelectionHalo.qml shared selection plate (a Rectangle drawn behind a control)
 services/ToggleState.qml  shared toggle state for ToggleBar (11 `property Process` probes/subscribers)
@@ -71,8 +71,8 @@ components/ConfirmDialog.qml components/GridPicker.qml components/WifiGlyph.qml 
 Islands (mounted in shell.qml): WorkspaceBar TimeBar BatteryBar AudioBar BrightnessBar
          WifiBar BluetoothBar RoundedOverlay OmarchyMenu NotificationPanel ScoopTestPanel
          WallpaperPicker ThemePicker ToggleBar CursorXRay TileGroups
-         KeySounds — via LazyLoader `Qt.resolvedUrl("KeySounds.qml")`, only while on
-JS (imported by path relative to the importing file, e.g. `import "MenuModel.js" as MenuModel`):
+         KeySounds — via LazyLoader `Qt.resolvedUrl("islands/KeySounds.qml")`, only while on
+JS (imported by path relative to the importing file, e.g. `import "../models/MenuModel.js" as MenuModel` in an island):
          AppSearch MenuModel NotificationLogic TileTree CursorGlyphs
          WifiModel BluetoothModel
 decorations/              SVG icons            sounds/{keys,lock}/   key and lock sounds
@@ -173,7 +173,7 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   `import "<dir>"` (relative to the importing file). Moves also break
   file-relative URLs: `source: "decorations/…"` in BatteryBar, TimeBar,
   WifiBar, ToggleBar; `localPath("sounds/…")` in KeySounds;
-  `Qt.resolvedUrl("KeySounds.qml")` in shell.qml; and `import "X.js"`.
+  `Qt.resolvedUrl("islands/KeySounds.qml")` in shell.qml; and `import "X.js"`.
   `Quickshell.shellPath(…)` is root-relative and survives moves. Reorganize
   **only** when the approved plan (`docs/release-plan.md`) contains the target
   layout, and do it as pure-move commits with no behaviour change.
@@ -242,7 +242,7 @@ asks in this session:
 
 Use `/usr/lib/qt6/bin/qmllint` (Qt 6.12). `/usr/bin/qmllint` on `PATH` is
 Qt 5's syntax checker. It prints nothing for every file here and exits 255,
-with no message, on `WifiBar.qml` and `BluetoothBar.qml`. With no file
+with no message, on `islands/WifiBar.qml` and `islands/BluetoothBar.qml`. With no file
 arguments, it prints usage and exits 255.
 
 Qt 6 qmllint exits 0 even with warnings, so compare **counts**:
@@ -264,7 +264,7 @@ Run it from the repo root (sibling types resolve from the file's directory).
   found`, and `Cannot assign binding of type <Singleton> to QObject`.
 - **Worth reading:** `[unused-imports]`, `[id-shadows-member]`
   (`services/Theme.qml:350-351`), `[equality-type-coercion]`, `[required]`
-  (`KeySounds.qml:209`), and `[unqualified]` (1109 — mostly style, sometimes
+  (`islands/KeySounds.qml:209`), and `[unqualified]` (1109 — mostly style, sometimes
   a real scoping bug).
 - **Style only:** `[block-scope-var-declaration]` (`var` in loops).
 - `.qmlls.ini` in the repo root is a gitignored, dangling symlink into an

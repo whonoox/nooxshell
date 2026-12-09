@@ -10,7 +10,7 @@ import Quickshell.Networking
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Io
-import "WifiModel.js" as Model
+import "../models/WifiModel.js" as Model
 
 Scope {
     id: root

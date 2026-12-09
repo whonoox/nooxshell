@@ -9,7 +9,7 @@ import Quickshell.Bluetooth
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Io
-import "BluetoothModel.js" as Model
+import "../models/BluetoothModel.js" as Model
 
 Scope {
     id: root

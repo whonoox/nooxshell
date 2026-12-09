@@ -295,7 +295,7 @@ end
 --
 -- Dwindle keeps a binary tree of splits, but its own commands only ever act
 -- on the parent of one window, so a branch of several windows cannot be
--- moved. The shell (TileGroups.qml) works the tree out from the window
+-- moved. The shell (islands/TileGroups.qml) works the tree out from the window
 -- geometry, draws a dot on each split, and decides what the new tree should
 -- be. This side then rebuilds the workspace into exactly that tree.
 --

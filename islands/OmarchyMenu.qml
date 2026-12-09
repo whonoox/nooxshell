@@ -6,8 +6,8 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Layouts
-import "MenuModel.js" as MenuModel
-import "AppSearch.js" as AppSearch
+import "../models/MenuModel.js" as MenuModel
+import "../models/AppSearch.js" as AppSearch
 
 // Menu island. Feature set mirrors the stock `omarchy.menu` plugin:
 // JSONC merge, when/checked guards, providers, route resolution, dmenu

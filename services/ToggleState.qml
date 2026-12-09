@@ -169,7 +169,7 @@ QtObject {
     // ------------------------------------------------------------------
     // Key Sounds State
     // ------------------------------------------------------------------
-    // Kept across restarts in a file holding "on" or "off". KeySounds.qml
+    // Kept across restarts in a file holding "on" or "off". islands/KeySounds.qml
     // is loaded while this is on.
     readonly property string keySoundsPath: home + "/.local/state/nooxshell/key-sounds"
     property bool keySounds: false

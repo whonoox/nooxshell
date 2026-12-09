@@ -6,7 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import QtQuick
 import QtQuick.Shapes
-import "CursorGlyphs.js" as CursorGlyphs
+import "../models/CursorGlyphs.js" as CursorGlyphs
 
 // The X-Ray cursor: a pane of frosted glass in the shape of the cursor,
 // drawn on a layer of its own that Hyprland blurs with xray.
@@ -33,7 +33,7 @@ Scope {
     property real cursorY: 0
 
     // The size of the arrow, in screen pixels. The other shapes are sized
-    // against it (see CursorGlyphs.js).
+    // against it (see models/CursorGlyphs.js).
     property real cursorSize: 14
 
     // Border width in screen pixels (1.0 = razor-thin 1px hairline border, 0.0 = borderless)
