@@ -1047,13 +1047,24 @@ Scope {
         root.beginClose()
     }
 
+    // Every open replaces what the card shows. A select or input request
+    // still waiting would otherwise keep its caller polling the done file for
+    // ten minutes (menu_await_done), so answer it as cancelled: the done file
+    // with an empty selection, which the shims turn into exit 1. Detached,
+    // because resultProc may still be writing an earlier answer.
+    function abandonPendingRequest() {
+        if (root.requestActive && root.doneFile)
+            Quickshell.execDetached(["touch", "--", root.doneFile])
+        root.requestActive = false
+        root.selectionFile = ""
+        root.doneFile = ""
+    }
+
     function openExistingMenu(initialMenu) {
         root.requestSerial += 1
         root.lastPointer = Qt.point(-1, -1)
         root.mode = "menu"
-        root.requestActive = false
-        root.selectionFile = ""
-        root.doneFile = ""
+        root.abandonPendingRequest()
         root.activeMenu = root.item(initialMenu) ? initialMenu : "root"
         root.navStack = []
         root.filterText = ""
@@ -1082,6 +1093,7 @@ Scope {
         root.mode = payload.mode === "input" ? "input" : "select"
         root.dmenuPrompt = String(payload.prompt || (root.mode === "input" ? "Input" : "Select"))
         root.dmenuOptions = Array.isArray(payload.options) ? payload.options : []
+        root.abandonPendingRequest()
         root.selectionFile = String(payload.selectionFile || "")
         root.doneFile = String(payload.doneFile || "")
         root.requestActive = !!root.doneFile
@@ -1112,9 +1124,7 @@ Scope {
         root.lastPointer = Qt.point(-1, -1)
         root.mode = "emoji"
         root.emojiFromMenu = !!fromMenu
-        root.requestActive = false
-        root.selectionFile = ""
-        root.doneFile = ""
+        root.abandonPendingRequest()
         if (!fromMenu) {
             root.activeMenu = "root"
             root.navStack = []
