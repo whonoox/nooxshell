@@ -65,22 +65,6 @@ function bandTooltip(band) {
   return "Stay on " + bandLabel(band)
 }
 
-function parseBandStatus(raw) {
-  var next = parseKeyValue(raw)
-  var tokens = String(next.available || "").split(" ")
-  var available = []
-
-  for (var i = 0; i < tokens.length; i++) {
-    if (tokens[i] !== "") available.push(tokens[i])
-  }
-
-  return {
-    band: next.band || "",
-    selected: next.selected || "auto",
-    available: available
-  }
-}
-
 function decodeIwSsid(value) {
   var raw = String(value || "")
   try {

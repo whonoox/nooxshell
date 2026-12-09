@@ -320,10 +320,6 @@ Scope {
     // "0%" on the first frame after the panel opens.
     readonly property bool hasPingSamples: internetPingSamples.length > 0
 
-    // Wi-Fi Band State
-    property string bandCurrent: ""
-    property string bandSelected: "auto"
-    property var bandAvailable: ["2.4", "5"]
 
     // DNS State: the provider omarchy-dns reports (DHCP, Cloudflare, Google,
     // AliDNS or Custom; only the first three have a button). Read on every
@@ -572,14 +568,12 @@ Scope {
     // poll vanished without a word.
     function refreshStatus() {
         if (!statusProcess.running) statusProcess.running = true
-        if (!bandProcess.running) bandProcess.running = true
     }
 
     // Drop any in-flight poll when the panel closes, so a poll started just
     // before dismissal isn't left running against a panel nobody is looking at.
     function stopStatus() {
         statusProcess.running = false
-        bandProcess.running = false
     }
 
     function revealWifiCursor() {
@@ -665,29 +659,7 @@ Scope {
         }
     }
 
-    // Wi-Fi Band Process
-    Process {
-        id: bandProcess
-        running: false
-        command: ["omarchy-network-band"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var res = Model.parseBandStatus(this.text)
-                root.bandCurrent = res.band
-                root.bandSelected = res.selected
-                if (res.available.length > 0) root.bandAvailable = res.available
-            }
-        }
-    }
-
     // Helper Actions
-    // Fire-and-forget commands are detached: a Process made with
-    // createQmlObject for each click was never destroyed.
-    function setWifiBand(band) {
-        root.bandSelected = band
-        Quickshell.execDetached(["omarchy-network-band", band])
-    }
-
     function readDns() {
         if (!dnsReadProc.running) dnsReadProc.running = true
     }
