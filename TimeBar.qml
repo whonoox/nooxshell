@@ -490,7 +490,7 @@ Scope {
                                     height: alarmIcon.size
                                     sourceSize.width: alarmIcon.size * 2
                                     sourceSize.height: alarmIcon.size * 2
-                                    source: "decorations/alarm-body.svg"
+                                    source: Quickshell.shellPath("decorations/alarm-body.svg")
                                     // About the middle of the dial, not of the square.
                                     transform: Rotation {
                                         id: bodyTilt
@@ -506,7 +506,7 @@ Scope {
                                     height: alarmIcon.size
                                     sourceSize.width: alarmIcon.size * 2
                                     sourceSize.height: alarmIcon.size * 2
-                                    source: "decorations/alarm-bells.svg"
+                                    source: Quickshell.shellPath("decorations/alarm-bells.svg")
                                     transform: [
                                         Rotation {
                                             id: bellTilt

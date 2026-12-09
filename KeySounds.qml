@@ -111,11 +111,10 @@ Scope {
         }
     }
 
-    function localPath(url) {
-        return decodeURIComponent(String(Qt.resolvedUrl(url)).replace(/^file:\/\//, ""))
-    }
-    readonly property string soundDir: localPath("sounds/keys/")
-    readonly property string lockSound: localPath("sounds/lock/lock_sound.wav")
+    // From the shell's root, not this file's directory, so the paths hold
+    // wherever this file lives.
+    readonly property string soundDir: Quickshell.shellPath("sounds/keys/")
+    readonly property string lockSound: Quickshell.shellPath("sounds/lock/lock_sound.wav")
 
     // At most this many sounds start in any one second. Typing never comes
     // near it; a runaway stream of key events cannot turn into a stream of

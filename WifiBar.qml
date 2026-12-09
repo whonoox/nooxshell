@@ -1362,7 +1362,7 @@ Scope {
 
                                     Image {
                                         anchors.centerIn: parent
-                                        source: "decorations/qr-code.svg"
+                                        source: Quickshell.shellPath("decorations/qr-code.svg")
                                         sourceSize.width: 14
                                         sourceSize.height: 14
                                         width: 14
@@ -1390,7 +1390,7 @@ Scope {
 
                                     Image {
                                         anchors.centerIn: parent
-                                        source: "decorations/gauge.svg"
+                                        source: Quickshell.shellPath("decorations/gauge.svg")
                                         sourceSize.width: 14
                                         sourceSize.height: 14
                                         width: 14
@@ -1712,7 +1712,7 @@ Scope {
                                                         Image {
                                                             id: lockRaw
                                                             anchors.fill: parent
-                                                            source: "decorations/lock.svg"
+                                                            source: Quickshell.shellPath("decorations/lock.svg")
                                                             sourceSize.width: 48
                                                             sourceSize.height: 48
                                                             fillMode: Image.PreserveAspectFit

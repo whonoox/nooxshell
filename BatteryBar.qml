@@ -267,7 +267,7 @@ Scope{
                     // On the mains, charging or not, so a battery that never
                     // charges past a few percent still shows it is plugged in.
                     visible: root.hasBattery && !root.runningOnBattery
-                    source: root.criticalBattery ? "decorations/lightning-fill-red.svg" : "decorations/lightning-fill.svg"
+                    source: root.criticalBattery ? Quickshell.shellPath("decorations/lightning-fill-red.svg") : Quickshell.shellPath("decorations/lightning-fill.svg")
                     width: 14
                     height: 14
                     sourceSize.width: 14

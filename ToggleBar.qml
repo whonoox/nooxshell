@@ -684,7 +684,7 @@ Scope {
                         sourceSize.width: 96
                         sourceSize.height: 96
                         source: spotlightSlot.icon && spotlightSlot.icon.name
-                            ? "decorations/" + spotlightSlot.icon.name + ".svg" : ""
+                            ? Quickshell.shellPath("decorations/" + spotlightSlot.icon.name + ".svg") : ""
                         fillMode: Image.PreserveAspectFit
                         visible: false
                     }
@@ -753,7 +753,7 @@ Scope {
                                 height: root.listIconSize
                                 sourceSize.width: 48
                                 sourceSize.height: 48
-                                source: notifButton.isDnd ? "decorations/bell-slash.svg" : "decorations/bell-fill.svg"
+                                source: notifButton.isDnd ? Quickshell.shellPath("decorations/bell-slash.svg") : Quickshell.shellPath("decorations/bell-fill.svg")
                                 fillMode: Image.PreserveAspectFit
                                 visible: false
                             }
@@ -798,7 +798,7 @@ Scope {
                                 height: root.listIconSize
                                 sourceSize.width: 48
                                 sourceSize.height: 48
-                                source: micButton.isMuted ? "decorations/microphone-slash.svg" : "decorations/microphone-fill.svg"
+                                source: micButton.isMuted ? Quickshell.shellPath("decorations/microphone-slash.svg") : Quickshell.shellPath("decorations/microphone-fill.svg")
                                 fillMode: Image.PreserveAspectFit
                                 visible: false
                             }
@@ -843,7 +843,7 @@ Scope {
                                 height: root.listIconSize
                                 sourceSize.width: 48
                                 sourceSize.height: 48
-                                source: awakeButton.isAwake ? "decorations/coffee-fill.svg" : "decorations/coffee.svg"
+                                source: awakeButton.isAwake ? Quickshell.shellPath("decorations/coffee-fill.svg") : Quickshell.shellPath("decorations/coffee.svg")
                                 fillMode: Image.PreserveAspectFit
                                 visible: false
                             }
@@ -888,7 +888,7 @@ Scope {
                                 height: root.listIconSize
                                 sourceSize.width: 48
                                 sourceSize.height: 48
-                                source: airplaneButton.isAirplane ? "decorations/airplane-fill.svg" : "decorations/airplane.svg"
+                                source: airplaneButton.isAirplane ? Quickshell.shellPath("decorations/airplane-fill.svg") : Quickshell.shellPath("decorations/airplane.svg")
                                 fillMode: Image.PreserveAspectFit
                                 visible: false
                             }
@@ -933,7 +933,7 @@ Scope {
                                 height: root.listIconSize
                                 sourceSize.width: 48
                                 sourceSize.height: 48
-                                source: nightLightButton.isNightLight ? "decorations/moon-fill.svg" : "decorations/moon.svg"
+                                source: nightLightButton.isNightLight ? Quickshell.shellPath("decorations/moon-fill.svg") : Quickshell.shellPath("decorations/moon.svg")
                                 fillMode: Image.PreserveAspectFit
                                 visible: false
                             }
@@ -999,7 +999,7 @@ Scope {
                                 height: root.listIconSize
                                 sourceSize.width: 48
                                 sourceSize.height: 48
-                                source: fnLockButton.isFnLock ? "decorations/function-fill.svg" : "decorations/function.svg"
+                                source: fnLockButton.isFnLock ? Quickshell.shellPath("decorations/function-fill.svg") : Quickshell.shellPath("decorations/function.svg")
                                 fillMode: Image.PreserveAspectFit
                                 visible: false
                             }
@@ -1048,7 +1048,7 @@ Scope {
                                 height: root.listIconSize
                                 sourceSize.width: 48
                                 sourceSize.height: 48
-                                source: capsLockButton.isCapsLock ? "decorations/capslock-fill.svg" : "decorations/capslock.svg"
+                                source: capsLockButton.isCapsLock ? Quickshell.shellPath("decorations/capslock-fill.svg") : Quickshell.shellPath("decorations/capslock.svg")
                                 fillMode: Image.PreserveAspectFit
                                 visible: false
                             }
@@ -1121,7 +1121,7 @@ Scope {
                                 height: root.listIconSize
                                 sourceSize.width: 48
                                 sourceSize.height: 48
-                                source: cursorButton.isXRay ? "decorations/cursor-fill.svg" : "decorations/cursor.svg"
+                                source: cursorButton.isXRay ? Quickshell.shellPath("decorations/cursor-fill.svg") : Quickshell.shellPath("decorations/cursor.svg")
                                 fillMode: Image.PreserveAspectFit
                                 visible: false
                             }
@@ -1166,7 +1166,7 @@ Scope {
                                 height: root.listIconSize
                                 sourceSize.width: 48
                                 sourceSize.height: 48
-                                source: keysButton.isKeys ? "decorations/keyboard-fill.svg" : "decorations/keyboard.svg"
+                                source: keysButton.isKeys ? Quickshell.shellPath("decorations/keyboard-fill.svg") : Quickshell.shellPath("decorations/keyboard.svg")
                                 fillMode: Image.PreserveAspectFit
                                 visible: false
                             }
