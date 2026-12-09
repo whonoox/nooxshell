@@ -259,6 +259,7 @@ Scope {
             var a = list[i]
             if (!a.iconic || a.glyph) continue
             var name = a.identifier.replace(/-symbolic$/, "")
+            root.listAdwaitaOnce()
             a.iconSource = Quickshell.iconPath(name + "-symbolic", true)
                 || root.adwaitaSymbolic[name]
                 || ""
@@ -269,11 +270,27 @@ Scope {
     // Adwaita's symbolic icons by name (without "-symbolic"), listed once.
     // The configured icon theme often has no symbolic action icons, or is
     // not installed at all, and Qt falls back only to hicolor; Adwaita comes
-    // with GTK 4, so it is there on nearly every system.
+    // with GTK 4, so it is there on nearly every system. Listed on the first
+    // notification that needs it rather than at every shell start; the
+    // toasts already up are then resolved again (refreshPopup).
     property var adwaitaSymbolic: ({})
+    property bool adwaitaRequested: false
+
+    function listAdwaitaOnce() {
+        if (root.adwaitaRequested) return
+        root.adwaitaRequested = true
+        adwaitaSymbolicList.running = true
+    }
+
+    function reresolveActionIcons() {
+        for (let i = 0; i < popupModel.count; i++) {
+            const row = popupModel.get(i)
+            const ref = row ? root.liveRefs[row.originalId] : null
+            if (ref) root.refreshPopup(ref, row.originalId, row.timestamp)
+        }
+    }
 
     property Process adwaitaSymbolicList: Process {
-        running: true
         command: ["find", "/usr/share/icons/Adwaita/symbolic", "-name", "*-symbolic.svg"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -286,6 +303,7 @@ Scope {
                     map[name] = "file://" + path
                 }
                 root.adwaitaSymbolic = map
+                root.reresolveActionIcons()
             }
         }
     }
@@ -748,7 +766,6 @@ Scope {
                         }
 
                         readonly property real lifetime: root.durationFor(row.urgency, row.expireTimeout)
-                        property real remaining: 1.0
                         readonly property bool ticking: row.lifetime > 0 && !trayHover.hovered && !root.isDismissing
                         readonly property color accent: row.urgency === NotificationUrgency.Critical
                             ? Theme.red
@@ -759,36 +776,22 @@ Scope {
                         width: list.width - (listScroll.visible ? listScroll.width : 0)
                         height: rowColumn.height + Theme.spacing * 3
 
-                        // A 50ms decrementing fraction rather than a wall-clock
-                        // deadline, so hovering holds it and leaving the tray or
-                        // a content update can hand back a full lifetime without
-                        // re-arming.
+                        // One timer per lifetime, not a 50 ms tick (1200
+                        // wake-ups a minute per toast): nothing draws the time
+                        // left. It stops while the tray is hovered and starts a
+                        // full lifetime when the pointer leaves (ticking turns
+                        // true again), so a toast is never cut short just after
+                        // the pointer moves away; a content update hands back a
+                        // full lifetime too.
                         Timer {
-                            interval: 50
-                            repeat: true
+                            id: expiry
+                            interval: Math.max(1, row.lifetime)
                             running: row.ticking
-                            onTriggered: {
-                                if (row.remaining <= 0) return
-                                row.remaining -= 50.0 / row.lifetime
-                                if (row.remaining <= 0) {
-                                    row.remaining = 0
-                                    root.expirePopup(row.index)
-                                }
-                            }
+                            onTriggered: root.expirePopup(row.index)
                         }
 
-                        onSummaryChanged: remaining = 1.0
-                        onBodyChanged: remaining = 1.0
-
-                        // Leaving the tray restarts the countdown from a full
-                        // lifetime rather than resuming it, so a toast is never
-                        // cut short just after the pointer moves away.
-                        Connections {
-                            target: trayHover
-                            function onHoveredChanged() {
-                                if (!trayHover.hovered) row.remaining = 1.0
-                            }
-                        }
+                        onSummaryChanged: if (expiry.running) expiry.restart()
+                        onBodyChanged: if (expiry.running) expiry.restart()
 
                         // Hairline between entries so the list reads as one
                         // surface rather than a pile of cards.
