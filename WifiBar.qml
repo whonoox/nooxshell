@@ -678,14 +678,16 @@ Scope {
     }
 
     // Helper Actions
+    // Fire-and-forget commands are detached: a Process made with
+    // createQmlObject for each click was never destroyed.
     function setWifiBand(band) {
         root.bandSelected = band
-        var p = Qt.createQmlObject('import Quickshell.Io; Process { running: true; command: ["omarchy-network-band", "' + band + '"] }', root)
+        Quickshell.execDetached(["omarchy-network-band", band])
     }
 
     function setDnsProvider(provider) {
         root.activeDns = provider
-        var p = Qt.createQmlObject('import Quickshell.Io; Process { running: true; command: ["omarchy-shell", "shell", "call", "omarchy.network", "setDns", "' + provider + '"] }', root)
+        Quickshell.execDetached(["omarchy-shell", "shell", "call", "omarchy.network", "setDns", provider])
     }
 
     function wifiIndexForSsid(ssid) {
@@ -757,9 +759,9 @@ Scope {
 
     function activateHeader() {
         if (root.headerIndex === 0 && root.hasConnection) {
-            Qt.createQmlObject('import Quickshell.Io; Process { running: true; command: ["omarchy-shell", "shell", "summon", "omarchy.wifiqr"] }', root)
+            Quickshell.execDetached(["omarchy-shell", "shell", "summon", "omarchy.wifiqr"])
         } else if (root.headerIndex === 1) {
-            Qt.createQmlObject('import Quickshell.Io; Process { running: true; command: ["omarchy-shell", "shell", "summon", "omarchy.speedtest"] }', root)
+            Quickshell.execDetached(["omarchy-shell", "shell", "summon", "omarchy.speedtest"])
         } else if (root.headerIndex === 2) {
             Networking.wifiEnabled = !Networking.wifiEnabled
         }
