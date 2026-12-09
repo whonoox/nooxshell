@@ -16,11 +16,6 @@ set -euo pipefail
 # working wherever it is installed rather than only under ~/.local/bin.
 here="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
 
-if [[ ${1-} == menu && ${2-} == images ]]; then
-  shift 2
-  exec "$here/omarchy-menu-images" "$@"
-fi
-
 if [[ ${1-} == menu && ${2-} == select ]]; then
   shift 2
   exec "$here/omarchy-menu-select" "$@"
