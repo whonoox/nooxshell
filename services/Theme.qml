@@ -56,7 +56,7 @@ QtObject {
     // selectedBorder. A plain item (a row, a neutral button) takes the plate
     // as its own fill and border. A control whose fill means something (a
     // switch that is on, a Connect button) keeps that fill, and the plate
-    // shows as a halo around it instead; see SelectionHalo.qml.
+    // shows as a halo around it instead; see components/SelectionHalo.qml.
     readonly property color selectedFill: selection
     readonly property color selectedBorder: darkForeground
     readonly property real selectedBorderWidth: 1
@@ -64,7 +64,7 @@ QtObject {
 
     // Shades and tints that carry no theme colour of their own.
     //   hairline   the near-invisible scoop border Hyprland's X-Ray blur
-    //              uses as its aperture (see ScoopV2.qml)
+    //              uses as its aperture (see components/ScoopV2.qml)
     //   cardEdge   the edge of a picker card that is not selected
     //   scrim(a)   black at opacity a, behind a dialog or a cursor
     //   tint(c, a) a palette colour at opacity a

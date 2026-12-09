@@ -59,15 +59,15 @@ shell.qml                 root Scope; mounts every island; shell IPC (applyTheme
 Singletons (`pragma Singleton`): Theme  PopoutCoordinator  ToggleState  Reminders
 services/Theme.qml        live colours from Omarchy + IPC; reads config.toml via Quickshell.shellPath
 config.toml               user settings, applied live (manifest `preserve: true`: never overwritten)
-BarVariants.qml           per-monitor targeting (a Variants over Quickshell.screens)
+components/BarVariants.qml per-monitor targeting (a Variants over Quickshell.screens)
 services/PopoutCoordinator.qml mutual exclusion: claim/release (wifi, bluetooth, menu, audio while expanded), claimHud (audio, brightness)
-ScoopV2 / ScoopContour / ScoopShape.qml   island geometry
+ScoopV2 / ScoopContour / components/ScoopShape.qml island geometry
 ScoopTestPanel.qml        geometry test panel (IPC `scoopTest`). Mounted in shell.qml and shipped
                           in the manifest; "dev only" in purpose, not removable without the owner
-SelectionHalo.qml         shared selection plate (a Rectangle drawn behind a control)
+components/SelectionHalo.qml shared selection plate (a Rectangle drawn behind a control)
 services/ToggleState.qml  shared toggle state for ToggleBar (11 `property Process` probes/subscribers)
 services/Reminders.qml    reminder service used by TimeBar, OmarchyMenu, NotificationPanel
-ConfirmDialog.qml  GridPicker.qml  WifiGlyph.qml  BluetoothGlyph.qml   shared pieces
+components/ConfirmDialog.qml components/GridPicker.qml components/WifiGlyph.qml components/BluetoothGlyph.qml shared pieces
 Islands (mounted in shell.qml): WorkspaceBar TimeBar BatteryBar AudioBar BrightnessBar
          WifiBar BluetoothBar RoundedOverlay OmarchyMenu NotificationPanel ScoopTestPanel
          WallpaperPicker ThemePicker ToggleBar CursorXRay TileGroups

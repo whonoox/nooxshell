@@ -41,8 +41,8 @@ flowchart TD
         Shell["shell.qml (Root Scope)"]
         Theme["services/Theme.qml (Live TOML Colors)"]
         Popouts["services/PopoutCoordinator.qml (Mutual Exclusion)"]
-        Variants["BarVariants.qml (Monitor Targeting)"]
-        Scoop["ScoopV2.qml / ScoopContour.qml (Vector Shapes)"]
+        Variants["components/BarVariants.qml (Monitor Targeting)"]
+        Scoop["components/ScoopV2.qml / components/ScoopContour.qml (Vector Shapes)"]
     end
 
     subgraph Panels ["Island Panels & HUDs"]
@@ -94,7 +94,7 @@ The system is constructed on top of several native Linux graphics and Wayland sp
 
 ### 2.3 Mathematical Vector Geometry (`QtQuick.Shapes`)
 - Panel backgrounds are not sliced bitmaps or rectangular CSS boxes with borders.
-- They are generated mathematically via `ScoopContour.qml` using `PathArc` and `PathLine` rendered by `Shape.CurveRenderer`.
+- They are generated mathematically via `components/ScoopContour.qml` using `PathArc` and `PathLine` rendered by `Shape.CurveRenderer`.
 - Concave curves transition smoothly out of physical screen bezels, and convex curves round the outer corners into a single continuous vector polygon.
 
 ### 2.4 Compositor-Level X-Ray Blur
@@ -203,8 +203,8 @@ Because Omarchy ships with built-in scripts and hotkeys that target `/usr/share/
 - **`~/.config/quickshell/config.toml`**: `services/Theme.qml` watches this file too. `rounding` (0-20; larger values are capped, since the panels are laid out for radii up to `Theme.unit`) drives `Theme.rounding`, which every scoop, island corner and the screen bezel derive from, and on each load the shell pushes the same value to Hyprland with `hyprctl eval`, so window corners change live. Content sizing (padding, header heights, label sizes) uses the fixed `Theme.unit` instead, so only the curves and the room each panel leaves for them change with the rounding. `quickshell-islands.lua` reads it as well, so a `hyprctl reload` keeps the value. `two_column_app_grid` (`true`/`false`, default `true`) drives `Theme.twoColumnAppGrid`, which switches the apps menu between a two-column grid and the single list; it is shell-only. `hide_delay` (seconds, default 3.5) drives `Theme.hideDelay`, the auto-hide wait of the time, Wi-Fi, Bluetooth, audio, brightness and battery islands; the toggle HUD waits 5/7 of it (`Theme.toggleHideDelay`). `workspace_hide_factor` (0-1, or a percentage above 1, default 0.43) sets the workspace bar's wait as a fraction of it (`Theme.workspaceHideDelay`). The installer ships a default but never overwrites an existing copy.
 - **`current/background`**: the pickers read this symlink to open on the wallpaper on screen, and repoint it when they apply one.
 
-### 3.4 The Pickers (`GridPicker.qml`)
-`WallpaperPicker.qml` and `ThemePicker.qml` share one zooming grid, `GridPicker.qml`. It opens zoomed into the wallpaper on screen and pulls back to the cards; choosing a card zooms into it until it fills the screen; cancelling zooms back into the card it opened on, wherever the selection has moved. Each card has a thumbnail for the grid and a still, decoded at screen size, that the zoom lands on, so the hand-off to the real desktop is seamless.
+### 3.4 The Pickers (`components/GridPicker.qml`)
+`WallpaperPicker.qml` and `ThemePicker.qml` share one zooming grid, `components/GridPicker.qml`. It opens zoomed into the wallpaper on screen and pulls back to the cards; choosing a card zooms into it until it fills the screen; cancelling zooms back into the card it opened on, wherever the selection has moved. Each card has a thumbnail for the grid and a still, decoded at screen size, that the zoom lands on, so the hand-off to the real desktop is seamless.
 
 The zoom is the only transition. Omarchy's own would otherwise replay underneath once the grid steps aside, so the pickers apply their choice through helpers in `bin/` that skip it:
 - **`picker-set-background`** is `omarchy-theme-bg-set` with `background setInstant` instead of `set`. A background with an intro hands over to OWE (`owe intro --start first-frame`) every time it is set, not only on a theme change as in Omarchy, and the script returns once the video is moving. `omarchy-theme-bg-next` uses it for backgrounds with an intro too.
@@ -284,7 +284,7 @@ All components are declared as top-level children of a root `Scope`. They share 
 
 ---
 
-### 5.2 Single-Vector Scoop Contours (`ScoopV2.qml` & `ScoopContour.qml`)
+### 5.2 Single-Vector Scoop Contours (`components/ScoopV2.qml` & `components/ScoopContour.qml`)
 Traditional panel shells use rectangular boxes with borders that awkwardly cut off against screen edges. This setup implements single-vector Bezier curves:
 
 ```
@@ -308,7 +308,7 @@ Screen Top Edge
 
 ---
 
-### 5.3 Multi-Monitor Variants (`BarVariants.qml`)
+### 5.3 Multi-Monitor Variants (`components/BarVariants.qml`)
 Quickshell's native `Variants` component is wrapped to provide three monitor modes:
 1. **`primaryOnly: true`**: Restricts the panel strictly to screen 0 (e.g. `WifiBar`, `BluetoothBar`).
 2. **`allScreens: true`**: Replicates the component across every connected display (e.g. `RoundedOverlay`).

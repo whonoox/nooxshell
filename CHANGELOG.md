@@ -109,7 +109,7 @@ one in `manifest.json`.
 - The battery, time, Wi-Fi and Bluetooth islands toggle through one
   `toggle()` that both the IPC call and the shortcut use.
 - The wallpaper and theme pickers' IPC handler and apply process live in
-  `GridPicker.qml` (`ipcTarget`, `runApply()`). The IPC targets and their
+  `components/GridPicker.qml` (`ipcTarget`, `runApply()`). The IPC targets and their
   functions are unchanged.
 - Every island reaches `bin/` through `Quickshell.shellPath`, never
   `$HOME/.config/quickshell`.
