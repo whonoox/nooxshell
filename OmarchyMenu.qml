@@ -1297,8 +1297,13 @@ Scope {
     function hiddenEntryScanCommand() {
         var desktop = [Quickshell.env("XDG_CURRENT_DESKTOP"), Quickshell.env("XDG_SESSION_DESKTOP"), Quickshell.env("DESKTOP_SESSION")]
             .filter(function(v) { return String(v || "").length > 0 }).join(":")
-        var script = root.omarchyPath + "/shell/services/hidden-entries.sh"
-        return root.shellQuote(script) + " " + root.shellQuote(desktop)
+        // Omarchy replaced hidden-entries.sh (one id per line) with
+        // desktop-entries.sh (tagged lines, see loadDesktopHiddenEntries).
+        // Prefer the new script and keep the old one for older Omarchy builds.
+        var services = root.omarchyPath + "/shell/services/"
+        return 's=' + root.shellQuote(services + "desktop-entries.sh") + '; '
+            + '[[ -x $s ]] || s=' + root.shellQuote(services + "hidden-entries.sh") + '; '
+            + 'exec "$s" ' + root.shellQuote(desktop)
     }
 
     function normalizeDesktopId(id) {
@@ -1318,11 +1323,16 @@ Scope {
         if (root.providersLoaded["apps"]) root.mergeAppRows()
     }
 
+    // desktop-entries.sh prints "hidden<TAB><id>" and other tagged lines
+    // (dock-click, ...) that the menu has no use for; hidden-entries.sh
+    // printed bare ids.
     function loadDesktopHiddenEntries(rawText) {
         var next = ({})
         var lines = String(rawText || "").split(/\n/)
         for (var i = 0; i < lines.length; i++) {
-            var id = root.normalizeDesktopId(lines[i])
+            const fields = lines[i].split("\t")
+            if (fields.length > 1 && fields[0] !== "hidden") continue
+            var id = root.normalizeDesktopId(fields[fields.length - 1])
             if (id.length > 0) next[id] = true
         }
         root.desktopHiddenEntryIds = next
