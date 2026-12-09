@@ -25,6 +25,8 @@ one in `manifest.json`.
   battery meter, opens a column of the power profiles power-profiles-daemon
   offers (power saver, balanced, performance where there is one); a click
   switches profile. The `batteryBar` IPC target gains `expand`.
+- Clickable workspace pills. A click on a workspace's circle in the
+  workspace bar switches to it; the bar stays while the pointer is on it.
 
 ### Fixed
 

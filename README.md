@@ -203,6 +203,14 @@ line, restores `shell.json`, and brings the stock Omarchy shell back up.
 | `Super+Alt+.` | Next input language (Fcitx), shown on the toggles island |
 | Airplane-mode key | Airplane mode (every radio), shown on the toggles island |
 
+## Workspace bar
+
+The workspace bar comes out of the top-left corner when the workspace
+changes, or when focus moves in a fullscreen or full-width window. The
+current workspace shows its windows' icons; every other workspace with a
+window on it is a circle with its window count. Click a circle to switch to
+that workspace. The bar stays while the pointer is on it.
+
 ## Tile groups
 
 On a workspace with three or more tiled windows, a small dot sits on each

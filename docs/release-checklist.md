@@ -220,6 +220,20 @@ Needs a battery. Start with the battery island hidden and note
 | 10.2.9 | `qs -p ~/.config/quickshell ipc show` | `batteryBar` lists `expand(): void` beside `open`, `toggle` and `close` |
 | 10.2.10 | Critical battery (on battery at 20 % or less; skip if you cannot): Super+Ctrl+P twice | the first press opens the column beside the pinned meter, the second folds it; the meter never hides |
 
+### 10.3 Clickable workspace pills (P4-08)
+
+Open windows on workspaces 1, 2 and 3, then go to workspace 1.
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 10.3.1 | Super+2, then put the pointer on the workspace bar before it hides | the bar stays as long as the pointer is on it, and hides about 1.5 s after it leaves |
+| 10.3.2 | Super+1; with the bar showing, hover the circle for workspace 3 | a hand cursor and a selection plate around the circle |
+| 10.3.3 | Press and hold on it, then release | while held, the circle shrinks a little and fills in the selection color; on release workspace 3 comes up and the bar shows it as the current one (its windows' icons) |
+| 10.3.4 | Click each other circle in turn | each switches to its workspace; `hyprctl activeworkspace` agrees |
+| 10.3.5 | Hover the current workspace's icons | no hand cursor, nothing on click |
+| 10.3.6 | Second monitor (skip without one): click a circle on its bar | that workspace comes up wherever Hyprland keeps it, as Super+<n> would |
+| 10.3.7 | Click just below the bar, on a window's title area | the window gets the click; only the bar itself takes clicks |
+
 ## Static checks run for these passes
 
 - Qt 6 `qmllint` per touched file against the `nightly` baseline. The raw

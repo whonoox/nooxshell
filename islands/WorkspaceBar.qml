@@ -11,6 +11,10 @@ Scope {
     id: root
 
     property bool hudVisible: false
+    // The pointer is on the bar (any screen): the auto-hide waits, so a
+    // pill can be aimed at and clicked.
+    property bool hovered: false
+    onHoveredChanged: if (!hovered && hudVisible) autoHideTimer.restart()
     property var workspacesData: []
     property var windowClassByAddress: ({})
     property string currentActiveAddress: ""
@@ -312,7 +316,7 @@ Scope {
         interval: Theme.workspaceHideDelay
         repeat: false
         onTriggered: {
-            root.hudVisible = false
+            if (!root.hovered) root.hudVisible = false
         }
     }
 
@@ -559,8 +563,11 @@ Scope {
         PanelWindow {
             id: panelWindow
             required property var modelData
+            // The bar's state, read through this one property: qmllint
+            // counts every read of an id outside this delegate.
+            readonly property var island: root
             screen: modelData
-            visible: root.hudVisible || (cardContainer.y > -(cardContainer.height + 10))
+            visible: panelWindow.island.hudVisible || (cardContainer.y > -(cardContainer.height + 10))
 
             anchors.top: true
             anchors.bottom: true
@@ -575,14 +582,14 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
             mask: Region {
-                item: root.hudVisible ? cardContainer : null
+                item: panelWindow.island.hudVisible ? cardContainer : null
             }
 
             // Top-Left Anchored Card Container
             Item {
                 id: cardContainer
                 anchors.left: parent.left
-                y: root.hudVisible ? 0 : -(height + 20)
+                y: panelWindow.island.hudVisible ? 0 : -(height + 20)
 
                 width: contentRow.implicitWidth + Theme.rounding + Theme.spacing * 4 + Theme.borderWidth
                 height: Theme.topIslandHeight + Theme.rounding
@@ -592,6 +599,11 @@ Scope {
                 }
                 Behavior on width {
                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                }
+
+                HoverHandler {
+                    id: cardHover
+                    onHoveredChanged: panelWindow.island.hovered = cardHover.hovered
                 }
 
                 // Unified single-vector background contour (position: topLeft)
@@ -622,9 +634,10 @@ Scope {
                         spacing: Theme.spacing * 1.5
 
                         Repeater {
-                            model: root.workspacesData
+                            model: panelWindow.island.workspacesData
 
                             RowLayout {
+                                id: workspaceGroup
                                 required property var modelData
                                 required property int index
                                 spacing: Theme.spacing * 1.5
@@ -696,15 +709,33 @@ Scope {
                                         }
                                     }
 
-                                    // Inactive Workspace: Compact Circle Badge with App Count
+                                    // Inactive Workspace: Compact Circle Badge with App Count.
+                                    // A click switches to it, the same Lua dispatch
+                                    // Omarchy's own workspace bindings use. The active
+                                    // workspace's pill is already there: no click.
                                     Rectangle {
                                         visible: !modelData.isActive
                                         width: 24
                                         height: 24
                                         radius: 12
-                                        color: Theme.surface
-                                        border.color: Theme.selection
+                                        color: pillMouse.pressed ? Theme.selectedFill : Theme.surface
+                                        border.color: pillMouse.pressed ? Theme.selectedBorder : Theme.selection
                                         border.width: 1
+                                        scale: pillMouse.pressed ? 0.92 : 1
+                                        Behavior on scale { NumberAnimation { duration: Theme.durationXs } }
+
+                                        SelectionHalo {
+                                            active: pillMouse.containsMouse && !pillMouse.pressed
+                                        }
+
+                                        MouseArea {
+                                            id: pillMouse
+                                            anchors.fill: parent
+                                            anchors.margins: -Theme.selectedHaloPad
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = \"" + workspaceGroup.modelData.id + "\" })")
+                                        }
 
                                         Text {
                                             anchors.centerIn: parent
