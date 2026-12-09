@@ -225,6 +225,9 @@ Scope {
             collapseSettle.restart()
             focusPrimeTimer.stop()
             focusPrimed = false
+            // A rename left open by an outside click or another popout would
+            // come back as a stale rename row on the next expand.
+            root.cancelRename()
             // Auto stop discovery on close if running
             if (adapter && adapter.discovering) {
                 adapter.discovering = false
