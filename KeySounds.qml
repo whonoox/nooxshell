@@ -210,12 +210,20 @@ Scope {
 
     Instantiator {
         model: root.names
-        delegate: GlobalShortcut {
-            required property string modelData
-            name: "keySound" + modelData
-            description: "Key sound (sent by Hyprland on each key)"
-            appid: "quickshell"
-            onPressed: root.play(modelData)
+        // An explicit Component, and the press connected here rather than in
+        // the delegate: qmllint takes a bare delegate for an object created
+        // without its required modelData, and the delegate could reach root
+        // only from another component.
+        delegate: Component {
+            GlobalShortcut {
+                required property string modelData
+                name: "keySound" + modelData
+                description: "Key sound (sent by Hyprland on each key)"
+                appid: "quickshell"
+            }
+        }
+        onObjectAdded: function(index, object) {
+            object.pressed.connect(function() { root.play(object.modelData) })
         }
     }
 }

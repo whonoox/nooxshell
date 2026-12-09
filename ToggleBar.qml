@@ -692,7 +692,7 @@ Scope {
                     MultiEffect {
                         anchors.fill: spotlightRawIcon
                         source: spotlightRawIcon
-                        visible: spotlightRawIcon.source != ""
+                        visible: spotlightRawIcon.source.toString() !== ""
                         colorization: 1.0
                         colorizationColor: spotlightSlot.tint
                     }

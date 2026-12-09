@@ -308,8 +308,9 @@ QtObject {
         onFileChanged: reload()
     }
 
+    // No ids on these two: an id named like the property shadows it. They
+    // are reached as root.themeNameFile and root.colorsFile.
     property FileView themeNameFile: FileView {
-        id: themeNameFile
         path: root.themeNamePath
         watchChanges: true
         printErrors: false
@@ -325,15 +326,14 @@ QtObject {
         interval: 50
         repeat: false
         onTriggered: {
-            colorsFile.reload()
-            if (colorsFile.text()) {
-                root.loadColors(colorsFile.text())
+            root.colorsFile.reload()
+            if (root.colorsFile.text()) {
+                root.loadColors(root.colorsFile.text())
             }
         }
     }
 
     property FileView colorsFile: FileView {
-        id: colorsFile
         path: root.colorsPath
         watchChanges: true
         printErrors: false
@@ -347,10 +347,10 @@ QtObject {
     }
 
     Component.onCompleted: {
-        themeNameFile.reload()
-        colorsFile.reload()
-        if (colorsFile.text()) {
-            root.loadColors(colorsFile.text())
+        root.themeNameFile.reload()
+        root.colorsFile.reload()
+        if (root.colorsFile.text()) {
+            root.loadColors(root.colorsFile.text())
         }
     }
 }

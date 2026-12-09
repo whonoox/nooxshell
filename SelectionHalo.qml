@@ -10,11 +10,14 @@ Rectangle {
 
     property bool active: false
     property real pad: Theme.selectedHaloPad
+    // Untyped on purpose: not every parent is a Rectangle, so its radius is
+    // looked up at run time (0 when it has none).
+    readonly property var host: parent
 
     z: -1
     anchors.fill: parent
     anchors.margins: -pad
-    radius: (parent && parent.radius !== undefined ? parent.radius : 0) + pad
+    radius: (host && host.radius !== undefined ? host.radius : 0) + pad
     color: Theme.selectedFill
     border.width: Theme.selectedBorderWidth
     border.color: Theme.selectedBorder

@@ -1016,7 +1016,7 @@ Scope {
                     }
 
                     // --- Rescan Wi-Fi ('s' / 'S') ---
-                    if (event.key === Qt.Key_S || event.key === Qt.Key_s || event.text.toLowerCase() === "s") {
+                    if (event.key === Qt.Key_S || event.text.toLowerCase() === "s") {
                         if (root.activePasswordSsid === "") {
                             root.rescanWifi()
                             event.accepted = true
