@@ -325,8 +325,10 @@ Scope {
     property string bandSelected: "auto"
     property var bandAvailable: ["2.4", "5"]
 
-    // DNS State
-    property string activeDns: "DHCP"
+    // DNS State: the provider omarchy-dns reports (DHCP, Cloudflare, Google,
+    // AliDNS or Custom; only the first three have a button). Read on every
+    // expand, because it can change outside the shell.
+    property string activeDns: ""
 
     // Inline Password Entry
     property string activePasswordSsid: ""
@@ -448,6 +450,7 @@ Scope {
     onIsExpandedChanged: {
         if (isExpanded) {
             recheckInternet()
+            root.readDns()
             focusPrimed = false
             focusPrimeTimer.restart()
             focusSection = networksCount > 0 ? "wifi" : "dns"
@@ -685,9 +688,36 @@ Scope {
         Quickshell.execDetached(["omarchy-network-band", band])
     }
 
+    function readDns() {
+        if (!dnsReadProc.running) dnsReadProc.running = true
+    }
+
+    // The same command Omarchy's network panel runs; it gets root through its
+    // sudoers rule or polkit. The omarchy.network IPC target has no setDns,
+    // so the call this replaced changed nothing. The highlight moves at once
+    // and is re-read when the command ends, so a refused prompt puts it back.
     function setDnsProvider(provider) {
+        if (dnsSetProc.running) return
         root.activeDns = provider
-        Quickshell.execDetached(["omarchy-shell", "shell", "call", "omarchy.network", "setDns", provider])
+        dnsSetProc.command = ["omarchy-dns", provider]
+        dnsSetProc.running = true
+    }
+
+    Process {
+        id: dnsReadProc
+        command: ["omarchy-dns"]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                var provider = text.trim().split("\n")[0].trim()
+                if (provider) root.activeDns = provider
+            }
+        }
+    }
+
+    Process {
+        id: dnsSetProc
+        onExited: root.readDns()
     }
 
     function wifiIndexForSsid(ssid) {
