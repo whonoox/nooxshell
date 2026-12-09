@@ -104,8 +104,12 @@ Scope {
         id: applyProc
         stdout: StdioCollector { id: applyOut; waitForEnd: true }
         // An intro is already moving when the script returns, so the grid
-        // steps aside at once; a still needs a moment to draw.
-        onExited: grid.applyFinished(String(applyOut.text || "").indexOf("INTRO") !== -1 ? 0 : 180)
+        // steps aside at once; a still needs a moment to draw. A failure
+        // leaves the old background, so the grid pulls back out instead.
+        onExited: function(exitCode) {
+            if (exitCode !== 0) grid.applyFailed()
+            else grid.applyFinished(String(applyOut.text || "").indexOf("INTRO") !== -1 ? 0 : 180)
+        }
     }
 
     GlobalShortcut {

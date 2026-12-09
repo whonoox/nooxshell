@@ -180,6 +180,7 @@ Scope {
     function open() {
         if (phase !== "closed") return
         phase = "loading"
+        loadTimeout.restart()
         openRequested()
     }
 
@@ -194,6 +195,7 @@ Scope {
     // with it, so the cards do not pull back empty.
     function present(list, currentIndex) {
         if (phase !== "loading") return
+        loadTimeout.stop()
         if (!list || list.length === 0) {
             phase = "closed"
             return
@@ -270,6 +272,27 @@ Scope {
         runZoom(1.0, cancelDuration, Easing.InOutCubic)
     }
 
+    // The picker could not apply the choice, so the old background is still
+    // underneath and landing on the chosen card would end on a jump back.
+    // Pull out to the grid instead, with the choice still selected.
+    function applyFailed() {
+        if (phase !== "applying") return
+        settleTimer.stop()
+        zoomDone = false
+        applyDone = false
+        phase = "revealing"
+        runZoom(0.0, revealDuration, Easing.OutCubic)
+    }
+
+    // Escape outside browsing: there is no grid to zoom back from yet
+    // (loading, preparing) or a zoom is already under way. The window holds
+    // the keyboard from the moment it maps, so Escape has to work in every
+    // phase; an apply in flight still finishes underneath.
+    function abort() {
+        if (phase === "browsing") cancel()
+        else if (phase !== "closed") close()
+    }
+
     function maybeClose() {
         if (phase === "applying" && zoomDone && applyDone) settleTimer.restart()
     }
@@ -277,6 +300,7 @@ Scope {
     function close() {
         settleTimer.stop()
         prepareTimeout.stop()
+        loadTimeout.stop()
         zoomAnim.stop()
         phase = "closed"
         zoomDone = false
@@ -313,6 +337,14 @@ Scope {
         id: prepareTimeout
         interval: 600
         onTriggered: if (root.phase === "preparing") root.beginReveal()
+    }
+
+    // A scan that never answers must not leave an empty window holding the
+    // keyboard. The first scan can build thumbnails, so this is generous.
+    Timer {
+        id: loadTimeout
+        interval: 30000
+        onTriggered: if (root.phase === "loading") root.close()
     }
 
     Timer {
@@ -372,9 +404,12 @@ Scope {
                 Keys.priority: Keys.BeforeItem
                 Keys.onPressed: function(event) {
                     event.accepted = true
+                    if (event.key === Qt.Key_Escape) {
+                        root.abort()
+                        return
+                    }
                     if (root.phase !== "browsing") return
                     switch (event.key) {
-                    case Qt.Key_Escape: root.cancel(); break
                     case Qt.Key_Return:
                     case Qt.Key_Enter:
                     case Qt.Key_Space: root.applySelected(); break
