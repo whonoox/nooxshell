@@ -1,0 +1,266 @@
+import qs.services
+import Quickshell
+import Quickshell.Wayland
+import QtQuick
+
+// A small island for an edge two islands share (hover to open): resting
+// the pointer on that edge opens this instead of either island, with one
+// button each. A click emits `picked` with the button's key, and the owner
+// opens that island exactly as its shortcut does.
+//
+// It closes when `blocked` turns true (the owner's islands are up: a click
+// here, a shortcut, a glance or a HUD of their own), when PopoutCoordinator's
+// slot is claimed, or when the pointer leaves it. It takes no keyboard and
+// claims no slot, so whatever pops up on its own shows as it always has,
+// and closes it.
+Scope {
+    id: picker
+
+    // Where it comes out: "topRight", a row under the top edge in that
+    // corner, or "centerLeft", a column on the left edge like the side
+    // islands there.
+    property string position: "topRight"
+    // On BarVariants' primary screen only, for islands that open only there.
+    property bool primaryOnly: false
+    // The buttons, from the corner or the top: { key, on }, plus either
+    // shape ("wifi" or "bluetooth", the islands' own corner glyphs) or
+    // glyph (a font glyph). on picks the colour: the brand colour, or
+    // muted for something switched off.
+    property var choices: []
+    property bool blocked: false
+    // Its layer-shell namespace, which must be in M.island_namespaces
+    // (hypr/quickshell-islands.lua) for the islands' blur.
+    property string namespace: "hover-picker-main"
+
+    signal picked(string key)
+
+    property bool open: false
+    // Still mounted while it slides away.
+    property bool shown: false
+    // The pointer is on it, and has been since it opened.
+    property bool hovered: false
+    property bool entered: false
+
+    function show() {
+        picker.entered = false
+        picker.open = true
+        picker.shown = true
+        unmount.stop()
+        leave.restart()
+    }
+
+    function close() {
+        if (!picker.open) return
+        picker.open = false
+        leave.stop()
+        unmount.restart()
+    }
+
+    function pick(key) {
+        picker.close()
+        picker.picked(key)
+    }
+
+    onBlockedChanged: if (picker.blocked) picker.close()
+
+    onHoveredChanged: {
+        if (picker.hovered) {
+            picker.entered = true
+            leave.stop()
+        } else if (picker.open) {
+            leave.restart()
+        }
+    }
+
+    Connections {
+        target: PopoutCoordinator
+        function onActiveChanged() {
+            if (PopoutCoordinator.active !== "") picker.close()
+        }
+    }
+
+    // Closes it once the pointer has left, after the hover dwell so a
+    // pointer still on the screen edge beside it can come back. A pointer
+    // that never reached it (resting on the far end of the strip) gets the
+    // usual hide delay.
+    Timer {
+        id: leave
+        interval: picker.entered ? Theme.hotZoneDwell : Theme.hideDelay
+        onTriggered: if (!picker.hovered) picker.close()
+    }
+
+    Timer {
+        id: unmount
+        interval: Theme.durationLg
+        onTriggered: if (!picker.open) picker.shown = false
+    }
+
+    HotZone {
+        edge: picker.position === "centerLeft" ? "left" : "top"
+        align: picker.position === "centerLeft" ? "center" : "end"
+        length: picker.position === "centerLeft" ? Theme.sidePanelHeight : Theme.hotZoneCorner
+        primaryOnly: picker.primaryOnly
+        armed: !picker.shown && !picker.blocked
+        onTriggered: picker.show()
+    }
+
+    BarVariants {
+        id: pickerVariants
+        primaryOnly: picker.primaryOnly
+        // Each window gets this picker through its model entry, so it reads
+        // its state without reaching outside its delegate.
+        model: picker.shown
+            ? pickerVariants.targetScreens.map(function (s) { return { screen: s, picker: picker } })
+            : []
+
+        PanelWindow {
+            id: panel
+            required property var modelData
+            readonly property var owner: panel.modelData.picker
+            readonly property bool side: panel.owner.position === "centerLeft"
+            readonly property int count: panel.owner.choices.length
+            // Set a moment after it maps, so the card slides in.
+            property bool ready: false
+            readonly property bool out: panel.ready && panel.owner.open
+
+            screen: panel.modelData.screen
+            anchors.top: !panel.side
+            anchors.right: !panel.side
+            anchors.left: panel.side
+            implicitWidth: card.width
+            implicitHeight: card.height + (panel.side ? 2 * Theme.scoopCapOverhang : 0)
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+
+            WlrLayershell.namespace: panel.owner.namespace
+            WlrLayershell.layer: Theme.islandLayer
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+            mask: Region { item: card }
+
+            Component.onCompleted: Qt.callLater(function () { panel.ready = true })
+
+            Item {
+                id: card
+                // A button: as tall as a top island in the corner, as wide as
+                // the side islands' meters on the side.
+                readonly property int buttonSize: panel.side
+                    ? Theme.sidePanelWidth - Theme.spacing - 2 * Theme.borderWidth
+                    : Theme.topIslandHeight - Theme.borderWidth
+                readonly property real gap: panel.side ? Theme.spacing / 2 : Theme.spacing
+                // The side islands keep their content this far from the
+                // scoop's caps.
+                readonly property real capMargin: Theme.rounding + Theme.spacing * 2
+
+                width: panel.side
+                    ? Theme.sidePanelWidth
+                    : panel.count * (card.buttonSize + card.gap) + Theme.rounding + Theme.borderWidth
+                height: panel.side
+                    ? 2 * card.capMargin + panel.count * card.buttonSize + (panel.count - 1) * card.gap
+                    : Theme.topIslandHeight + Theme.rounding
+                x: panel.side ? (panel.out ? 0 : -(card.width + 10)) : 0
+                y: panel.side ? Theme.scoopCapOverhang : (panel.out ? 0 : -(card.height + 30))
+
+                Behavior on x {
+                    NumberAnimation { duration: Theme.durationLg; easing.type: Easing.OutCubic }
+                }
+                Behavior on y {
+                    NumberAnimation { duration: Theme.durationLg; easing.type: Easing.OutCubic }
+                }
+
+                HoverHandler {
+                    id: cardHover
+                    onHoveredChanged: panel.owner.hovered = cardHover.hovered
+                }
+
+                ScoopV2 {
+                    anchors.fill: parent
+                    position: panel.owner.position
+                    color: Theme.bgc
+                    radius: Theme.rounding
+                    cornerRadius: Theme.rounding
+                    borderWidth: Theme.borderWidth
+                }
+
+                // In the corner the first button sits in the corner itself,
+                // where the first island draws its own glyph; on the side
+                // they run down from the top.
+                Grid {
+                    x: panel.side ? Theme.borderWidth : card.width - width
+                    y: panel.side ? card.capMargin : 0
+                    columns: panel.side ? 1 : Math.max(1, panel.count)
+                    spacing: card.gap
+                    layoutDirection: panel.side ? Qt.LeftToRight : Qt.RightToLeft
+
+                    Repeater {
+                        // Each entry carries the picker, so a button reaches
+                        // it without reaching outside its delegate.
+                        model: panel.owner.choices.map(function (c) {
+                            return Object.assign({ picker: panel.owner, size: card.buttonSize }, c)
+                        })
+
+                        delegate: Rectangle {
+                            id: button
+                            required property var modelData
+                            readonly property color tone: button.modelData.on ? Theme.brand : Theme.muted
+
+                            width: button.modelData.size
+                            height: button.modelData.size
+                            radius: Theme.rounding / 2
+                            color: buttonMouse.containsMouse ? Theme.selectedFill : "transparent"
+                            border.width: Theme.selectedBorderWidth
+                            border.color: buttonMouse.containsMouse ? Theme.selectedBorder : "transparent"
+
+                            // The islands' corner glyphs are drawn for the
+                            // top-right corner, so they hang from the button's
+                            // top right; a font glyph is centred.
+                            WifiGlyph {
+                                visible: button.modelData.shape === "wifi"
+                                anchors.top: parent.top
+                                anchors.right: parent.right
+                                scale: buttonMouse.pressed ? 0.9 : 1
+                                dotColor: button.tone
+                                nearColor: button.tone
+                                midColor: button.tone
+                                farColor: button.tone
+                                Behavior on scale { NumberAnimation { duration: Theme.durationXs } }
+                            }
+
+                            BluetoothGlyph {
+                                visible: button.modelData.shape === "bluetooth"
+                                anchors.top: parent.top
+                                anchors.right: parent.right
+                                scale: buttonMouse.pressed ? 0.9 : 1
+                                dotColor: button.tone
+                                nearColor: button.tone
+                                farColor: button.tone
+                                tailColor: button.tone
+                                Behavior on scale { NumberAnimation { duration: Theme.durationXs } }
+                            }
+
+                            Text {
+                                visible: !button.modelData.shape
+                                anchors.centerIn: parent
+                                text: button.modelData.glyph || ""
+                                color: button.tone
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 16
+                                font.weight: Font.Bold
+                                scale: buttonMouse.pressed ? 0.9 : 1
+                                Behavior on scale { NumberAnimation { duration: Theme.durationXs } }
+                            }
+
+                            MouseArea {
+                                id: buttonMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: button.modelData.picker.pick(button.modelData.key)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

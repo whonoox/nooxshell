@@ -30,9 +30,11 @@ one in `manifest.json`.
   workspace bar switches to it; the bar stays while the pointer is on it.
 - Hover to open. Resting the pointer on the screen edge where an island
   comes out opens it as its shortcut would: the workspace bar (top-left
-  corner), the time (top centre), the battery (right edge), the volume
-  (left edge), every toggle (bottom-left corner), the Omarchy menu (bottom
-  centre) and the notification history (bottom-right corner). The strips
+  corner), the time (top centre), the battery (right edge), every toggle
+  (bottom-left corner), the Omarchy menu (bottom centre) and the
+  notification history (bottom-right corner). The middle of the left edge,
+  which volume and brightness share, opens a picker with a glyph for each;
+  a click opens that island as `Super+Ctrl+A` or `Super+Ctrl+D` does. The strips
   are 2 px deep, on every monitor, under fullscreen windows and Omarchy's
   bar, and open nothing for a pointer that only passes by (200 ms).
   `hover_open = false` in `config.toml` turns it off.

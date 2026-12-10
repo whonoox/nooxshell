@@ -48,6 +48,13 @@ Scope {
         autoHide.restart()
     }
 
+    // The HUD with a fresh reading: the shortcut's first press, the IPC
+    // call, and the left edge's picker (LevelsPicker.qml) share it.
+    function open() {
+        root.reveal()
+        root.refresh()
+    }
+
     function nudge(percent) {
         if (!root.available) return
         var action = percent >= 0 ? "+" + Math.round(percent) + "%" : Math.abs(Math.round(percent)) + "%-"
@@ -60,7 +67,7 @@ Scope {
         target: "brightnessBar"
 
         function toggle(): string { root.hideBar = !root.hideBar; if (!root.hideBar) root.refresh(); return root.hideBar ? "closed" : "open" }
-        function open(): string { root.reveal(); root.refresh(); return "ok" }
+        function open(): string { root.open(); return "ok" }
         function close(): string { root.hideBar = true; return "ok" }
         function refresh(): string { root.refresh(); return "ok" }
         function raise(): string { root.nudge(10); return "ok" }
@@ -74,8 +81,7 @@ Scope {
         appid: "quickshell"
         onPressed: {
             if (root.hideBar) {
-                root.reveal()
-                root.refresh()
+                root.open()
             } else {
                 root.hideBar = true
                 autoHide.stop()

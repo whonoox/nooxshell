@@ -112,6 +112,7 @@ M.island_namespaces = {
   "network-corner-main",
   "audio-panel-main",
   "brightness-panel-main",
+  "levels-picker-main",
   "battery-panel-main",
   "notification-panel-main",
   "toggle-panel-main",

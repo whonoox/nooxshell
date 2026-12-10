@@ -42,8 +42,13 @@ Scope {
     WorkspaceBar{}
     TimeBar{}
     BatteryBar{}
-    AudioBar{}
-    BrightnessBar{}
+    AudioBar { id: audioBar }
+    BrightnessBar { id: brightnessBar }
+    // Hover to open for the left edge the two share.
+    LevelsPicker {
+        audio: audioBar
+        brightness: brightnessBar
+    }
     WifiBar { id: wifiBar }
     BluetoothBar { id: bluetoothBar }
     // Hover to open for the corner the two share.

@@ -264,8 +264,13 @@ Scope {
     WorkspaceBar{}
     TimeBar{}
     BatteryBar{}
-    AudioBar{}
-    BrightnessBar{}
+    AudioBar { id: audioBar }
+    BrightnessBar { id: brightnessBar }
+    // Hover to open for the left edge the two share.
+    LevelsPicker {
+        audio: audioBar
+        brightness: brightnessBar
+    }
     WifiBar { id: wifiBar }
     BluetoothBar { id: bluetoothBar }
     // Hover to open for the corner the two share.
@@ -435,6 +440,7 @@ The following diagram illustrates the screen positions of each component in this
 | [`islands/NetworkCorner.qml`](islands/NetworkCorner.qml) | `topRight` | Hovering the top-right corner (the two bars above share it): a Wi-Fi and a Bluetooth glyph coloured by radio state; a click calls that bar's `expand()`. Takes the two bars as required properties from `shell.qml`; primary screen only, like them |
 | [`islands/AudioBar.qml`](islands/AudioBar.qml) | `centerLeft` | Hardware volume keys via shim or `omarchy audio` commands; `Super+Ctrl+A` (or a click on the meter) expands one column per output device, read by `bin/audio-outputs` |
 | [`islands/BrightnessBar.qml`](islands/BrightnessBar.qml) | `centerLeft` | Hardware brightness keys via shim, or `SUPER + CTRL + D` |
+| [`islands/LevelsPicker.qml`](islands/LevelsPicker.qml) | `centerLeft` | Hovering the middle of the left edge (the two bars above share it): a `components/HoverPicker.qml` column with the volume glyph (muted state) and the brightness glyph; a click calls `AudioBar.cycle()` or `BrightnessBar.open()`, their shortcuts' functions |
 | [`islands/BatteryBar.qml`](islands/BatteryBar.qml) | `centerRight` | Power state changes, critical battery level, or `SUPER + CTRL + P`; a second press (or a click on the meter) adds the power-profile column (`PowerProfiles`); stays hidden and ignores the keybind on machines without a battery |
 | [`islands/OmarchyMenu.qml`](islands/OmarchyMenu.qml) | `bottomCenter` | `SUPER + SPACE`, `SUPER + ALT + SPACE`, or `omarchy menu`; `SUPER + CTRL + E` or `omarchy menu emoji` opens it as the emoji picker |
 | [`islands/NotificationPanel.qml`](islands/NotificationPanel.qml) | `bottomRight` | Incoming desktop notifications, or `SUPER + SHIFT + ALT + comma` for the session's history (the last 20, the newest 6 shown); when Do Not Disturb goes off it offers what it held back; supports the `action-icons` hint (icon-only action buttons: a Nerd Font glyph from `models/NotificationLogic.js`, else an Adwaita symbolic icon, else the text label; the label is the hover tooltip). IPC `notifications invokeLastAction <id>` runs a button on the newest toast |
@@ -446,7 +452,7 @@ The following diagram illustrates the screen positions of each component in this
 | [`islands/KeySounds.qml`](islands/KeySounds.qml) | No Surface | `SUPER + ALT + K`, the toggle island, or IPC (`toggleBar toggleKeySounds`) |
 | [`islands/RoundedOverlay.qml`](islands/RoundedOverlay.qml) | All Corners | Persistent inward bezel rounding across all connected monitors |
 
-Hover to open: `components/HotZone.qml` puts a 2 px strip (`Theme.hotZoneDepth`) on the edge where an island comes out, on the Top layer beneath the islands, on every screen (or BarVariants' primary one). Resting on it for `Theme.hotZoneDwell` calls the function the island's shortcut calls. Each island owns its zone and arms it only while closed; `hover_open = false` in `config.toml` removes them all. Edges: workspaces (top-left), time (top), network corner (top-right), battery (right), volume (left), toggles (bottom-left), menu (bottom), notification history (bottom-right).
+Hover to open: `components/HotZone.qml` puts a 2 px strip (`Theme.hotZoneDepth`) on the edge where an island comes out, on the Top layer beneath the islands, on every screen (or BarVariants' primary one). Resting on it for `Theme.hotZoneDwell` calls the function the island's shortcut calls. Each island owns its zone and arms it only while closed; `hover_open = false` in `config.toml` removes them all. Edges: workspaces (top-left), time (top), network corner (top-right), battery (right), levels picker (left), toggles (bottom-left), menu (bottom), notification history (bottom-right). Where two islands share an edge, `components/HoverPicker.qml` puts a small island of buttons there instead, one per island.
 
 ### 6.6 Bluetooth Bar Keys
 

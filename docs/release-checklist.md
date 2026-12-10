@@ -265,8 +265,9 @@ the new layer rule; if you skipped it, run it once.
 | 10.4.2 | Rest on the top-left corner, first from the top edge, then (after it hides) from the left edge | the workspace bar comes out after about 0.2 s both times, and stays while the pointer is on it |
 | 10.4.3 | Rest on the top edge, centre | the time island, as the first Super+Ctrl+T; it hides after `hide_delay` |
 | 10.4.4 | Rest on the right edge, middle | the battery meter, as the first Super+Ctrl+P (skip without a battery: nothing opens) |
-| 10.4.5 | Rest on the left edge, middle | the volume island with every output device, as Super+Ctrl+A; it takes the arrow keys and Esc, and closes on Esc or a click outside |
-| 10.4.6 | Press a brightness key, then rest on the left edge while its HUD is up | nothing new opens; once the HUD has gone, resting there opens volume |
+| 10.4.5 | Rest on the left edge, middle | after about 0.2 s a small column slides out of the edge: a speaker glyph (crossed out and grey if the output is muted) above a sun glyph; it stays while the pointer is on it and goes about 0.2 s after the pointer leaves it |
+| 10.4.6 | Rest there again and click the speaker; then once more and click the sun | the speaker opens the volume island with every output device, as Super+Ctrl+A (arrows work, Esc closes it); the sun opens the brightness HUD, as Super+Ctrl+D |
+| 10.4.6a | Press a volume or brightness key, and rest on the left edge while that HUD shows; mute the output with the mute key, then open the column | nothing opens while a HUD shows; muted, the speaker is crossed out and grey |
 | 10.4.7 | Rest on the bottom-left corner | every toggle (the L), as Super+Ctrl+O |
 | 10.4.8 | Rest on the bottom edge, centre | the Omarchy menu, as Super+Space; typing searches it; Esc closes it and the keyboard goes back to the window |
 | 10.4.9 | Rest on the bottom-right corner with no toast showing | the notification history, as in 10.1.1 (or "No recent notifications") |
