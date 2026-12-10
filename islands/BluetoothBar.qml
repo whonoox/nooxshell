@@ -543,43 +543,21 @@ Scope {
         onTriggered: favoritesFile.reload()
     }
 
-    // Multi-Monitor Twin Dismissal (For secondary monitors only)
-    BarVariants {
-        model: root.isExpanded ? Quickshell.screens : []
-
-        delegate: Component {
-            PanelWindow {
-                required property var modelData
-                screen: modelData
-
-                visible: root.isExpanded && !!Quickshell.screens[0] && modelData.name !== Quickshell.screens[0].name
-
-                anchors.top: true
-                anchors.bottom: true
-                anchors.left: true
-                anchors.right: true
-
-                color: "transparent"
-                exclusionMode: ExclusionMode.Ignore
-
-                WlrLayershell.namespace: "bluetooth-panel-twin-dismiss"
-                WlrLayershell.layer: Theme.islandLayer
-                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.AllButtons
-                    onPressed: {
-                        root.isExpanded = false
-                        root.hudVisible = false
-                    }
-                }
-            }
+    // Other monitors get a click-to-close overlay while the island is
+    // expanded, so a click there closes it as one off it here does.
+    TwinDismiss {
+        active: root.isExpanded
+        exclude: bluetoothVariants.targetScreens
+        namespace: "bluetooth-panel-twin-dismiss"
+        onDismissed: {
+            root.isExpanded = false
+            root.hudVisible = false
         }
     }
 
     // Main Bluetooth Bar & Controller Window
     BarVariants {
+        id: bluetoothVariants
         primaryOnly: true
 
         PanelWindow {

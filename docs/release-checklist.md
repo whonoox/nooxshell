@@ -173,6 +173,7 @@ These change no behaviour; each step checks that nothing moved.
 | 8.4 | Look over the islands, the menu, a confirm dialog, the pickers and the X-Ray cursor | the colours, fades and borders are as before | P2-03 |
 | 8.5 | Super+Alt+C twice | the X-Ray cursor starts and stops | P2-10 |
 | 8.6 | Super+Ctrl+W twice, then `s` | a rescan starts | P2-11 |
+| 8.7 | For each of Wi-Fi (Super+Ctrl+W twice), Bluetooth (Super+Ctrl+B twice), volume (Super+Ctrl+A), the battery profiles (Super+Ctrl+P twice) and the history (Super+Shift+Alt+,): run `sleep 4; hyprctl layers \| grep -o '[a-z]*-panel-twin-dismiss' \| sort \| uniq -c`, open the island within the 4 s and leave it open until the command prints, then close it | one monitor: prints nothing each time. Second monitor: that island's name once, and a click on the second monitor closes it | P2-05 |
 
 ## 9. The new layout (pass 3, 4 min)
 

@@ -261,34 +261,11 @@ Scope{
 
     // Other monitors get a click-to-close overlay while the profiles show,
     // as the volume island's twins, so a click there gives the keyboard back.
-    BarVariants {
-        id: twinVariants
-        allScreens: true
-        model: root.isExpanded && !root.hideBar && root.pinnedScreen
-            ? twinVariants.targetScreens
-                .filter(function (s) { return s !== root.pinnedScreen })
-                .map(function (s) { return { screen: s, island: root } })
-            : []
-
-        PanelWindow {
-            id: twin
-            required property var modelData
-            screen: twin.modelData.screen
-
-            anchors { top: true; bottom: true; left: true; right: true }
-            color: "transparent"
-            exclusionMode: ExclusionMode.Ignore
-
-            WlrLayershell.namespace: "battery-panel-twin-dismiss"
-            WlrLayershell.layer: Theme.islandLayer
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.AllButtons
-                onPressed: twin.modelData.island.close()
-            }
-        }
+    TwinDismiss {
+        active: root.isExpanded && !root.hideBar && !!root.pinnedScreen
+        exclude: [root.pinnedScreen]
+        namespace: "battery-panel-twin-dismiss"
+        onDismissed: root.close()
     }
 
     BarVariants {

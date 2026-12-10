@@ -656,33 +656,11 @@ Scope {
 
     // Other monitors get a click-to-dismiss overlay while the island is
     // expanded, as Wi-Fi's twin windows do.
-    Variants {
-        model: root.isExpanded && !root.hideBar && root.pinnedScreen
-            ? Quickshell.screens.filter(function (s) { return s !== root.pinnedScreen })
-            : []
-
-        PanelWindow {
-            required property var modelData
-            screen: modelData
-
-            anchors.top: true
-            anchors.bottom: true
-            anchors.left: true
-            anchors.right: true
-
-            color: "transparent"
-            exclusionMode: ExclusionMode.Ignore
-
-            WlrLayershell.namespace: "audio-panel-twin-dismiss"
-            WlrLayershell.layer: Theme.islandLayer
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.AllButtons
-                onPressed: root.hideBar = true
-            }
-        }
+    TwinDismiss {
+        active: root.isExpanded && !root.hideBar && !!root.pinnedScreen
+        exclude: [root.pinnedScreen]
+        namespace: "audio-panel-twin-dismiss"
+        onDismissed: root.hideBar = true
     }
 
     BarVariants {

@@ -675,34 +675,11 @@ Scope {
     // Other monitors get a click-to-dismiss overlay while a list is open, as
     // the Wi-Fi and volume panels do, so a click there closes it too and
     // gives the keyboard back.
-    BarVariants {
-        id: twinVariants
-        allScreens: true
-        model: root.listOpen
-            ? twinVariants.targetScreens
-                .filter(function (s) { return toastVariants.targetScreens.indexOf(s) < 0 })
-                .map(function (s) { return { screen: s, panel: root } })
-            : []
-
-        PanelWindow {
-            id: twin
-            required property var modelData
-            screen: twin.modelData.screen
-
-            anchors { top: true; bottom: true; left: true; right: true }
-            color: "transparent"
-            exclusionMode: ExclusionMode.Ignore
-
-            WlrLayershell.namespace: "notification-panel-twin-dismiss"
-            WlrLayershell.layer: Theme.islandLayer
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.AllButtons
-                onPressed: twin.modelData.panel.clearPopups()
-            }
-        }
+    TwinDismiss {
+        active: root.listOpen
+        exclude: toastVariants.targetScreens
+        namespace: "notification-panel-twin-dismiss"
+        onDismissed: root.clearPopups()
     }
 
     BarVariants {

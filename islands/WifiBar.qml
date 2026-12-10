@@ -786,44 +786,22 @@ Scope {
         }
     }
 
-    // Multi-Monitor Twin Dismissal (Only for secondary monitors)
-    BarVariants {
-        model: root.isExpanded ? Quickshell.screens : []
-
-        delegate: Component {
-            PanelWindow {
-                required property var modelData
-                screen: modelData
-
-                visible: root.isExpanded && !!Quickshell.screens[0] && modelData.name !== Quickshell.screens[0].name
-
-                anchors.top: true
-                anchors.bottom: true
-                anchors.left: true
-                anchors.right: true
-
-                color: "transparent"
-                exclusionMode: ExclusionMode.Ignore
-
-                WlrLayershell.namespace: "wifi-panel-twin-dismiss"
-                WlrLayershell.layer: Theme.islandLayer
-                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.AllButtons
-                    onPressed: {
-                        root.isExpanded = false
-                        root.hudVisible = false
-                        root.activePasswordSsid = ""
-                    }
-                }
-            }
+    // Other monitors get a click-to-close overlay while the island is
+    // expanded, so a click there closes it as one off it here does.
+    TwinDismiss {
+        active: root.isExpanded
+        exclude: wifiVariants.targetScreens
+        namespace: "wifi-panel-twin-dismiss"
+        onDismissed: {
+            root.isExpanded = false
+            root.hudVisible = false
+            root.activePasswordSsid = ""
         }
     }
 
     // Main Wi-Fi Bar & Controller Window
     BarVariants {
+        id: wifiVariants
         primaryOnly: true
 
         PanelWindow {

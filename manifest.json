@@ -74,6 +74,7 @@
     { "src": "components/SelectionHalo.qml", "dest": "~/.config/quickshell/components/SelectionHalo.qml" },
     { "src": "components/HotZone.qml", "dest": "~/.config/quickshell/components/HotZone.qml" },
     { "src": "components/HoverPicker.qml", "dest": "~/.config/quickshell/components/HoverPicker.qml" },
+    { "src": "components/TwinDismiss.qml", "dest": "~/.config/quickshell/components/TwinDismiss.qml" },
     { "src": "services/Theme.qml", "dest": "~/.config/quickshell/services/Theme.qml" },
     { "src": "components/GridPicker.qml", "dest": "~/.config/quickshell/components/GridPicker.qml" },
     { "src": "islands/ThemePicker.qml", "dest": "~/.config/quickshell/islands/ThemePicker.qml" },

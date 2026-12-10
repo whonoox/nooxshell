@@ -17,12 +17,12 @@ commits ahead of `nightly`, until it is merged there. `master` is what the
 one-line installer ships. Branch blitz work from `nightly`; never commit to
 `master` directly.
 
-**Scale:** 35 QML files (~17.4k lines: `shell.qml` and 34 in `islands/`,
+**Scale:** 36 QML files (~17.4k lines: `shell.qml` and 35 in `islands/`,
 `components/`, `services/` and `dev/`), 7 JS modules in `models/` (~1.9k
 lines), a 755-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
 `uninstall.sh` (550 lines), Hyprland Lua (750 lines), 13 command shims, 9
 helpers in `bin/` (8 scripts and one binary), and one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
-`bin/cursor-tracker`). The manifest installs 112 files: 95 `files` entries
+`bin/cursor-tracker`). The manifest installs 113 files: 96 `files` entries
 plus `fonts` (2), `shims` (13), `hypr.module`, and `cli`.
 
 **Do not touch:** `fonts/NooxFont-Regular.ttf` is modified in the working tree.
@@ -70,6 +70,8 @@ components/               shared pieces; `import qs.components`
   BarVariants.qml         per-monitor targeting (a Variants over Quickshell.screens; targetScreens)
   HotZone.qml             hover to open: a 2 px edge strip that fires `triggered` (hover_open)
   HoverPicker.qml         a HotZone plus a small island of buttons, for an edge two islands share
+  TwinDismiss.qml         click-to-close overlays on the other monitors while a panel is open
+                          (Wi-Fi, Bluetooth, volume, battery, notification history)
   ScoopV2 / ScoopContour / ScoopShape.qml   island geometry
   SelectionHalo.qml       shared selection plate (a Rectangle drawn behind a control)
   GridPicker.qml          the pickers' zooming grid, apply process and IPC handler (ipcTarget)

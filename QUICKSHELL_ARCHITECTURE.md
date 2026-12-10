@@ -193,7 +193,7 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
       -- for each: blur = true, xray = true, ignore_alpha = 0.005
       ```
      Renaming a `WlrLayershell.namespace` without updating this list silently drops that island's blur.
-   - The full-screen backdrops (`quickshell-wallpaper-grid`) and the transparent twin-dismiss catchers (`wifi-panel-twin-dismiss`, `bluetooth-panel-twin-dismiss`) are deliberately excluded: blurring them costs a pass and changes nothing.
+   - The full-screen backdrops (`quickshell-wallpaper-grid`) and the transparent twin-dismiss catchers (`components/TwinDismiss.qml`: `wifi-`, `bluetooth-`, `audio-`, `battery-` and `notification-panel-twin-dismiss`) are deliberately excluded: blurring them costs a pass and changes nothing.
    - The picker grids (`quickshell-wallpaper-grid`, `quickshell-theme-grid`) get `no_anim`: they open zoomed into the wallpaper on screen and close zoomed into the new one, so a layer animation of Hyprland's own would show as a frame popping in or fading out over a desktop it already matches.
 
 ### 3.2 System Interception Shims (`~/.local/bin/`)
@@ -333,7 +333,7 @@ Quickshell's native `Variants` component is wrapped to provide three monitor mod
 1. **`primaryOnly: true`**: Restricts the panel strictly to screen 0 (e.g. `WifiBar`, `BluetoothBar`).
 2. **`allScreens: true`**: Replicates the component across every connected display (e.g. `RoundedOverlay`).
 3. **Dynamic Active Screen (Default)**: Tracks `Hyprland.focusedMonitor` to render HUDs (like `AudioBar` and `BrightnessBar`) on the monitor where the cursor and focus currently reside.
-4. **Twin Dismissal**: For expanded popouts, an invisible backdrop window delegate covers secondary monitors to dismiss the open panel whenever an outside monitor is clicked.
+4. **Twin Dismissal** (`components/TwinDismiss.qml`): while a panel is open (Wi-Fi, Bluetooth, volume, battery, the notification history), a transparent full-screen window covers every monitor the panel is not on, and a click there emits `dismissed`, which closes the panel. Each island passes its `<island>-panel-twin-dismiss` namespace and the screens to leave out (its own BarVariants' `targetScreens`, or its pinned screen).
 
 ---
 
