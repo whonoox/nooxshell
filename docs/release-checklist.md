@@ -215,6 +215,10 @@ recorded (as in Omarchy's own service), so these steps name an app with
 | 10.1.6 | DND on, `notify-send -a late "held later"`, DND off, let the offer go, then Super+Shift+Alt+, | "held later" is in the list, marked DND |
 | 10.1.7 | `nooxshell restart`, then Super+Shift+Alt+, | "No recent notifications" (the history lasts one session) |
 | 10.1.8 | `notify-send -A ok=OK test body`, click OK | a live toast still shows its button and the click works, as in 5.6 |
+| 10.1.9 | Super+Shift+Alt+, with several in the history, then Esc | the whole list slides away at once, and the keyboard is back in the window you were typing in |
+| 10.1.10 | Super+Shift+Alt+, again, then click on a window or the desktop anywhere off the list | the list closes at once; that click does nothing else (as with the menu or Wi-Fi) |
+| 10.1.11 | Second monitor (skip without one): Super+Shift+Alt+,, then click on the other monitor | the list closes |
+| 10.1.12 | Without opening the history, `notify-send -a test "plain"`; while it shows, type in a terminal and click a window | the toast takes neither: typing and clicks reach the windows as before |
 
 ### 10.2 Power profile (P4-03)
 

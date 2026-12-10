@@ -18,7 +18,8 @@ one in `manifest.json`.
 - Notification history. `Super+Shift+Alt+,` (Omarchy's "Open
   notification history", a no-op until now) brings back the last six
   notifications, each labelled with the time it arrived, or says there
-  are none. The session keeps the last 20.
+  are none. The session keeps the last 20. `Esc`, or a click anywhere off
+  the list, closes all of it, as with the other panels.
 - Missed while Do Not Disturb. When DND goes off, one toast says how many
   notifications it held back and from whom; its Show button lists them.
 - Power profile switch. A second `Super+Ctrl+P`, or a click on the

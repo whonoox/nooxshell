@@ -192,10 +192,19 @@ Scope {
     // rather than stacking them; with nothing recorded it says so, since
     // nothing at all would look like a dead key.
     function showHistory() {
-        root.presentRows(root.history.slice(0, Logic.HISTORY_REPLAY).map(Logic.restoredRow),
-            Logic.shellRow("notice", "Notifications", "No recent notifications", "", "\u{f009a}",
-                NotificationUrgency.Low, [], Date.now()))
+        if (root.presentRows(root.history.slice(0, Logic.HISTORY_REPLAY).map(Logic.restoredRow),
+                Logic.shellRow("notice", "Notifications", "No recent notifications", "", "\u{f009a}",
+                    NotificationUrgency.Low, [], Date.now())))
+            root.listOpen = true
     }
+
+    // A list asked for (the history, or what DND held back) is a panel like
+    // the others: it takes the keyboard, and Escape or a click anywhere off
+    // it closes everything on it at once. A toast that arrives on its own
+    // never does either, so it cannot take a keystroke or a click meant for
+    // a window. It ends when the stack empties, however that happens.
+    property bool listOpen: false
+    onIsPresentedChanged: if (!root.isPresented) root.listOpen = false
 
     // DND going off with something held back offers it, once, as one toast;
     // "Show" (or a click) lists them. Ignored, they stay in the history.
@@ -213,14 +222,15 @@ Scope {
     function showHeld() {
         const entries = root.held.map(function (e) { return Logic.restoredRow(Object.assign({ held: true }, e)) })
         root.held = []
-        root.presentRows(entries, null)
+        if (root.presentRows(entries, null)) root.listOpen = true
     }
 
     // Puts rows the shell wrote on top of the stack, in place of any it
-    // wrote before; `empty` stands in when there are none.
+    // wrote before; `empty` stands in when there are none. False when there
+    // was nothing to put there.
     function presentRows(rows, empty) {
         const list = rows.length > 0 ? rows : (empty ? [empty] : [])
-        if (list.length === 0) return
+        if (list.length === 0) return false
         root.dismissTimer.stop()
         if (root.isDismissing) {
             popupModel.clear()
@@ -232,6 +242,7 @@ Scope {
         }
         for (let j = list.length - 1; j >= 0; j--) popupModel.insert(0, list[j])
         for (let k = stale.length - 1; k >= 0; k--) popupModel.remove(stale[k] + list.length)
+        return true
     }
 
     function watchForUpdates(notification, snapshot) {
@@ -661,27 +672,93 @@ Scope {
     // Window
     // ------------------------------------------------------------------
 
+    // Other monitors get a click-to-dismiss overlay while a list is open, as
+    // the Wi-Fi and volume panels do, so a click there closes it too and
+    // gives the keyboard back.
     BarVariants {
+        id: twinVariants
+        allScreens: true
+        model: root.listOpen
+            ? twinVariants.targetScreens
+                .filter(function (s) { return toastVariants.targetScreens.indexOf(s) < 0 })
+                .map(function (s) { return { screen: s, panel: root } })
+            : []
+
+        PanelWindow {
+            id: twin
+            required property var modelData
+            screen: twin.modelData.screen
+
+            anchors { top: true; bottom: true; left: true; right: true }
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+
+            WlrLayershell.namespace: "notification-panel-twin-dismiss"
+            WlrLayershell.layer: Theme.islandLayer
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                onPressed: twin.modelData.panel.clearPopups()
+            }
+        }
+    }
+
+    BarVariants {
+        id: toastVariants
         primaryOnly: true
 
         PanelWindow {
             id: toastWindow
             required property var modelData
+            // The panel's state, read through this one property: qmllint
+            // counts every read of an id outside this delegate.
+            readonly property var island: root
             screen: modelData
-            visible: root.popups.count > 0 || root.isDismissing
+            visible: toastWindow.island.popups.count > 0 || toastWindow.island.isDismissing
 
             anchors { top: true; bottom: true; left: true; right: true }
 
             WlrLayershell.namespace: "notification-panel-main"
             WlrLayershell.layer: Theme.islandLayer
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: toastWindow.island.listOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 
             // Only the tray is an interactive region; the rest of the
             // full-screen overlay stays click-through so a toast never eats a
-            // click meant for the window beneath.
-            mask: Region { item: tray }
+            // click meant for the window beneath. A list that was asked for
+            // takes the whole screen, for the click that closes it.
+            mask: Region {
+                item: toastWindow.island.listOpen ? null : tray
+                width: toastWindow.island.listOpen ? toastWindow.width : 0
+                height: toastWindow.island.listOpen ? toastWindow.height : 0
+            }
+
+            // Behind the tray: a click anywhere off it closes the list.
+            MouseArea {
+                anchors.fill: parent
+                enabled: toastWindow.island.listOpen
+                acceptedButtons: Qt.AllButtons
+                onPressed: toastWindow.island.clearPopups()
+            }
+
+            // Escape closes the list. It has the keyboard only while a list
+            // is open (see keyboardFocus).
+            Item {
+                id: keyCatcher
+                focus: true
+                Keys.onEscapePressed: toastWindow.island.clearPopups()
+
+                Connections {
+                    target: toastWindow.island
+                    function onListOpenChanged() {
+                        if (toastWindow.island.listOpen)
+                            Qt.callLater(function () { keyCatcher.forceActiveFocus() })
+                    }
+                }
+            }
 
             // One container docked into the corner holding every live
             // notification as a list, rather than a stack of separate cards.

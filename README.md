@@ -287,13 +287,15 @@ app), a right click or its × dismisses it.
 the last six notifications, newest on top, each labelled with the time it
 arrived. They no longer have a sender to answer their buttons, so a click
 focuses the app instead. With nothing recorded it says "No recent
-notifications". The history keeps the last 20 for the session; Omarchy's
+notifications". Like the other panels, the list takes the keyboard while
+it is open: `Esc`, or a click anywhere off it, closes all of it at once. The history keeps the last 20 for the session; Omarchy's
 own feedback toasts and `notify-send` without `-a <app>` are not kept, as
 in Omarchy's own notification service. Over IPC:
 `omarchy-shell notifications showHistory`.
 
 Do Not Disturb (`Super+Alt+N`) holds notifications back. When it goes off,
-one toast says how many arrived and from whom; its Show button lists them.
+one toast says how many arrived and from whom; its Show button lists them,
+and that list closes the same way.
 Left alone, they stay in the history, marked DND.
 
 ## Power profile
