@@ -317,8 +317,8 @@ one). A click switches to that profile at once, the same as
 Nothing else is on the panel. While the profiles show they take the
 keyboard: `↑`/`↓` move the selection (it starts on the current profile,
 and the pointer moves it too), `Enter` switches to it and folds the
-profiles away, `Esc` closes the island. A click on any window hands the
-keyboard back.
+profiles away, `Esc` closes the island. As with the volume island, a
+click anywhere off the island closes it, on any monitor.
 
 The island stays open while the pointer is on it and hides the usual time
 after it leaves. A third `Super+Ctrl+P` closes it; on a critical battery

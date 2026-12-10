@@ -246,7 +246,8 @@ Needs a battery. Start with the battery island hidden and note
 | 10.2.13 | Move it to another profile and press Enter; then `powerprofilesctl get` | the profiles fold back to the meter, the island hides after `hide_delay`, and `powerprofilesctl get` names the profile you picked |
 | 10.2.14 | Open the profiles, hover a button, then press ↓ | the selection follows the pointer, then the key, from where the pointer left it |
 | 10.2.15 | Open the profiles, press Esc | the whole island slides away and your typing goes back to the window you were in |
-| 10.2.16 | Open the profiles, click on a terminal and type | the terminal gets the typing at once; the island hides on its own as before |
+| 10.2.16 | Open the profiles, click on a terminal, then type | the click closes the island instead of reaching the terminal; the typing then goes to the terminal |
+| 10.2.17 | Open the profiles with `Super+Ctrl+P` twice and press ↓ straight away, without touching the mouse | the selection moves at once: the island has the keyboard as soon as the profiles show |
 
 ### 10.3 Clickable workspace pills (P4-08)
 

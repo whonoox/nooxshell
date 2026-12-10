@@ -94,24 +94,26 @@ Scope{
     // The keyboard, while the profiles show. The selection starts on the
     // current profile; the pointer moves it too, so keys and pointer agree.
     property int selectedIndex: 0
-    // Exclusive for a moment, so Hyprland hands the keyboard over at once,
-    // then OnDemand, so a click on any window takes it back, as on the
-    // Wi-Fi island.
-    property bool focusPrimed: false
-
-    Timer {
-        id: focusPrime
-        interval: 75
-        onTriggered: if (root.isExpanded) root.focusPrimed = true
-    }
+    // Expanded, the island is a panel like the volume island: it holds the
+    // keyboard (Exclusive) until it folds or closes, and takes the whole
+    // screen so a click anywhere off it closes it. An Exclusive burst that
+    // then settled on OnDemand (the Wi-Fi island's way) did not move the
+    // keyboard to a window that was already on screen. It stays on its
+    // monitor while expanded, as the volume island does, so the other
+    // monitors' click-to-close overlays know where it is.
+    property var pinnedScreen: null
 
     onIsExpandedChanged: {
-        root.focusPrimed = false
         if (root.isExpanded) {
             root.selectedIndex = root.currentIndex()
-            focusPrime.restart()
+            root.pinnedScreen = batteryVariants.activeScreen
         } else {
-            focusPrime.stop()
+            // Closing folds the island and then slides it off (close() and
+            // autoHide set hideBar just after this), so it stays on its
+            // screen until slideAnim has it gone; folding alone unpins now.
+            Qt.callLater(function () {
+                if (!root.isExpanded && !root.hideBar) root.pinnedScreen = null
+            })
         }
     }
 
@@ -257,7 +259,43 @@ Scope{
         onTriggered: root.toggle()
     }
 
+    // Other monitors get a click-to-close overlay while the profiles show,
+    // as the volume island's twins, so a click there gives the keyboard back.
     BarVariants {
+        id: twinVariants
+        allScreens: true
+        model: root.isExpanded && !root.hideBar && root.pinnedScreen
+            ? twinVariants.targetScreens
+                .filter(function (s) { return s !== root.pinnedScreen })
+                .map(function (s) { return { screen: s, island: root } })
+            : []
+
+        PanelWindow {
+            id: twin
+            required property var modelData
+            screen: twin.modelData.screen
+
+            anchors { top: true; bottom: true; left: true; right: true }
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+
+            WlrLayershell.namespace: "battery-panel-twin-dismiss"
+            WlrLayershell.layer: Theme.islandLayer
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                onPressed: twin.modelData.island.close()
+            }
+        }
+    }
+
+    BarVariants {
+        id: batteryVariants
+        // Pinned while expanded; otherwise the focused monitor, as before.
+        model: root.pinnedScreen ? [root.pinnedScreen] : batteryVariants.targetScreens
+
         PanelWindow {
             id: panelWindow
             required property var modelData
@@ -268,14 +306,25 @@ Scope{
             screen: modelData
             visible: false
 
-            anchors.right: true
+            // The whole screen, like the volume island: collapsed, the mask
+            // keeps all of it but the pill click-through; expanded, it takes
+            // every click so one anywhere off the island closes it.
+            anchors { top: true; bottom: true; left: true; right: true }
 
             WlrLayershell.namespace: "battery-panel-main"
             WlrLayershell.layer: Theme.islandLayer
             WlrLayershell.keyboardFocus: panelWindow.island.isExpanded && !panelWindow.island.hideBar
-                ? (panelWindow.island.focusPrimed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)
+                ? WlrKeyboardFocus.Exclusive
                 : WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
+
+            // Behind the island: a click anywhere else closes it.
+            MouseArea {
+                anchors.fill: parent
+                enabled: panelWindow.island.isExpanded && !panelWindow.island.hideBar
+                acceptedButtons: Qt.AllButtons
+                onPressed: panelWindow.island.close()
+            }
 
             // Takes the keys while the profiles show (see keyboardFocus).
             Item {
@@ -293,15 +342,12 @@ Scope{
                 }
             }
 
-            // Wide enough for the profiles; the mask leaves all but the
-            // island click-through.
-            implicitWidth: panelWindow.island.expandedWidth
-            // Same height as the other side panels; see Theme.sidePanelHeight.
-            implicitHeight: Theme.sidePanelHeight
             color: "transparent"
 
             mask: Region {
-                item: !panelWindow.island.hideBar ? pillContainer : null
+                item: panelWindow.island.isExpanded ? null : (!panelWindow.island.hideBar ? pillContainer : null)
+                width: panelWindow.island.isExpanded ? panelWindow.width : 0
+                height: panelWindow.island.isExpanded ? panelWindow.height : 0
             }
 
             // Held to the right edge, so expanding grows it leftwards. The
@@ -311,8 +357,10 @@ Scope{
                 id: pillContainer
                 anchors.right: parent.right
                 width: panelWindow.island.isExpanded ? panelWindow.island.expandedWidth : Theme.sidePanelWidth
-                height: parent.height - 2 * Theme.scoopCapOverhang
-                y: Theme.scoopCapOverhang
+                // Same height as the other side panels (see
+                // Theme.sidePanelHeight), centred on the right edge.
+                height: Theme.sidePanelHeight - 2 * Theme.scoopCapOverhang
+                y: Math.round((parent.height - height) / 2)
 
                 Behavior on width {
                     NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
@@ -341,6 +389,7 @@ Scope{
                     onFinished: {
                         if (panelWindow.island.hideBar) {
                             panelWindow.visible = false
+                            panelWindow.island.pinnedScreen = null
                         }
                     }
                 }

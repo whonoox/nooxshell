@@ -101,7 +101,7 @@ M.hardware_bindings = {
 --
 -- Only the panel surfaces are listed. The full-screen backdrops
 -- (quickshell-wallpaper-grid), the invisible twin-dismiss catchers
--- (wifi-panel-twin-dismiss, bluetooth-panel-twin-dismiss) and the hover
+-- (*-panel-twin-dismiss: wifi, bluetooth, audio, battery, notification) and the hover
 -- strips (quickshell-hot-zone) are deliberately excluded: they are opaque
 -- or fully transparent, so blurring them does nothing but costs a pass.
 M.island_namespaces = {
