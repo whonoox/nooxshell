@@ -241,6 +241,7 @@ Needs a battery. Start with the battery island hidden and note
 | 10.2.8 | Hover a button that is not the current one | a selection plate, and a hand cursor |
 | 10.2.9 | `qs -p ~/.config/quickshell ipc show` | `batteryBar` lists `expand(): void` beside `open`, `toggle` and `close` |
 | 10.2.10 | Critical battery (on battery at 20 % or less; skip if you cannot): Super+Ctrl+P twice | the first press opens the column beside the pinned meter, the second folds it; the meter never hides |
+| 10.2.11 | Open the profiles and fold them again several times (click the meter), watching the island's left wall | the column slides out from under the wall as the island widens and back under it as it narrows; no button ever shows outside the island, not even half faded |
 
 ### 10.3 Clickable workspace pills (P4-08)
 

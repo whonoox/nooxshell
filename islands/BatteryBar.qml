@@ -371,55 +371,76 @@ Scope{
                 }
 
                 // The profiles, beside the meter and as tall as it, the
-                // current one filled in the brand color.
-                Column {
-                    id: profileColumn
-                    anchors.top: batteryFlex.top
-                    anchors.bottom: batteryFlex.bottom
+                // current one filled in the brand color. Clipped at the
+                // island's left wall and faded with its width: the width
+                // eases out fast, so a column fading on a timer of its own
+                // hung outside the island while it narrowed. Now it slides
+                // out from under the wall as the island widens, and back
+                // under as it narrows.
+                Item {
+                    id: profileClip
+                    readonly property real reveal: Math.max(0, Math.min(1,
+                        (pillContainer.width - Theme.sidePanelWidth) / (panelWindow.island.expandedWidth - Theme.sidePanelWidth)))
+
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
                     anchors.right: batteryFlex.left
-                    anchors.rightMargin: Theme.spacing
-                    width: batteryFlex.width
-                    spacing: Theme.spacing / 2
-                    opacity: panelWindow.island.isExpanded ? 1 : 0
-                    visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: Theme.durationMd } }
+                    // The wall's whole outline: ScoopV2 strokes it twice the
+                    // border width deep.
+                    anchors.leftMargin: 2 * Theme.borderWidth
+                    clip: true
+                    opacity: profileClip.reveal
+                    visible: profileClip.reveal > 0
 
-                    Repeater {
-                        model: panelWindow.island.profiles
-                        delegate: Rectangle {
-                            id: profileButton
-                            required property var modelData
-                            required property int index
-                            readonly property bool current: PowerProfiles.profile === modelData.profile
-                            readonly property bool first: index === 0
-                            readonly property bool last: index === modelData.count - 1
+                    Column {
+                        id: profileColumn
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.right: parent.right
+                        anchors.topMargin: batteryFlex.anchors.topMargin
+                        anchors.bottomMargin: batteryFlex.anchors.bottomMargin
+                        anchors.rightMargin: Theme.spacing
+                        width: batteryFlex.width
+                        spacing: Theme.spacing / 2
 
-                            width: parent.width
-                            // The column's spacing: qmllint takes parent for the Repeater.
-                            height: (parent.height - Theme.spacing / 2 * (modelData.count - 1)) / modelData.count
-                            topLeftRadius: first ? Theme.rounding : 4
-                            topRightRadius: first ? Theme.rounding : 4
-                            bottomLeftRadius: last ? Theme.rounding : 4
-                            bottomRightRadius: last ? Theme.rounding : 4
-                            color: current ? Theme.brand : (profileMouse.containsMouse ? Theme.selectedFill : "transparent")
-                            border.width: current ? 0 : Theme.selectedBorderWidth
-                            border.color: profileMouse.containsMouse ? Theme.selectedBorder : Theme.tint(Theme.muted, 0.6)
-                            Behavior on color { ColorAnimation { duration: Theme.durationXs } }
+                        Repeater {
+                            model: panelWindow.island.profiles
+                            delegate: Rectangle {
+                                id: profileButton
+                                required property var modelData
+                                required property int index
+                                readonly property bool current: PowerProfiles.profile === modelData.profile
+                                readonly property bool first: index === 0
+                                readonly property bool last: index === modelData.count - 1
 
-                            Text {
-                                anchors.centerIn: parent
-                                text: profileButton.modelData.glyph
-                                color: profileButton.current ? Theme.bgc : Theme.foreground
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 16
-                            }
+                                width: parent.width
+                                // The column's spacing: qmllint takes parent for the Repeater.
+                                height: (parent.height - Theme.spacing / 2 * (modelData.count - 1)) / modelData.count
+                                topLeftRadius: first ? Theme.rounding : 4
+                                topRightRadius: first ? Theme.rounding : 4
+                                bottomLeftRadius: last ? Theme.rounding : 4
+                                bottomRightRadius: last ? Theme.rounding : 4
+                                color: current ? Theme.brand : (profileMouse.containsMouse ? Theme.selectedFill : "transparent")
+                                border.width: current ? 0 : Theme.selectedBorderWidth
+                                border.color: profileMouse.containsMouse ? Theme.selectedBorder : Theme.tint(Theme.muted, 0.6)
+                                Behavior on color { ColorAnimation { duration: Theme.durationXs } }
 
-                            MouseArea {
-                                id: profileMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: PowerProfiles.profile = profileButton.modelData.profile
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: profileButton.modelData.glyph
+                                    color: profileButton.current ? Theme.bgc : Theme.foreground
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 16
+                                }
+
+                                MouseArea {
+                                    id: profileMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: PowerProfiles.profile = profileButton.modelData.profile
+                                }
                             }
                         }
                     }
