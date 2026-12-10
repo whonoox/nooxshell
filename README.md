@@ -239,7 +239,8 @@ that radio is on and grey while it is off. Click one to expand that island,
 as a second press of `Super+Ctrl+W` or `Super+Ctrl+B` does. It goes when
 the pointer leaves it, or when either island opens on its own; the
 shortcuts still open each island directly. Like the two islands, it is on
-the primary monitor only.
+the primary monitor only: the first one, or the one `primary_monitor` in
+`config.toml` names.
 
 Volume and brightness share the middle of the left edge, so resting there
 opens the same kind of picker, a column of two glyphs: the speaker (crossed
@@ -411,6 +412,7 @@ hide_delay = 3.5             # seconds an island stays after popping up on its o
 workspace_hide_factor = 0.43 # the workspace bar's wait as a fraction of hide_delay (0-1, or 0-100 as %)
 key_sound_volume = 80        # loudness of the key sounds on the built-in speaker (0-100)
 hover_open = true            # rest the pointer on an island's edge to open it; false turns it off
+primary_monitor = "DP-1"     # where Wi-Fi, Bluetooth and notifications open (`hyprctl monitors`); unset: the first
 ```
 
 Hyprland's window rounding, gaps and opacity follow these values, so set

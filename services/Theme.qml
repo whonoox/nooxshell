@@ -123,6 +123,22 @@ QtObject {
     // when the pointer rests on them (components/HotZone.qml). hover_open
     // in config.toml turns them all off.
     property bool hoverOpen: true
+
+    // primary_monitor in config.toml: the connector name (`hyprctl
+    // monitors`: eDP-1, DP-1, HDMI-A-1) of the monitor the primary-only
+    // islands use: Wi-Fi, Bluetooth, the network corner and the
+    // notifications. Unset, or naming a monitor that is not connected,
+    // keeps the first screen Quickshell lists, as before the key existed,
+    // so unplugging that monitor moves them rather than losing them.
+    property string primaryMonitor: ""
+    readonly property var primaryScreen: {
+        const screens = Quickshell.screens
+        if (!screens || screens.length === 0) return null
+        for (let i = 0; i < screens.length; i++) {
+            if (screens[i].name === root.primaryMonitor) return screens[i]
+        }
+        return screens[0]
+    }
     // How long the pointer rests on a strip before its island opens, so a
     // pointer passing along the edge, or crossing to another monitor,
     // opens nothing.
@@ -288,6 +304,9 @@ QtObject {
 
         // A missing or unreadable value keeps the default (true).
         root.hoverOpen = String(d.hover_open || "").toLowerCase() !== "false"
+
+        // A connector name; missing or empty keeps the first screen.
+        root.primaryMonitor = String(d.primary_monitor || "").trim()
 
         // Seconds, decimals allowed; 0.5 to 60. Missing or unreadable keeps 3.5.
         var delay = parseFloat(d.hide_delay)

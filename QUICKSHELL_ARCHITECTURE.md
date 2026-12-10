@@ -330,7 +330,7 @@ Screen Top Edge
 
 ### 5.3 Multi-Monitor Variants (`components/BarVariants.qml`)
 Quickshell's native `Variants` component is wrapped to provide three monitor modes:
-1. **`primaryOnly: true`**: Restricts the panel strictly to screen 0 (e.g. `WifiBar`, `BluetoothBar`).
+1. **`primaryOnly: true`**: Restricts the panel to the primary monitor, `Theme.primaryScreen`: the one `primary_monitor` in `config.toml` names, else (unset, or not connected) the first screen Quickshell lists (e.g. `WifiBar`, `BluetoothBar`, `NotificationPanel`, `NetworkCorner`). It is also the fallback when Hyprland has not reported a focused monitor.
 2. **`allScreens: true`**: Replicates the component across every connected display (e.g. `RoundedOverlay`).
 3. **Dynamic Active Screen (Default)**: Tracks `Hyprland.focusedMonitor` to render HUDs (like `AudioBar` and `BrightnessBar`) on the monitor where the cursor and focus currently reside.
 4. **Twin Dismissal** (`components/TwinDismiss.qml`): while a panel is open (Wi-Fi, Bluetooth, volume, battery, the notification history), a transparent full-screen window covers every monitor the panel is not on, and a click there emits `dismissed`, which closes the panel. Each island passes its `<island>-panel-twin-dismiss` namespace and the screens to leave out (its own BarVariants' `targetScreens`, or its pinned screen).

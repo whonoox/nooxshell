@@ -1,3 +1,4 @@
+import qs.services
 import Quickshell
 import Quickshell.Hyprland
 import QtQuick
@@ -5,8 +6,9 @@ import QtQuick
 Variants {
     id: root
 
-    // When true, targets only the primary display (screen 0)
-    // Used by: BluetoothBar, WifiBar, NotificationPanel
+    // When true, targets only the primary display: Theme.primaryScreen,
+    // primary_monitor in config.toml, else the first screen.
+    // Used by: BluetoothBar, WifiBar, NotificationPanel, NetworkCorner
     property bool primaryOnly: false
     property alias onlyPrimary: root.primaryOnly
 
@@ -30,6 +32,7 @@ Variants {
         if (!screens || screens.length === 0) return null
         if (screens.length === 1) return screens[0]
 
+        // Hyprland not answering yet (shell start): the primary screen.
         var targetName = root.activeMonName
         if (targetName) {
             for (var i = 0; i < screens.length; i++) {
@@ -38,7 +41,7 @@ Variants {
                 }
             }
         }
-        return screens[0]
+        return Theme.primaryScreen
     }
 
     // The screens the variants are for, which `model` is. A Variants that
@@ -51,10 +54,10 @@ Variants {
             return screens
         }
         if (root.primaryOnly) {
-            return [screens[0]]
+            return [Theme.primaryScreen]
         }
         // Default: display ONLY on the active workspace / focused monitor
-        return root.activeScreen ? [root.activeScreen] : [screens[0]]
+        return root.activeScreen ? [root.activeScreen] : [Theme.primaryScreen]
     }
 
     model: root.targetScreens

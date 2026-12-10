@@ -54,7 +54,7 @@ Scope {
     }
 
     BarVariants {
-        model: root.opened ? (Quickshell.screens && Quickshell.screens.length > 0 ? [Quickshell.screens[0]] : []) : []
+        model: root.opened && Theme.primaryScreen ? [Theme.primaryScreen] : []
 
         PanelWindow {
             id: panelWindow

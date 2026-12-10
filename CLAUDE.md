@@ -179,8 +179,10 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   A Variants whose entries need more than the screen maps over
   `BarVariants.targetScreens` (HotZone, HoverPicker) instead of choosing
   screens itself.
-  Some `Quickshell.screens[0]` uses remain (GridPicker, BluetoothBar,
-  OmarchyMenu); don't copy them.
+  The primary monitor is `Theme.primaryScreen` (`primary_monitor` in
+  `config.toml`, else the first screen), which `primaryOnly` uses; never
+  `Quickshell.screens[0]`. GridPicker still sizes itself from
+  `screens[0]`; don't copy it.
 - Layout: `shell.qml` alone at the root; singletons in `services/`, shared
   pieces in `components/`, islands in `islands/`, JS in `models/`, the test
   panel in `dev/` (see Map). A file sees the uppercase `.qml` files of its

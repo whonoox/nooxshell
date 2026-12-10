@@ -45,6 +45,10 @@ one in `manifest.json`.
   coloured by whether each radio is on; a click expands that island as
   its shortcut's second press does. The `wifiBar` and `bluetoothBar`
   `expand` calls now share that one function with it.
+- Choose the primary monitor. `primary_monitor = "DP-1"` in `config.toml`
+  (a name from `hyprctl monitors`) moves Wi-Fi, Bluetooth, the network
+  corner and the notifications to that monitor, live. Unset, or a monitor
+  that is not connected, keeps the first one, as before.
 
 ### Fixed
 

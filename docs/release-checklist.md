@@ -10,17 +10,21 @@ twenty minutes on the live desktop. It grows with each pass of
 - pass 1, the P0 rows (every ticked P0 row; P0-18 and P0-19 were not
   ticked);
 - pass 2, every P1 row (idle cost) and the ticked P2 rows (refactor):
-  P2-01, P2-03, P2-04, P2-07, P2-10 and P2-11;
+  P2-01, P2-03, P2-04, P2-07, P2-10 and P2-11 (P2-05 came later, below);
 - pass 3, the directory move: P3-01 (`retiredFiles`), P2-02 (eight
   unused icons, which needed P3-01), P3-02 (root-relative asset paths),
   the three move commits P3-03 to P3-05, and P3-06 (docs);
 - pass 4, the ticked P4 rows: P4-01 (notification history), P4-03 (the
   power-profile switch), P4-08 (clickable workspace pills), P4-06 (hover
   to open) and P4-07 (the network corner), then the release commit,
-  `chore(release): 1.1.0`. P4-02, P4-04 and P4-05 were not ticked;
+  `chore(release): 1.1.0`. P4-02 and P4-04 were not ticked;
 - after your first test of 1.1.0: the history closes at once on Esc or a
   click off it (10.1.9–10.1.12), a body's `&amp;` shows as `&` (10.1.13),
-  and the left edge opens a volume/brightness picker (10.4.5–10.4.6a).
+  the left edge opens a volume/brightness picker (10.4.5–10.4.6a), and
+  the battery profiles no longer hang outside the island, take the arrow
+  keys, and hold the keyboard as the volume island does (10.2.11–10.2.17);
+- then two more plan rows: P2-05, one shared click-to-close overlay for
+  the other monitors (8.7), and P4-05, `primary_monitor` (10.6).
 
 The version is `1.1.0`, not tagged. The README's launch-video link now
 points at `releases/download/v1.1.0/nooxshell-launch.mp4`, which does not
@@ -311,6 +315,21 @@ islands closed.
 | 10.5.10 | Second monitor (skip without one): rest on its top-right corner; then expand Wi-Fi from the primary corner and click on the second monitor | nothing opens on the second monitor; the click there closes Wi-Fi (its twin-dismiss window), and the corner island is not in the way |
 | 10.5.11 | `hyprctl layers \| grep network-corner` while it shows; then look at its edge over a bright window | `network-corner-main` is listed, and its border is frosted like the other islands' |
 | 10.5.12 | Super+Ctrl+W twice and Super+Ctrl+B twice; `qs -p ~/.config/quickshell ipc call wifiBar expand` | unchanged: glance, then controller; the IPC call expands Wi-Fi |
+
+### 10.6 Primary monitor (P4-05)
+
+`primary_monitor` in `~/.config/quickshell/config.toml`. An update keeps
+your `config.toml`, so the key is not in it: add the line yourself.
+`hyprctl monitors` names your monitors (this laptop alone: `eDP-1`).
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 10.6.1 | Without the key: Super+Ctrl+W, Super+Ctrl+B, `notify-send test` | each opens on the first monitor, as before |
+| 10.6.2 | Add `primary_monitor = "DP-9"` (a monitor you do not have) and save; repeat 10.6.1 | the same as 10.6.1: an unknown name keeps the first monitor |
+| 10.6.3 | Set it to your own monitor's name (`"eDP-1"` here) and save; repeat 10.6.1 and rest on the top-right corner | the same again, on that monitor |
+| 10.6.4 | Second monitor (skip without one): set it to the second monitor's name and save, without restarting | within a second, Wi-Fi, Bluetooth, the network corner and new notifications use the second monitor; expand Wi-Fi there and click on the first: Wi-Fi closes |
+| 10.6.5 | Second monitor: unplug the one it names | they move to the first monitor; plug it back and they return |
+| 10.6.6 | Remove the line (or comment it out) and save | back to the first monitor |
 
 ## Static checks run for these passes
 

@@ -149,7 +149,7 @@ Scope {
                 if (screens[i].name === targetName) return screens[i]
             }
         }
-        return screens[0]
+        return Theme.primaryScreen
     }
 
     function screen() {
