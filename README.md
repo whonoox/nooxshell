@@ -314,7 +314,11 @@ current one filled in the brand color: a leaf for power saver, scales for
 balanced, and a speedometer for performance (only where the machine has
 one). A click switches to that profile at once, the same as
 `powerprofilesctl set`; a change made elsewhere shows there as well.
-Nothing else is on the panel.
+Nothing else is on the panel. While the profiles show they take the
+keyboard: `↑`/`↓` move the selection (it starts on the current profile,
+and the pointer moves it too), `Enter` switches to it and folds the
+profiles away, `Esc` closes the island. A click on any window hands the
+keyboard back.
 
 The island stays open while the pointer is on it and hides the usual time
 after it leaves. A third `Super+Ctrl+P` closes it; on a critical battery

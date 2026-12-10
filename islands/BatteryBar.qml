@@ -69,11 +69,14 @@ Scope{
     property bool hovered: false
 
     readonly property real columnWidth: Theme.sidePanelWidth - Theme.spacing - 2 * Theme.borderWidth
-    readonly property real expandedWidth: Theme.sidePanelWidth + root.columnWidth + Theme.spacing
+    // Room for the column, and for the selection halo around its buttons
+    // inside the island's wall.
+    readonly property real expandedWidth: Theme.sidePanelWidth + root.columnWidth + Theme.spacing + Theme.selectedHaloPad
 
     // Performance only where the daemon knows one (it needs a platform or
-    // CPU driver that has it). Each entry carries the count, so a button
-    // sizes itself without reaching outside its delegate.
+    // CPU driver that has it). Each entry carries the count and this
+    // island, so a button sizes itself and reaches the selection without
+    // reaching outside its delegate.
     readonly property var profiles: {
         const list = [
             { profile: PowerProfile.PowerSaver, glyph: "\u{f032a}" },
@@ -81,8 +84,69 @@ Scope{
         ]
         if (PowerProfiles.hasPerformanceProfile)
             list.push({ profile: PowerProfile.Performance, glyph: "\u{f04c5}" })
-        for (let i = 0; i < list.length; i++) list[i].count = list.length
+        for (let i = 0; i < list.length; i++) {
+            list[i].count = list.length
+            list[i].island = root
+        }
         return list
+    }
+
+    // The keyboard, while the profiles show. The selection starts on the
+    // current profile; the pointer moves it too, so keys and pointer agree.
+    property int selectedIndex: 0
+    // Exclusive for a moment, so Hyprland hands the keyboard over at once,
+    // then OnDemand, so a click on any window takes it back, as on the
+    // Wi-Fi island.
+    property bool focusPrimed: false
+
+    Timer {
+        id: focusPrime
+        interval: 75
+        onTriggered: if (root.isExpanded) root.focusPrimed = true
+    }
+
+    onIsExpandedChanged: {
+        root.focusPrimed = false
+        if (root.isExpanded) {
+            root.selectedIndex = root.currentIndex()
+            focusPrime.restart()
+        } else {
+            focusPrime.stop()
+        }
+    }
+
+    function currentIndex() {
+        for (let i = 0; i < root.profiles.length; i++) {
+            if (root.profiles[i].profile === PowerProfiles.profile) return i
+        }
+        return 0
+    }
+
+    // Up and Down pick, Enter switches to the pick and folds the profiles
+    // away (as Enter does on the volume island), Escape closes the island.
+    // Any of them restarts the auto-hide.
+    function handleKey(event) {
+        switch (event.key) {
+            case Qt.Key_Up:
+                root.selectedIndex = Math.max(0, root.selectedIndex - 1)
+                break
+            case Qt.Key_Down:
+                root.selectedIndex = Math.min(root.profiles.length - 1, root.selectedIndex + 1)
+                break
+            case Qt.Key_Return:
+            case Qt.Key_Enter:
+                PowerProfiles.profile = root.profiles[root.selectedIndex].profile
+                root.isExpanded = false
+                break
+            case Qt.Key_Escape:
+                root.close()
+                event.accepted = true
+                return
+            default:
+                return
+        }
+        autoHide.restart()
+        event.accepted = true
     }
 
     function expand() {
@@ -208,8 +272,26 @@ Scope{
 
             WlrLayershell.namespace: "battery-panel-main"
             WlrLayershell.layer: Theme.islandLayer
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: panelWindow.island.isExpanded && !panelWindow.island.hideBar
+                ? (panelWindow.island.focusPrimed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)
+                : WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
+
+            // Takes the keys while the profiles show (see keyboardFocus).
+            Item {
+                id: keyScope
+                focus: true
+                Keys.onPressed: function (event) {
+                    if (panelWindow.island.isExpanded) panelWindow.island.handleKey(event)
+                }
+
+                Connections {
+                    target: panelWindow.island
+                    function onIsExpandedChanged() {
+                        if (panelWindow.island.isExpanded) Qt.callLater(function () { keyScope.forceActiveFocus() })
+                    }
+                }
+            }
 
             // Wide enough for the profiles; the mask leaves all but the
             // island click-through.
@@ -421,10 +503,26 @@ Scope{
                                 topRightRadius: first ? Theme.rounding : 4
                                 bottomLeftRadius: last ? Theme.rounding : 4
                                 bottomRightRadius: last ? Theme.rounding : 4
-                                color: current ? Theme.brand : (profileMouse.containsMouse ? Theme.selectedFill : "transparent")
+                                readonly property bool selected: profileButton.modelData.island.selectedIndex === profileButton.index
+
+                                color: current ? Theme.brand : "transparent"
                                 border.width: current ? 0 : Theme.selectedBorderWidth
-                                border.color: profileMouse.containsMouse ? Theme.selectedBorder : Theme.tint(Theme.muted, 0.6)
+                                border.color: Theme.tint(Theme.muted, 0.6)
                                 Behavior on color { ColorAnimation { duration: Theme.durationXs } }
+
+                                // The selection, for the arrow keys and the
+                                // pointer alike; a halo, so the current
+                                // profile keeps its fill.
+                                SelectionHalo {
+                                    id: halo
+                                    active: profileButton.selected
+                                    // Concentric with each of the button's own
+                                    // corners, which differ top to bottom.
+                                    topLeftRadius: profileButton.topLeftRadius + halo.pad
+                                    topRightRadius: profileButton.topRightRadius + halo.pad
+                                    bottomLeftRadius: profileButton.bottomLeftRadius + halo.pad
+                                    bottomRightRadius: profileButton.bottomRightRadius + halo.pad
+                                }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -439,6 +537,9 @@ Scope{
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
+                                    onContainsMouseChanged: {
+                                        if (profileMouse.containsMouse) profileButton.modelData.island.selectedIndex = profileButton.index
+                                    }
                                     onClicked: PowerProfiles.profile = profileButton.modelData.profile
                                 }
                             }

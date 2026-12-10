@@ -242,6 +242,11 @@ Needs a battery. Start with the battery island hidden and note
 | 10.2.9 | `qs -p ~/.config/quickshell ipc show` | `batteryBar` lists `expand(): void` beside `open`, `toggle` and `close` |
 | 10.2.10 | Critical battery (on battery at 20 % or less; skip if you cannot): Super+Ctrl+P twice | the first press opens the column beside the pinned meter, the second folds it; the meter never hides |
 | 10.2.11 | Open the profiles and fold them again several times (click the meter), watching the island's left wall | the column slides out from under the wall as the island widens and back under it as it narrows; no button ever shows outside the island, not even half faded |
+| 10.2.12 | Super+Ctrl+P twice, then ↑ and ↓ without touching the mouse | a selection plate starts on the current profile (a ring around its fill) and moves with the keys; it stops at the top and bottom buttons |
+| 10.2.13 | Move it to another profile and press Enter; then `powerprofilesctl get` | the profiles fold back to the meter, the island hides after `hide_delay`, and `powerprofilesctl get` names the profile you picked |
+| 10.2.14 | Open the profiles, hover a button, then press ↓ | the selection follows the pointer, then the key, from where the pointer left it |
+| 10.2.15 | Open the profiles, press Esc | the whole island slides away and your typing goes back to the window you were in |
+| 10.2.16 | Open the profiles, click on a terminal and type | the terminal gets the typing at once; the island hides on its own as before |
 
 ### 10.3 Clickable workspace pills (P4-08)
 
