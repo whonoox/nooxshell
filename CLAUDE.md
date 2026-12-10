@@ -78,8 +78,8 @@ islands/                  one file per island, all mounted in shell.qml; `import
   WorkspaceBar TimeBar BatteryBar AudioBar BrightnessBar WifiBar BluetoothBar
   RoundedOverlay OmarchyMenu NotificationPanel WallpaperPicker ThemePicker
   ToggleBar CursorXRay TileGroups
-  NetworkCorner           the Wi-Fi/Bluetooth hover corner; takes the two bars by id from shell.qml
-  LevelsPicker            the volume/brightness hover picker (left edge), a HoverPicker, the same way
+  NetworkCorner           the Wi-Fi/Bluetooth hover corner, a HoverPicker; takes the two bars by id from shell.qml
+  LevelsPicker            the volume/brightness hover picker (left edge), the same way
   KeySounds — via LazyLoader `Qt.resolvedUrl("islands/KeySounds.qml")`, only while on
 models/                   plain JS, imported by path from an island: `import "../models/MenuModel.js" as MenuModel`
   AppSearch MenuModel NotificationLogic TileTree CursorGlyphs WifiModel BluetoothModel
@@ -175,7 +175,7 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   refactor.
 - Monitor targeting through `BarVariants`; no new hardcoded screen indices.
   A Variants whose entries need more than the screen maps over
-  `BarVariants.targetScreens` (HotZone, HoverPicker, NetworkCorner) instead of choosing
+  `BarVariants.targetScreens` (HotZone, HoverPicker) instead of choosing
   screens itself.
   Some `Quickshell.screens[0]` uses remain (GridPicker, BluetoothBar,
   OmarchyMenu); don't copy them.
