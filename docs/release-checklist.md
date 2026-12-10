@@ -30,12 +30,14 @@ twenty minutes on the live desktop. It grows with each pass of
 - and a new island, P4-09: the agents' usage limits on `Super+Ctrl+I`
   and in the top-right corner (10.7).
 
-The version is `1.1.0`, not tagged. The README's launch-video link now
-points at `releases/download/v1.1.0/nooxshell-launch.mp4`, which does not
-exist until the `v1.1.0` release is created with the video attached (the
-plan's release checklist, step 10); until then it is a dead link. The
-rest of that release checklist (clean-user install, update, uninstall,
-screenshots, merge, tag) is yours.
+`1.1.0` was released on 10 Dec 2026: `master` and `nightly` were
+fast-forwarded to the same commit, tagged `v1.1.0`, and the GitHub release
+carries the launch video the README links to. Not done before the tag, and
+still worth running: the clean-user install, the update from 1.0.4, the
+uninstall (the plan's release checklist, steps 4 to 7) and new
+screenshots. `nightly` was not bumped to a pre-release version, at the
+owner's request, so a nightly install reports `1.1.0` until the next
+feature lands there.
 
 **Pass 3 is the one change here that nothing could run before you do.**
 Every check an agent can make passed (see "Static checks"), but the moved

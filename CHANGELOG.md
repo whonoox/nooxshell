@@ -4,7 +4,10 @@ Notable changes to nooxshell. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the version is the
 one in `manifest.json`.
 
-## [1.1.0] — unreleased
+## [1.1.0] — 2026-12-10
+
+Everything since 1.0.4: the features that were on `nightly`, and the work
+on top of them.
 
 ### Added
 
@@ -59,6 +62,42 @@ one in `manifest.json`.
   (a name from `hyprctl monitors`) moves Wi-Fi, Bluetooth, the network
   corner and the notifications to that monitor, live. Unset, or a monitor
   that is not connected, keeps the first one, as before.
+- Tile groups. On a workspace with three or more tiled windows, a dot
+  sits on each split. Hover or click a dot to pick the windows on both
+  sides of it; `Super+Shift+Arrows` moves the picked group one step, and
+  dragging a dot onto a window or another dot trades the two.
+- Key sounds. `Super+Alt+K`, or the keyboard button on the toggles
+  island, plays a switch sound on every key press and release, on the
+  laptop's built-in speaker only; with them on, locking the screen plays
+  a lock click. `key_sound_volume` in `config.toml` sets how loud.
+- Every output device on the volume island. `Super+Ctrl+A`, or a click on
+  the meter, shows a column per device: `←`/`→` pick one, `↑`/`↓` set its
+  level, `Enter` switches the output to it. The mute key opens the island
+  instead of the stock OSD.
+- Reminders. `Super+Ctrl+R` opens a reminder input under the time; the
+  time island rings when one goes off and lists the pending ones when
+  expanded.
+- Emoji picker. `Super+Ctrl+E`, or `omarchy menu emoji`, opens the menu
+  as an emoji picker: type to search, `Enter` types it into the focused
+  window.
+- The toggles island shows more, and all at once. `Super+Ctrl+O` shows
+  every toggle, as an L in the bottom-left corner; a toggle changed from
+  the keyboard shows on its own. New on it: Caps Lock, the Fn lock on
+  laptops where it can be read (Dell, Lenovo IdeaPad), and the input
+  language (`Super+Alt+.` switches it).
+- NooxFont, the shell's own typeface, ships with it and sets every island
+  title and readout. The shell restarts when the system font changes.
+- One selection style for every island. In the Wi-Fi and Bluetooth lists
+  the row is the action: `Enter` or a click connects or disconnects.
+- New Wi-Fi and Bluetooth glyphs. The Wi-Fi glyph warns when the network
+  has no internet, and shows the down and up rates when expanded; the
+  Bluetooth glyph is the connected device's battery meter.
+- The X-Ray cursor takes the real cursor's shape.
+- Notifications draw icon-only action buttons for apps that ask for them
+  (the `action-icons` hint), and Do Not Disturb also mutes the sounds
+  apps play for notifications.
+- `nooxshell --version`. `nooxshell update` follows the branch the shell
+  was installed from.
 
 ### Fixed
 
@@ -114,6 +153,11 @@ one in `manifest.json`.
 
 **Islands and HUDs**
 
+- Every island is drawn above a fullscreen window. On the Top layer a
+  pinned island, such as a critical battery, was covered by any
+  fullscreen app.
+- The islands draw their border at the `gaps` width, so they keep the
+  windows' spacing.
 - The brightness HUD stays while the pointer is on it. Scrolling the
   wheel on it used to hide it under the pointer.
 - The brightness HUD follows focus to another monitor instead of

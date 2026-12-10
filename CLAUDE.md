@@ -4,18 +4,17 @@ A floating-island desktop shell for **Omarchy**, built on **Quickshell**. It
 layers scoop-shaped islands over the stock Omarchy desktop, follows the live
 Omarchy theme, and installs with one command plus a management CLI.
 
-**Version:** `1.1.0` (`manifest.json`), set by `chore(release): 1.1.0` on
-`blitz/next` and not tagged yet. `nightly` still says `1.1.0-nightly.1`, the
-pre-release tag 65 commits behind it. `master` is `1.0.4`; tags
-`v1.0.0`–`v1.0.4` are published. This machine runs Quickshell 0.3.2 and
-Hyprland 0.57.2 (`qs --version`, `hyprctl version`), the versions
-`QUICKSHELL_ARCHITECTURE.md` names.
+**Version:** `1.1.0` (`manifest.json`), released on 10 Dec 2026: the tag
+`v1.1.0` is on the commit `master` and `nightly` both point at. Tags
+`v1.0.0`–`v1.0.4`, `v1.1.0-nightly.1` and `v1.1.0` are published. This
+machine runs Quickshell 0.3.2 and Hyprland 0.57.2 (`qs --version`,
+`hyprctl version`), the versions `QUICKSHELL_ARCHITECTURE.md` names.
 
-**Branches:** `nightly` is where features land (checkpoint `d2f72d4`, 55
-commits ahead of `master`). `blitz/next` holds the four 1.1.0 passes, 64
-commits ahead of `nightly`, until it is merged there. `master` is what the
-one-line installer ships. Branch blitz work from `nightly`; never commit to
-`master` directly.
+**Branches:** `nightly` is where features land; `master` is what the
+one-line installer ships. At 1.1.0 the two are the same commit, and
+`blitz/next`, which held the 1.1.0 passes, was fast-forwarded into both. A
+release fast-forwards `master` to `nightly` and tags it; never commit to
+`master` directly. Branch blitz work from `nightly`.
 
 **Scale:** 37 QML files (~17.8k lines: `shell.qml` and 36 in `islands/`,
 `components/`, `services/` and `dev/`), 8 JS modules in `models/` (~2k
