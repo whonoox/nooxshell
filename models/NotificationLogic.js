@@ -94,10 +94,14 @@ function execArgvFromHints(hints) {
   return ""
 }
 
-// <b>, <i>, <u> and <a> survive; <img> is stripped because bodyImagesSupported is
-// not advertised, and a sender that emitted one would otherwise leave a broken
-// image placeholder. Everything else is escaped so a body can never inject
-// styled-text markup of its own.
+// <b>, <i> and <u> survive, and an <a>'s label; <img> is stripped because
+// bodyImagesSupported is not advertised, and a sender that emitted one would
+// otherwise leave a broken image placeholder. Everything else is escaped so a
+// body can never inject styled-text markup of its own.
+//
+// The server advertises body markup, so senders escape their text: "&" comes
+// as "&amp;" (Telegram does). An entity is read as the character it stands
+// for and escaped once; escaping its "&" again showed "&amp;" on the toast.
 function sanitizeBody(body) {
   var text = String(body || "")
   if (!text) return ""
@@ -106,14 +110,25 @@ function sanitizeBody(body) {
   var i = 0
   while (i < text.length) {
     var c = text.charAt(i)
+    if (c === "&") {
+      var entity = text.substring(i, i + 12).match(/^&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z]{2,6});/)
+      var decoded = entity ? decodeEntity(entity[1]) : ""
+      if (decoded) { out += escapeText(decoded); i += entity[0].length; continue }
+    }
     if (c !== "<") { out += escapeText(c); i++; continue }
 
     var close = text.indexOf(">", i)
     if (close === -1) { out += escapeText(c); i++; continue }
 
     var tag = text.substring(i + 1, close)
+    // "5 < 6 > 4" is text: a tag starts with a letter, or "/" and a letter.
+    if (!/^\/?[a-zA-Z]/.test(tag)) { out += escapeText(c); i++; continue }
     var lower = tag.toLowerCase().trim()
-    var name = lower.split(/[\s\/>]/)[0]
+    // A closing tag keeps its slash ("/b"); a self-closing one loses it
+    // ("br/" is "br"). Splitting on "/" first lost every closing tag, so a
+    // bold or italic run went on to the end of the body.
+    var closing = lower.charAt(0) === "/"
+    var name = (closing ? "/" : "") + (closing ? lower.substring(1) : lower).trim().split(/[\s\/>]/)[0]
 
     if (name === "img") { i = close + 1; continue }
     if (name === "br") { out += "<br>"; i = close + 1; continue }
@@ -125,22 +140,26 @@ function sanitizeBody(body) {
     if (name === "/i" || name === "/em") { out += "</i>"; i = close + 1; continue }
     if (name === "/u") { out += "</u>"; i = close + 1; continue }
 
-    // An <a href> keeps only the label: links are not activated by this panel,
-    // and rendering the href would invite the belief that they are.
-    if (name === "a") {
-      var end = lower.indexOf("</a>")
-      var label = ""
-      if (end !== -1) label = text.substring(close + 1, i + end)
-      out += escapeText(label.replace(/<[^>]*>/g, ""))
-      i = end === -1 ? close + 1 : i + end + 4
-      continue
-    }
-    if (name === "/a") { i = close + 1; continue }
+    // An <a href> keeps only the label, which is the text that follows it:
+    // links are not activated by this panel, and rendering the href would
+    // invite the belief that they are.
+    if (name === "a" || name === "/a") { i = close + 1; continue }
 
     // Unknown tag: drop the markup, keep nothing.
     i = close + 1
   }
   return out
+}
+
+// The character a body's entity stands for, or "" for one this does not know
+// (it is then shown as written).
+function decodeEntity(name) {
+  var named = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: "\u00a0" }
+  if (name.charAt(0) !== "#") return named[name.toLowerCase()] || ""
+  var code = name.charAt(1) === "x" || name.charAt(1) === "X"
+    ? parseInt(name.substring(2), 16) : parseInt(name.substring(1), 10)
+  if (!isFinite(code) || code <= 0 || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)) return ""
+  return String.fromCodePoint(code)
 }
 
 function escapeText(value) {

@@ -219,6 +219,7 @@ recorded (as in Omarchy's own service), so these steps name an app with
 | 10.1.10 | Super+Shift+Alt+, again, then click on a window or the desktop anywhere off the list | the list closes at once; that click does nothing else (as with the menu or Wi-Fi) |
 | 10.1.11 | Second monitor (skip without one): Super+Shift+Alt+,, then click on the other monitor | the list closes |
 | 10.1.12 | Without opening the history, `notify-send -a test "plain"`; while it shows, type in a terminal and click a window | the toast takes neither: typing and clicks reach the windows as before |
+| 10.1.13 | `notify-send -a test "Entities" "Tom &amp; Jerry, <b>bold</b> then plain, 5 < 6 > 4, it&#39;s"` | the body reads `Tom & Jerry, bold then plain, 5 < 6 > 4, it's`, with only "bold" in bold; the same in the history (Super+Shift+Alt+,) |
 
 ### 10.2 Power profile (P4-03)
 

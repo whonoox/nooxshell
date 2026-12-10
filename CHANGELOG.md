@@ -109,6 +109,11 @@ one in `manifest.json`.
   (Super+Ctrl+O), so a change made outside the shell shows.
 - Notifications received under Do Not Disturb no longer stay in memory
   for the rest of the session.
+- A notification body that writes `&` as `&amp;` (Telegram does) shows
+  `&`, not `&amp;`; the same goes for `&lt;`, `&quot;`, `&#39;` and the
+  like. Bold, italic and underlined text stops where the sender closes it
+  instead of running on to the end, and a `<` that starts no tag
+  (`5 < 6 > 4`) stays in the text.
 
 **Wallpaper and theme pickers**
 
