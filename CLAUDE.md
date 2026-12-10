@@ -142,6 +142,10 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   `services/Theme.qml`. About 26 hex/`Qt.rgba` literals remain outside it
   (most in ScoopTestPanel, BluetoothBar, NotificationPanel, CursorXRay,
   GridPicker). They are audit material, not precedent.
+- Two tokens are fixed on purpose, not read from the theme: `Theme.caution`
+  (gold) and `Theme.danger` (red), for warnings that must read as warnings
+  in any palette (the battery's low and critical charge, the agents'
+  meters). A theme's own `red`/`orange` may be shades of its accent.
 - `config.toml` values (rounding, gaps, opacity, hide delay, key volume) apply
   live and are pushed to Hyprland too. Keep both sides in sync.
 

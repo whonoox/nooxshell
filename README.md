@@ -258,7 +258,7 @@ island: every AI agent with usage limits (Claude, Codex, Gemini, Cursor
 and the rest Omarchy knows), its plan, and a meter per limit window with
 the share used as a percentage and the time until it resets. A model's
 own allowance on the same window, such as Claude's Fable weekly limit, is
-a tick on that meter. A meter turns yellow at 75% and red at 90%. When an
+a tick on that meter. A meter turns gold at 75% and red at 90%. When an
 agent's sign-in has lapsed, its line says so (in the words Omarchy uses,
 such as "Limits paused") and keeps the last known numbers.
 
@@ -345,7 +345,13 @@ click anywhere off the island closes it, on any monitor.
 
 The island stays open while the pointer is on it and hides the usual time
 after it leaves. A third `Super+Ctrl+P` closes it; on a critical battery
-the meter stays and only the profiles fold away. Over IPC, the
+the meter stays and only the profiles fold away.
+
+The meter's bottom bar turns gold at 25% and red at 20%, with the number,
+in every theme. At 20% or less on the battery the island comes out and
+stays until you plug in; it then leaves after the usual wait. The bolt
+shows whenever the machine is on the mains, and is red while the charge
+is still at 20% or less. Over IPC, the
 `batteryBar` target takes `open`, `expand` (straight to the profiles),
 `toggle` and `close`:
 `qs -p ~/.config/quickshell ipc call batteryBar expand`.

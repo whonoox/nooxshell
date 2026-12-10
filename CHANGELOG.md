@@ -126,6 +126,15 @@ one in `manifest.json`.
   (Super+Ctrl+O), so a change made outside the shell shows.
 - Notifications received under Do Not Disturb no longer stay in memory
   for the rest of the session.
+- A critical battery's island lets go when you plug in. It stays on
+  screen while the battery drains at 20% or less; plugged in, it could
+  stay for good, when the charger was reported in one order rather than
+  the other. It now leaves after the usual wait either way.
+- The battery's colours change with its number. They were decided on the
+  unrounded charge, so the island could read 20 and not be red yet, or 25
+  and not be gold yet.
+- The charging bolt is red again while the charge is still at 20% or
+  less; that bolt had become unreachable.
 - A notification body that writes `&` as `&amp;` (Telegram does) shows
   `&`, not `&amp;`; the same goes for `&lt;`, `&quot;`, `&#39;` and the
   like. Bold, italic and underlined text stops where the sender closes it
@@ -143,9 +152,11 @@ one in `manifest.json`.
 
 ### Changed
 
-- The battery pill's critical and low colours, and the placeholder
-  behind a picker card that is still loading, follow the Omarchy theme
-  instead of fixed red, orange and dark blue.
+- The placeholder behind a picker card that is still loading follows the
+  Omarchy theme instead of a fixed dark blue. The battery's low and
+  critical colours stay gold and red in every theme (a theme may define
+  its red and orange as shades of its accent); they are now the theme
+  tokens `caution` and `danger`, which the agents island's meters use too.
 - The README lists every bound key (Super+Ctrl+D, Super+Alt+N/M/C/I/L,
   the airplane key) and every `nooxshell` command. The architecture notes
   and the shims README match the code again.

@@ -269,7 +269,7 @@ own.
 | P0-21 | `ToggleState.qml:124-134` and `:525-533` have no restart on exit, unlike the Dell and input readers; night light (`:540-590`) is read at start and after an in-shell toggle only | Restart both subscribers with a growing delay; re-read night light when the toggle island shows | low | static; `systemctl --user restart pipewire-pulse`, mic mute still updates | S | [x] done (3d134f6) |
 | P0-22 | Docs drift. `QUICKSHELL_ARCHITECTURE.md`: `:68` says `qs ipc call menu` (the target is `omarchyMenu`); `:91` says islands use `WlrLayer.Top` (they use Overlay, `Theme.qml:74`); `:181` rule omits `toggle-panel-main` and `cursor-xray-main`; `:114` lists `shims/` under the config dir; `:236-255` shows an old `shell.qml`; the component table has no ToggleBar row; `:442-446` shows bare `qs log`. `README.md:178-196` omits Super+Ctrl+D, Super+Alt+N/M/C/I/L and the airplane key; `:273-278` lists 6 of 12 commands. `shims/README.md:17-28` omits `omarchy-menu-emoji`; `:98` calls `MENU_QS_TARGET` tunable (it is fixed at `_omarchy-menu-shim:14`). `PopoutCoordinator.qml:7` omits `audio` | Bring the three docs and the comment in line with the code. Built in pass 1, before the move: P3-06 rewrites the trees again (§3 tree, §5.1 `shell.qml`). The `qs 0.3.1` / Hyprland 0.56+ versions are left for the release commit | none (docs only) | read the diff | M | [x] done (b60accb) |
 | P0-23 | `OmarchyMenu.qml:1145`, `:1160` call `cancel()` for an action route while closed; `:1002` then sets `isDismissing`, and `:1531`, `:1547-1551` map a full-screen click-swallowing layer for 400 ms | Skip `beginClose()` when not open | low | static; `omarchy menu toggle <action id>` does not eat a click | S | [x] done (aaead5a) |
-| P0-24 | `BatteryBar.qml:240`, `:261` use `"red"` and `"orange"`; `Theme.urgent` and `Theme.orange` exist (`Theme.qml:52`, `:28`). `GridPicker.qml:469` uses `"#121420"` for an empty card | Use the theme tokens | low; the critical colour now follows the theme | static; drain to critical or force it, the pill uses the theme's red | S | [x] done (020943b) |
+| P0-24 | `BatteryBar.qml:240`, `:261` use `"red"` and `"orange"`; `Theme.urgent` and `Theme.orange` exist (`Theme.qml:52`, `:28`). `GridPicker.qml:469` uses `"#121420"` for an empty card | Use the theme tokens. Follow-up after the owner's test (10 Dec): the owner's theme defines `red` and `orange` as greens, so the warnings vanished; the battery now uses `Theme.danger` and `Theme.caution`, fixed red and gold in `Theme.qml` | low; the critical colour now follows the theme | static; drain to critical or force it, the pill uses the theme's red | S | [x] done (020943b) |
 | P0-25 | `WifiBar.qml:1870-1873`, `:1897-1900`: `onEntered` on the OK and Cancel buttons with no `hoverEnabled` | Add `hoverEnabled: true` | low | static; hovering OK moves the selection plate | S | [x] done (6df41db) |
 
 ### P1: idle cost
@@ -358,7 +358,10 @@ row only after checking it.
 
 - `AudioBar.qml:57`, `:410`: `pinnedScreen` may point at a removed monitor.
 - `BatteryBar.qml:42-74`: the critical pin may not release in one sequence
-  of UPower events.
+  of UPower events. **Confirmed and fixed (10 Dec):** plugging in at 20% or
+  less with the charge state arriving before `onBattery` left the island
+  pinned; `onCriticalBatteryChanged` now starts the wait when the pin
+  lets go.
 - `ToggleBar.qml:151-214`: the island may pop up at shell start when a
   toggle is already on.
 - `ToggleState.qml:222-227`: the stay-awake watch is on a directory; it is

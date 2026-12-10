@@ -22,7 +22,9 @@ twenty minutes on the live desktop. It grows with each pass of
   click off it (10.1.9–10.1.12), a body's `&amp;` shows as `&` (10.1.13),
   the left edge opens a volume/brightness picker (10.4.5–10.4.6a), and
   the battery profiles no longer hang outside the island, take the arrow
-  keys, and hold the keyboard as the volume island does (10.2.11–10.2.17);
+  keys, and hold the keyboard as the volume island does (10.2.11–10.2.17),
+  and a low or critical battery is gold or red again, lets go when you
+  plug in, and shows the red bolt (10.2.18–10.2.22);
 - then two more plan rows: P2-05, one shared click-to-close overlay for
   the other monitors (8.7), and P4-05, `primary_monitor` (10.6);
 - and a new island, P4-09: the agents' usage limits on `Super+Ctrl+I`
@@ -138,7 +140,7 @@ checks that no retired file is left).
 | 6.1 | Super+Ctrl+Space and press Escape at once, before the grid appears | the picker never appears, and the keyboard works straight away | P0-20 |
 | 6.2 | Super+Ctrl+Space, arrows, Escape | it zooms back into the wallpaper it opened on, as before | P0-20 |
 | 6.3 | Super+Shift+Ctrl+Space, pick a theme | it applies and every island changes colour, as before | P0-20 |
-| 6.4 | Laptops: Super+Ctrl+P | the pill looks as before at normal charge. Critical and low charge now use the theme's red and orange; check it when you next run low | P0-24 |
+| 6.4 | Laptops: Super+Ctrl+P | the pill looks as before at normal charge. Low and critical charge are gold and red in every theme (see 10.2.18–10.2.22, when you next run low) | P0-24 |
 
 ## 7. Idle cost (pass 2, 4 min)
 
@@ -255,6 +257,11 @@ Needs a battery. Start with the battery island hidden and note
 | 10.2.15 | Open the profiles, press Esc | the whole island slides away and your typing goes back to the window you were in |
 | 10.2.16 | Open the profiles, click on a terminal, then type | the click closes the island instead of reaching the terminal; the typing then goes to the terminal |
 | 10.2.17 | Open the profiles with `Super+Ctrl+P` twice and press ↓ straight away, without touching the mouse | the selection moves at once: the island has the keyboard as soon as the profiles show |
+| 10.2.18 | Next time the battery reads 25 to 21 on the battery: Super+Ctrl+P | the bottom bar is gold (not a shade of the theme), the three above it are dim, the number is in the brand color |
+| 10.2.19 | When it reaches 20 on the battery | the island comes out on its own and stays; the bottom bar and the number are red; it turns red exactly when the number becomes 20 |
+| 10.2.20 | While it is pinned: Super+Ctrl+P twice, then Esc | the profiles open and fold away; the meter stays |
+| 10.2.21 | Plug in at 20 or less | a red bolt on a gold bottom bar, the number back in the brand color, and the island slides away after `hide_delay` (it used to be able to stay for good). Above 20 the bolt is the usual one |
+| 10.2.22 | Unplug again at 20 or less | the island comes back and stays; no bolt |
 
 ### 10.3 Clickable workspace pills (P4-08)
 

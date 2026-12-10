@@ -380,7 +380,7 @@ Scope {
                                         anchors.right: parent.right
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: agentLine.modelData.status
-                                        color: Theme.yellow
+                                        color: Theme.caution
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 10
                                     }
@@ -424,8 +424,8 @@ Scope {
                                                 width: Math.max(meterRow.percent > 0 ? 2 : 0, track.width * meterRow.percent)
                                                 height: parent.height
                                                 radius: parent.radius
-                                                color: meterRow.percent >= 0.9 ? Theme.red
-                                                    : meterRow.percent >= 0.75 ? Theme.yellow
+                                                color: meterRow.percent >= 0.9 ? Theme.danger
+                                                    : meterRow.percent >= 0.75 ? Theme.caution
                                                     : Theme.brand
                                             }
 

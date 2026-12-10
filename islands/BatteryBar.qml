@@ -33,16 +33,29 @@ Scope{
     // the battery is not ready yet) for good, so the bolt never left and
     // the bar was never pinned on a critical battery.
     readonly property bool runningOnBattery: hasBattery && UPower.onBattery
+    // The charge as the readout shows it. The thresholds below are taken
+    // on this, not on the raw reading, so the colours change with the
+    // number: at 20.4% the island reads 20, and is critical.
+    readonly property int percent: battery ? Math.round(battery.percentage * 100) : 0
     // Only a draining battery is critical: a low reading on the mains is not
     // going to run out, and pinning the bar for it would never let go.
-    readonly property bool criticalBattery: runningOnBattery && battery.percentage <= 0.20
-    readonly property bool lowBattery: battery.percentage <= 0.25
-    readonly property bool mediumBattery: battery.percentage <= 0.50
-    readonly property bool highBattery: battery.percentage <= 0.75
+    readonly property bool criticalBattery: runningOnBattery && percent <= 20
+    readonly property bool lowBattery: percent <= 25
+    readonly property bool mediumBattery: percent <= 50
+    readonly property bool highBattery: percent <= 75
 
     onCriticalBatteryChanged: {
         if (criticalBattery) {
             root.hideBar = false
+            // Pinned. A wait the unplugging started just before (see
+            // reveal) would only fold the profiles, and none are open.
+            if (!root.isExpanded) autoHide.stop()
+        } else if (!root.hideBar) {
+            // Plugged in: the pin lets go, after the usual wait. UPower
+            // sends the charge state and "on the mains" separately; when
+            // the state came first, reveal() ran while this was still
+            // critical, started no wait, and the island stayed for good.
+            autoHide.restart()
         }
     }
 
@@ -357,6 +370,13 @@ Scope{
                     onHoveredChanged: panelWindow.island.hovered = pillHover.hovered
                 }
 
+                // A window that goes while the pointer is on it (focus
+                // moved to another monitor) never reports the pointer
+                // leaving, and the island would wait on it for good.
+                Component.onDestruction: {
+                    if (pillHover.hovered && panelWindow.island) panelWindow.island.hovered = false
+                }
+
                 NumberAnimation {
                     id: slideAnim
                     target: pillContainer
@@ -428,8 +448,8 @@ Scope{
                         Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                     }
                     Text {
-                        text: Math.round(root.battery.percentage * 100)
-                        color: root.criticalBattery ? Theme.urgent : Theme.brand
+                        text: root.percent
+                        color: root.criticalBattery ? Theme.danger : Theme.brand
                         font.family: Theme.displayFont
                         font.pixelSize: Theme.readoutSize
                         font.weight: Theme.titleWeight
@@ -450,7 +470,7 @@ Scope{
                         bottomRightRadius: Theme.rounding
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        color: root.criticalBattery ? Theme.urgent : root.lowBattery ? Theme.orange : Theme.brand
+                        color: root.criticalBattery ? Theme.danger : root.lowBattery ? Theme.caution : Theme.brand
                         Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                     }
                 }
@@ -463,7 +483,11 @@ Scope{
                     // On the mains, charging or not, so a battery that never
                     // charges past a few percent still shows it is plugged in.
                     visible: root.hasBattery && !root.runningOnBattery
-                    source: root.criticalBattery ? Quickshell.shellPath("decorations/lightning-fill-red.svg") : Quickshell.shellPath("decorations/lightning-fill.svg")
+                    // Red while the charge is still at the critical mark.
+                    // Not criticalBattery: that is never true on the
+                    // mains, the only place the bolt shows, so the red
+                    // bolt had been unreachable.
+                    source: root.percent <= 20 ? Quickshell.shellPath("decorations/lightning-fill-red.svg") : Quickshell.shellPath("decorations/lightning-fill.svg")
                     width: 14
                     height: 14
                     sourceSize.width: 14

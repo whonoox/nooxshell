@@ -51,6 +51,14 @@ QtObject {
     property color muted: isLight ? "#a0aec0" : "#2d3450"
     property color urgent: red
 
+    // The two warnings that mean the same in every theme: gold for a low
+    // charge, red for a critical one. They are fixed, not taken from the
+    // palette: a theme is free to make its "red" and "orange" shades of
+    // its accent (a monochrome theme does), and a warning that blends into
+    // the meter it is drawn on warns of nothing.
+    readonly property color caution: "#ffa500"
+    readonly property color danger: "#ff0000"
+
     // The one selection state every island shares: whatever the keyboard
     // cursor or the pointer is on sits on a plate of selectedFill edged in
     // selectedBorder. A plain item (a row, a neutral button) takes the plate
