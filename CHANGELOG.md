@@ -45,6 +45,15 @@ one in `manifest.json`.
   coloured by whether each radio is on; a click expands that island as
   its shortcut's second press does. The `wifiBar` and `bluetoothBar`
   `expand` calls now share that one function with it.
+- Agents. `Super+Ctrl+I`, or a robot added to the top-right corner's
+  picker, opens an island listing every AI agent with usage limits
+  (Claude, Codex, Gemini, Cursor, …): its plan, and per limit window a
+  meter, the share used as a percentage, and the time until it resets.
+  It reads the usage records Omarchy's agents panel uses, and refreshes
+  them once when they are over five minutes old. `Super+Ctrl+I` was
+  Omarchy's idle toggle, which the shell had unbound (stay awake is
+  `Super+Alt+I`). The `agentsBar` IPC target and `nooxshell toggle agents`
+  are new.
 - Choose the primary monitor. `primary_monitor = "DP-1"` in `config.toml`
   (a name from `hyprctl monitors`) moves Wi-Fi, Bluetooth, the network
   corner and the notifications to that monitor, live. Unset, or a monitor

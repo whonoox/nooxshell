@@ -46,6 +46,7 @@ M.bindings = {
   { key = "SUPER + CTRL + E", desc = "Emojis", dispatch = "quickshell:emojiToggle" },
   { key = "SUPER + CTRL + W", desc = "Wifi HUD and Panel", dispatch = "quickshell:wifiToggle" },
   { key = "SUPER + CTRL + B", desc = "Bluetooth HUD and Panel", dispatch = "quickshell:bluetoothToggle" },
+  { key = "SUPER + CTRL + I", desc = "Agents usage", dispatch = "quickshell:agentsToggle" },
   { key = "SUPER + CTRL + T", desc = "Time HUD and Panel", dispatch = "quickshell:timeToggle" },
   { key = "SUPER + CTRL + P", desc = "Power HUD and Panel", dispatch = "quickshell:batteryToggle" },
   { key = "SUPER + CTRL + D", desc = "Brightness HUD and Panel", dispatch = "quickshell:brightnessToggle" },
@@ -73,10 +74,10 @@ M.listen_bindings = {
 }
 
 -- Omarchy keys the shell has moved elsewhere, dropped so they do nothing.
---   Super+Ctrl+I   Omarchy's idle lock toggle; stay awake is Super+Alt+I,
---                  on the toggles island.
+-- None today: Super+Ctrl+I, Omarchy's idle lock toggle (stay awake is
+-- Super+Alt+I, on the toggles island), now opens the agents island, and
+-- M.bindings unbinds a key before binding it.
 M.unbindings = {
-  "SUPER + CTRL + I",
 }
 
 -- Hardware keys. Omarchy binds these to the same command names by default;
@@ -101,7 +102,7 @@ M.hardware_bindings = {
 --
 -- Only the panel surfaces are listed. The full-screen backdrops
 -- (quickshell-wallpaper-grid), the invisible twin-dismiss catchers
--- (*-panel-twin-dismiss: wifi, bluetooth, audio, battery, notification) and the hover
+-- (*-panel-twin-dismiss: wifi, bluetooth, agents, audio, battery, notification) and the hover
 -- strips (quickshell-hot-zone) are deliberately excluded: they are opaque
 -- or fully transparent, so blurring them does nothing but costs a pass.
 M.island_namespaces = {
@@ -109,6 +110,7 @@ M.island_namespaces = {
   "time-panel-main",
   "wifi-panel-main",
   "bluetooth-panel-main",
+  "agents-panel-main",
   "network-corner-main",
   "audio-panel-main",
   "brightness-panel-main",

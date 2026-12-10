@@ -210,8 +210,8 @@ Scope {
 
     // A glance from a connection event, not from the user. Claiming would
     // close whatever popout the user has open (PopoutCoordinator), so over
-    // the menu it shows unclaimed, and over the Bluetooth panel, which shares
-    // this corner, it is skipped.
+    // the menu it shows unclaimed, and over the Bluetooth or agents panel,
+    // which share this corner, it is skipped.
     function autoRevealGlance() {
         if (root.isExpanded) return
         var holder = PopoutCoordinator.active
@@ -219,7 +219,7 @@ Scope {
             root.revealGlance()
             return
         }
-        if (holder === "bluetooth") return
+        if (holder === "bluetooth" || holder === "agents") return
         root.hudVisible = true
         autoHideTimer.restart()
     }

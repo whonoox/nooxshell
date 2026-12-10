@@ -51,10 +51,12 @@ Scope {
     }
     WifiBar { id: wifiBar }
     BluetoothBar { id: bluetoothBar }
-    // Hover to open for the corner the two share.
+    AgentsBar { id: agentsBar }
+    // Hover to open for the corner the three share.
     NetworkCorner {
         wifi: wifiBar
         bluetooth: bluetoothBar
+        agents: agentsBar
     }
     RoundedOverlay{}
     OmarchyMenu{}

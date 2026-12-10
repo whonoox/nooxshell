@@ -24,7 +24,9 @@ twenty minutes on the live desktop. It grows with each pass of
   the battery profiles no longer hang outside the island, take the arrow
   keys, and hold the keyboard as the volume island does (10.2.11–10.2.17);
 - then two more plan rows: P2-05, one shared click-to-close overlay for
-  the other monitors (8.7), and P4-05, `primary_monitor` (10.6).
+  the other monitors (8.7), and P4-05, `primary_monitor` (10.6);
+- and a new island, P4-09: the agents' usage limits on `Super+Ctrl+I`
+  and in the top-right corner (10.7).
 
 The version is `1.1.0`, not tagged. The README's launch-video link now
 points at `releases/download/v1.1.0/nooxshell-launch.mp4`, which does not
@@ -330,6 +332,25 @@ your `config.toml`, so the key is not in it: add the line yourself.
 | 10.6.4 | Second monitor (skip without one): set it to the second monitor's name and save, without restarting | within a second, Wi-Fi, Bluetooth, the network corner and new notifications use the second monitor; expand Wi-Fi there and click on the first: Wi-Fi closes |
 | 10.6.5 | Second monitor: unplug the one it names | they move to the first monitor; plug it back and they return |
 | 10.6.6 | Remove the line (or comment it out) and save | back to the first monitor |
+
+### 10.7 Agents (P4-09)
+
+Compare with Omarchy's own agents panel on the bar, which draws the same
+records.
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 10.7.1 | Super+Ctrl+I | an island slides down from the top-right corner: "Agents", then a line per agent with limits (here Gemini, Claude, Cursor), each with its mark, name, plan, and a meter per window with its percentage and time to reset; the numbers match the stock panel's (its percentage is on hover) |
+| 10.7.2 | Look at Claude's Weekly meter | a small tick on it where the Fable weekly allowance stands |
+| 10.7.3 | Look at the header's right corner | "updating" for a few seconds if the records were over 5 minutes old, then "just now"; otherwise how old they are |
+| 10.7.4 | Press Esc; open it again and click anywhere off it | each closes it; then type: the keyboard is back where it was |
+| 10.7.5 | Open it, then press Super+Ctrl+W | the agents island goes and the Wi-Fi glance shows; Super+Ctrl+I again closes Wi-Fi and brings the agents back |
+| 10.7.6 | Rest on the top-right corner | three buttons: Wi-Fi, Bluetooth, and a robot; the robot opens the agents island |
+| 10.7.7 | With it open, wait a minute | the times to reset count down; the island stays until closed |
+| 10.7.8 | `nooxshell toggle agents`, twice; `qs -p ~/.config/quickshell ipc call agentsBar refresh` while it is open | opens, then closes; the refresh shows "updating", then "just now" |
+| 10.7.9 | `hyprctl layers \| grep agents-panel` while it shows; look at its edge over a bright window | `agents-panel-main` is listed, and its border is frosted like the other islands' |
+| 10.7.10 | Close it and wait 10 s; `pgrep -af omarchy-agent-usage` | nothing from the shell: no update runs while it is closed (the stock panel's own 15-minute refresh may show up) |
+| 10.7.11 | `hyprctl binds \| grep -B1 -A4 agentsToggle` | Super+Ctrl+I is bound to `quickshell:agentsToggle`, and nothing else is on that key |
 
 ## Static checks run for these passes
 

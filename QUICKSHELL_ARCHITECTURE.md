@@ -166,6 +166,7 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
       - Every key Omarchy binds to a menu route is taken over, not just `SUPER + SPACE`: from 4.5 Omarchy dispatches them to its `omarchy.menu` plugin, which the installer disables, so a key left out would open nothing.
       - `SUPER + CTRL + W`: `quickshell:wifiToggle`
       - `SUPER + CTRL + B`: `quickshell:bluetoothToggle`
+      - `SUPER + CTRL + I`: `quickshell:agentsToggle` (the agents island)
       - `SUPER + CTRL + T`: `quickshell:timeToggle`
       - `SUPER + CTRL + P`: `quickshell:batteryToggle`
       - `SUPER + CTRL + SPACE`: `quickshell:wallpaperToggle`
@@ -173,7 +174,7 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
       - `SUPER + ALT + N`: `quickshell:notifToggle` (Notification DND: hides toasts and mutes app notification sounds via `bin/notification-sounds`)
       - `SUPER + ALT + M`: `quickshell:micToggle` (Microphone mute)
       - `SUPER + ALT + C`: `quickshell:cursorXRayToggle` (Cursor X-Ray mode)
-      - `SUPER + ALT + I`: `quickshell:stayAwakeToggle` (Stay awake / idle inhibition). Omarchy's own idle toggle on `SUPER + CTRL + I` is unbound.
+      - `SUPER + ALT + I`: `quickshell:stayAwakeToggle` (Stay awake / idle inhibition). Omarchy's own idle toggle on `SUPER + CTRL + I` is replaced by `quickshell:agentsToggle`.
       - `SUPER + ALT + L`: `quickshell:nightLightToggle` (Night light blue light filter)
       - `XF86RFKill`: `quickshell:airplaneToggle` (Airplane mode all radios)
       - `Caps_Lock`: `quickshell:capsLockChanged`, bound `non_consuming` (the key still locks) from `M.listen_bindings`, which are not unbound first. Not a key for the user: it tells the toggles island to read the Caps Lock LED, which it otherwise polls only every 5 s.
@@ -437,7 +438,8 @@ The following diagram illustrates the screen positions of each component in this
 | [`islands/TimeBar.qml`](islands/TimeBar.qml) | `topCenter` | Hourly glance, `SUPER + CTRL + T`, IPC (`timeBar toggle`), or an Omarchy reminder: `SUPER + CTRL + R` opens the reminder input beneath the time, `services/Reminders.qml` takes reminder notifications off the toast stack; the island rings the alarm when one goes off and lists pending ones when expanded |
 | [`islands/WifiBar.qml`](islands/WifiBar.qml) | `topRight` | `SUPER + CTRL + W`, IPC (`wifiBar toggle`), or connecting state |
 | [`islands/BluetoothBar.qml`](islands/BluetoothBar.qml) | `topRight` | `SUPER + CTRL + B` or IPC (`bluetoothBar toggle`) |
-| [`islands/NetworkCorner.qml`](islands/NetworkCorner.qml) | `topRight` | Hovering the top-right corner (the two bars above share it): a `components/HoverPicker.qml` row with a Wi-Fi and a Bluetooth glyph coloured by radio state; a click calls that bar's `expand()`. Takes the two bars as required properties from `shell.qml`; primary screen only, like them |
+| [`islands/AgentsBar.qml`](islands/AgentsBar.qml) | `topRight` | `SUPER + CTRL + I`, IPC (`agentsBar toggle`), or the network corner: each AI agent with limits, a meter, percentage and reset time per window. A display of Omarchy's usage records (`~/.local/state/omarchy/agents/usage/*.json`, read with one `jq` call on open and every 30 s while open; `models/AgentsModel.js` applies the stock agents panel's window rules); runs `omarchy-agent-usage-update --limits-only` once per opening when the newest record is over 5 minutes old. Claims `agents` in `PopoutCoordinator`; Exclusive keyboard while open (Esc), full-screen click-to-close, `TwinDismiss` on other monitors; primary screen only. Nothing runs while closed |
+| [`islands/NetworkCorner.qml`](islands/NetworkCorner.qml) | `topRight` | Hovering the top-right corner (the three islands above share it): a `components/HoverPicker.qml` row with a Wi-Fi and a Bluetooth glyph coloured by radio state and the agents' robot; a click calls that bar's `expand()` or `AgentsBar.show()`. Takes the three as required properties from `shell.qml`; primary screen only, like them |
 | [`islands/AudioBar.qml`](islands/AudioBar.qml) | `centerLeft` | Hardware volume keys via shim or `omarchy audio` commands; `Super+Ctrl+A` (or a click on the meter) expands one column per output device, read by `bin/audio-outputs` |
 | [`islands/BrightnessBar.qml`](islands/BrightnessBar.qml) | `centerLeft` | Hardware brightness keys via shim, or `SUPER + CTRL + D` |
 | [`islands/LevelsPicker.qml`](islands/LevelsPicker.qml) | `centerLeft` | Hovering the middle of the left edge (the two bars above share it): a `components/HoverPicker.qml` column with the volume glyph (muted state) and the brightness glyph; a click calls `AudioBar.cycle()` or `BrightnessBar.open()`, their shortcuts' functions |

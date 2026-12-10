@@ -17,12 +17,12 @@ commits ahead of `nightly`, until it is merged there. `master` is what the
 one-line installer ships. Branch blitz work from `nightly`; never commit to
 `master` directly.
 
-**Scale:** 36 QML files (~17.4k lines: `shell.qml` and 35 in `islands/`,
-`components/`, `services/` and `dev/`), 7 JS modules in `models/` (~1.9k
-lines), a 755-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
-`uninstall.sh` (550 lines), Hyprland Lua (750 lines), 13 command shims, 9
+**Scale:** 37 QML files (~17.8k lines: `shell.qml` and 36 in `islands/`,
+`components/`, `services/` and `dev/`), 8 JS modules in `models/` (~2k
+lines), a 756-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
+`uninstall.sh` (550 lines), Hyprland Lua (752 lines), 13 command shims, 9
 helpers in `bin/` (8 scripts and one binary), and one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
-`bin/cursor-tracker`). The manifest installs 113 files: 96 `files` entries
+`bin/cursor-tracker`). The manifest installs 115 files: 98 `files` entries
 plus `fonts` (2), `shims` (13), `hypr.module`, and `cli`.
 
 **Do not touch:** `fonts/NooxFont-Regular.ttf` is modified in the working tree.
@@ -62,7 +62,7 @@ shell.qml                 root Scope, the only QML file at the root: mounts ever
 config.toml               user settings, applied live (manifest `preserve: true`: never overwritten)
 services/                 the four singletons (`pragma Singleton`), and only those; `import qs.services`
   Theme.qml               live colours from Omarchy + IPC; reads config.toml via Quickshell.shellPath
-  PopoutCoordinator.qml   mutual exclusion: claim/release (wifi, bluetooth, menu, audio while
+  PopoutCoordinator.qml   mutual exclusion: claim/release (wifi, bluetooth, agents, menu, audio while
                           expanded), claimHud (audio, brightness)
   ToggleState.qml         shared toggle state for ToggleBar (11 `property Process` probes/subscribers)
   Reminders.qml           reminder service used by TimeBar, OmarchyMenu, NotificationPanel
@@ -80,11 +80,13 @@ islands/                  one file per island, all mounted in shell.qml; `import
   WorkspaceBar TimeBar BatteryBar AudioBar BrightnessBar WifiBar BluetoothBar
   RoundedOverlay OmarchyMenu NotificationPanel WallpaperPicker ThemePicker
   ToggleBar CursorXRay TileGroups
-  NetworkCorner           the Wi-Fi/Bluetooth hover corner, a HoverPicker; takes the two bars by id from shell.qml
+  AgentsBar               AI agents' usage limits (Super+Ctrl+I): reads Omarchy's records in
+                          ~/.local/state/omarchy/agents/usage/, runs omarchy-agent-usage-update when stale
+  NetworkCorner           the Wi-Fi/Bluetooth/agents hover corner, a HoverPicker; takes the three by id from shell.qml
   LevelsPicker            the volume/brightness hover picker (left edge), the same way
   KeySounds — via LazyLoader `Qt.resolvedUrl("islands/KeySounds.qml")`, only while on
 models/                   plain JS, imported by path from an island: `import "../models/MenuModel.js" as MenuModel`
-  AppSearch MenuModel NotificationLogic TileTree CursorGlyphs WifiModel BluetoothModel
+  AppSearch MenuModel NotificationLogic TileTree CursorGlyphs WifiModel BluetoothModel AgentsModel
 dev/ScoopTestPanel.qml    geometry test panel (IPC `scoopTest`); `import qs.dev`. Mounted in shell.qml
                           and shipped; "dev only" in purpose, not removable without the owner
 decorations/              SVG icons            sounds/{keys,lock}/   key and lock sounds
@@ -145,11 +147,11 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
 
 ## Public surface — do not rename casually
 
-- **IPC targets:** `shell`, `omarchyMenu`, `wifiBar`, `bluetoothBar`,
+- **IPC targets:** `shell`, `omarchyMenu`, `wifiBar`, `bluetoothBar`, `agentsBar`,
   `timeBar`, `audioBar`, `batteryBar`, `brightnessBar`, `wallpaperPicker`,
   `themePicker`, `notifications`, `cursorXRay`, `toggleBar` (+ `scoopTest`, dev).
 - **CLI:** `start stop restart log status doctor [--fix] toggle <module> ping
-  update uninstall version help`. Toggle modules: `menu wifi bluetooth time
+  update uninstall version help`. Toggle modules: `menu wifi bluetooth agents time
   audio battery brightness wallpaper theme notifications cursor xray notif mic
   awake fnlock airplane nightlight keys`.
 - **Global shortcut names:** each `GlobalShortcut { name: … }` is bound as

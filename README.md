@@ -185,6 +185,7 @@ line, restores `shell.json`, and brings the stock Omarchy shell back up.
 | `Super+Ctrl+E` | Emoji picker on the menu: type to search, arrows to pick, `Enter` to type it into the focused window |
 | `Super+Ctrl+W` | Wi-Fi |
 | `Super+Ctrl+B` | Bluetooth |
+| `Super+Ctrl+I` | Agents: each AI agent's usage limits, `Esc` or a click outside to close |
 | `Super+Ctrl+T` | Time |
 | `Super+Ctrl+P` | Battery; again for the power profile, a third time to close |
 | `Super+Ctrl+D` | Brightness |
@@ -197,7 +198,7 @@ line, restores `shell.json`, and brings the stock Omarchy shell back up.
 | `Super+Shift+Alt+,` | Notification history (Omarchy's own binding) |
 | `Super+Alt+M` | Microphone mute |
 | `Super+Alt+C` | Cursor X-Ray on or off |
-| `Super+Alt+I` | Stay awake on or off (Omarchy's `Super+Ctrl+I` is unbound) |
+| `Super+Alt+I` | Stay awake on or off (Omarchy's idle toggle on `Super+Ctrl+I` is replaced by the agents island) |
 | `Super+Alt+L` | Night light on or off |
 | `Super+Alt+K` | Key sounds on or off |
 | `Super+Alt+.` | Next input language (Fcitx), shown on the toggles island |
@@ -233,14 +234,15 @@ Omarchy's own bar stay above them, so neither loses its edge. The
 wallpaper and theme pickers, which fill the screen, have no edge. Set
 `hover_open = false` in `config.toml` to turn all of it off.
 
-Wi-Fi and Bluetooth come out of the same top-right corner, so resting
-there opens a small island with both glyphs, each in the brand color while
-that radio is on and grey while it is off. Click one to expand that island,
-as a second press of `Super+Ctrl+W` or `Super+Ctrl+B` does. It goes when
-the pointer leaves it, or when either island opens on its own; the
-shortcuts still open each island directly. Like the two islands, it is on
-the primary monitor only: the first one, or the one `primary_monitor` in
-`config.toml` names.
+Wi-Fi, Bluetooth and the agents island come out of the same top-right
+corner, so resting there opens a small island with a glyph for each: Wi-Fi
+and Bluetooth in the brand color while that radio is on and grey while it
+is off, then the agents' robot. Click one to open that island, as a second
+press of `Super+Ctrl+W` or `Super+Ctrl+B`, or `Super+Ctrl+I`, does. It
+goes when the pointer leaves it, or when one of the islands opens on its
+own; the shortcuts still open each island directly. Like the islands, it
+is on the primary monitor only: the first one, or the one
+`primary_monitor` in `config.toml` names.
 
 Volume and brightness share the middle of the left edge, so resting there
 opens the same kind of picker, a column of two glyphs: the speaker (crossed
@@ -248,6 +250,26 @@ out and grey while the output is muted) and the sun. Click the speaker for
 the volume island with every output device, as `Super+Ctrl+A` opens it, or
 the sun for the brightness HUD, as `Super+Ctrl+D`. While either one is
 already showing, the edge opens nothing.
+
+## Agents
+
+`Super+Ctrl+I`, or the robot in the top-right corner, opens the agents
+island: every AI agent with usage limits (Claude, Codex, Gemini, Cursor
+and the rest Omarchy knows), its plan, and a meter per limit window with
+the share used as a percentage and the time until it resets. A model's
+own allowance on the same window, such as Claude's Fable weekly limit, is
+a tick on that meter. A meter turns yellow at 75% and red at 90%. When an
+agent's sign-in has lapsed, its line says so (in the words Omarchy uses,
+such as "Limits paused") and keeps the last known numbers.
+
+The numbers are Omarchy's: `omarchy-agent-usage-update` writes them to
+`~/.local/state/omarchy/agents/usage/`, and Omarchy's own agents panel
+draws the same files. The island reads them when it opens and, when they
+are more than five minutes old, runs that command once (limits only),
+showing "updating" in its corner until the new numbers land. The order is
+the agents panel's, if you have dragged its lines. `Esc` or a click
+anywhere off the island closes it. Over IPC, the `agentsBar` target takes
+`toggle`, `open`, `close` and `refresh`.
 
 ## Workspace bar
 
@@ -381,7 +403,7 @@ nooxshell doctor [--fix]  # check for stray instances, stale files and theme pro
 nooxshell start | stop | restart
 nooxshell ping            # does the shell answer over IPC
 nooxshell log [-f] [-n N] # this shell's log; -f follows
-nooxshell toggle <module> # menu, wifi, bluetooth, time, audio, battery, brightness,
+nooxshell toggle <module> # menu, wifi, bluetooth, agents, time, audio, battery, brightness,
                           # wallpaper, theme, notifications, cursor, xray, notif,
                           # mic, awake, fnlock, airplane, nightlight, keys
 nooxshell update          # pull the newest revision and restart

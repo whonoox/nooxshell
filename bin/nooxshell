@@ -18,6 +18,7 @@ declare -A IPC_TARGETS=(
   [menu]="omarchyMenu"
   [wifi]="wifiBar"
   [bluetooth]="bluetoothBar"
+  [agents]="agentsBar"
   [time]="timeBar"
   [audio]="audioBar"
   [battery]="batteryBar"
@@ -94,7 +95,7 @@ Commands:
   version              Show the installed version (also --version, -V)
   help                 Show this help
 
-Modules: menu, wifi, bluetooth, time, audio, battery, brightness,
+Modules: menu, wifi, bluetooth, agents, time, audio, battery, brightness,
          wallpaper, theme, notifications, cursor, xray, notif, mic,
          awake, fnlock, airplane, nightlight, keys
 
