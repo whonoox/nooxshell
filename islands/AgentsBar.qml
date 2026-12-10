@@ -402,7 +402,9 @@ Scope {
                                             id: windowName
                                             anchors.left: parent.left
                                             anchors.verticalCenter: parent.verticalCenter
-                                            width: 64
+                                            // Room for "Named models", the
+                                            // longest a collector sends.
+                                            width: 86
                                             elide: Text.ElideRight
                                             text: meterRow.modelData.title
                                             color: Theme.lightForeground
@@ -427,25 +429,6 @@ Scope {
                                                 color: meterRow.percent >= 0.9 ? Theme.danger
                                                     : meterRow.percent >= 0.75 ? Theme.caution
                                                     : Theme.brand
-                                            }
-
-                                            // A model's own allowance on the
-                                            // same clock (Claude's Fable
-                                            // weekly): a tick where it stands.
-                                            Repeater {
-                                                model: meterRow.modelData.scoped
-
-                                                delegate: Rectangle {
-                                                    id: tick
-                                                    required property var modelData
-                                                    visible: tick.modelData.percent > 0
-                                                    x: Math.round((parent ? parent.width : 0) * tick.modelData.percent) - 1
-                                                    y: -3
-                                                    width: 2
-                                                    height: (parent ? parent.height : 0) + 6
-                                                    radius: 1
-                                                    color: Theme.foreground
-                                                }
                                             }
                                         }
 

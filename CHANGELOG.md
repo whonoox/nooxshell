@@ -49,6 +49,7 @@ one in `manifest.json`.
   picker, opens an island listing every AI agent with usage limits
   (Claude, Codex, Gemini, Cursor, …): its plan, and per limit window a
   meter, the share used as a percentage, and the time until it resets.
+  A model's own allowance (Claude's Fable weekly) has a meter of its own.
   It reads the usage records Omarchy's agents panel uses, and refreshes
   them once when they are over five minutes old. `Super+Ctrl+I` was
   Omarchy's idle toggle, which the shell had unbound (stay awake is

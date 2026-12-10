@@ -5,8 +5,10 @@
 // omarchy-agent-usage-update). The rules are the stock agents panel's
 // (/usr/share/omarchy/shell/plugins/agents/Panel.qml, limitWindows and
 // displayWindows), kept to what the island shows: one line per agent with
-// limits, one meter per window, and a model's own allowance on the same
-// clock ("Fable Weekly") as a tick on that window's meter.
+// limits and one meter per window. A model's own allowance ("Fable
+// Weekly") gets a meter too, under the window whose clock it runs on and
+// named for the model; the stock panel draws it as a tick on that
+// window's meter, where its number only shows on hover.
 
 // The window a limit belongs to. A collector that knows says so in
 // `title`; otherwise it is read from the label, as the stock panel does.
@@ -25,9 +27,9 @@ function scopedPart(title) {
     return match ? { model: match[1], window: match[2] } : null
 }
 
-// The meters of one record: [{ title, percent (0-1), resetAt (ms, or 0),
-// scoped: [{ title, percent }] }]. A window past its reset reads empty,
-// as it will once the collector next runs.
+// The meters of one record: [{ title, percent (0-1), resetAt (ms, or 0) }],
+// each window followed by the models' own allowances on it. A window past
+// its reset reads empty, as it will once the collector next runs.
 function windows(record, nowMs) {
     const list = record && Array.isArray(record.limits) ? record.limits : []
     const all = []
@@ -40,23 +42,25 @@ function windows(record, nowMs) {
         all.push({
             title: String(entry.title || "") !== "" ? String(entry.title) : windowTitle(entry.label),
             percent: expired ? 0 : Math.min(1, percent),
-            resetAt: expired || !isFinite(reset) ? 0 : reset,
-            scoped: []
+            resetAt: expired || !isFinite(reset) ? 0 : reset
         })
     }
     const out = []
-    const byTitle = {}
+    const placed = {}
     for (let i = 0; i < all.length; i++) {
         if (scopedPart(all[i].title)) continue
         out.push(all[i])
-        byTitle[all[i].title] = all[i]
+        for (let j = 0; j < all.length; j++) {
+            const part = scopedPart(all[j].title)
+            if (!part || part.window !== all[i].title || placed[j]) continue
+            placed[j] = true
+            // Under its window, the model's name says which it is.
+            out.push({ title: part.model, percent: all[j].percent, resetAt: all[j].resetAt })
+        }
     }
+    // One whose window the record does not have keeps its full title.
     for (let i = 0; i < all.length; i++) {
-        const part = scopedPart(all[i].title)
-        if (!part) continue
-        const base = byTitle[part.window]
-        if (base) base.scoped.push({ title: part.model, percent: all[i].percent })
-        else out.push(all[i])
+        if (scopedPart(all[i].title) && !placed[i]) out.push(all[i])
     }
     return out
 }

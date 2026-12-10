@@ -348,7 +348,7 @@ records.
 | # | Do | Expected |
 | --- | --- | --- |
 | 10.7.1 | Super+Ctrl+I | an island slides down from the top-right corner: "Agents", then a line per agent with limits (here Gemini, Claude, Cursor), each with its mark, name, plan, and a meter per window with its percentage and time to reset; the numbers match the stock panel's (its percentage is on hover) |
-| 10.7.2 | Look at Claude's Weekly meter | a small tick on it where the Fable weekly allowance stands |
+| 10.7.2 | Look under Claude's Weekly meter | a meter of its own for the Fable weekly allowance, named Fable, with its percentage and the same time to reset; Cursor likewise lists Auto models and Named models under Monthly |
 | 10.7.3 | Look at the header's right corner | "updating" for a few seconds if the records were over 5 minutes old, then "just now"; otherwise how old they are |
 | 10.7.4 | Press Esc; open it again and click anywhere off it | each closes it; then type: the keyboard is back where it was |
 | 10.7.5 | Open it, then press Super+Ctrl+W | the agents island goes and the Wi-Fi glance shows; Super+Ctrl+I again closes Wi-Fi and brings the agents back |

@@ -257,8 +257,9 @@ already showing, the edge opens nothing.
 island: every AI agent with usage limits (Claude, Codex, Gemini, Cursor
 and the rest Omarchy knows), its plan, and a meter per limit window with
 the share used as a percentage and the time until it resets. A model's
-own allowance on the same window, such as Claude's Fable weekly limit, is
-a tick on that meter. A meter turns gold at 75% and red at 90%. When an
+own allowance, such as Claude's Fable weekly limit, has a meter of its
+own under the window it runs on, named for the model.
+A meter turns gold at 75% and red at 90%. When an
 agent's sign-in has lapsed, its line says so (in the words Omarchy uses,
 such as "Limits paused") and keeps the last known numbers.
 
