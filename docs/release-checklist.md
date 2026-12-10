@@ -17,7 +17,10 @@ twenty minutes on the live desktop. It grows with each pass of
 - pass 4, the ticked P4 rows: P4-01 (notification history), P4-03 (the
   power-profile switch), P4-08 (clickable workspace pills), P4-06 (hover
   to open) and P4-07 (the network corner), then the release commit,
-  `chore(release): 1.1.0`. P4-02, P4-04 and P4-05 were not ticked.
+  `chore(release): 1.1.0`. P4-02, P4-04 and P4-05 were not ticked;
+- after your first test of 1.1.0: the history closes at once on Esc or a
+  click off it (10.1.9–10.1.12), a body's `&amp;` shows as `&` (10.1.13),
+  and the left edge opens a volume/brightness picker (10.4.5–10.4.6a).
 
 The version is `1.1.0`, not tagged. The README's launch-video link now
 points at `releases/download/v1.1.0/nooxshell-launch.mp4`, which does not
@@ -366,12 +369,11 @@ islands closed.
 
 ## Roll back
 
-- **The move block** (P3-03 to P3-06). Pass 4 edits the moved files, so
-  it goes first; on `blitz/next` with nothing committed after the release
-  commit:
+- **The move block** (P3-03 to P3-06). Pass 4 and what followed it edit
+  the moved files, so they go first; on `blitz/next`:
 
   ```bash
-  git revert --no-edit 9fcd9d6..HEAD                     # pass 4 and the release commit, newest first
+  git revert --no-edit 9fcd9d6..HEAD                     # everything after pass 3, newest first
   git revert --no-edit 018f100 24032ff b2bd78e 9053fc3   # the move block, newest first
   ./install.sh --yes --skip-deps --no-theme
   rm -rf ~/.config/quickshell/{islands,components,services,models,dev}
