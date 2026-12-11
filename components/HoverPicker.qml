@@ -200,12 +200,16 @@ Scope {
                 // In the corner the first button sits in the corner itself,
                 // where the first island draws its own glyph; on the side
                 // they run down from the top; at the bottom they run from
-                // the left, in the middle, against the edge.
+                // the left, in the middle of what is under the border (the
+                // card is taller there than a button by the flares' height,
+                // and against the edge the row left all of that above it).
                 Grid {
                     x: panel.side ? Theme.borderWidth
                         : panel.foot ? (card.width - width) / 2
                         : card.width - width
-                    y: panel.side ? card.capMargin : panel.foot ? card.height - height : 0
+                    y: panel.side ? card.capMargin
+                        : panel.foot ? Math.round((card.height + Theme.borderWidth - height) / 2)
+                        : 0
                     columns: panel.side ? 1 : Math.max(1, panel.count)
                     spacing: card.gap
                     opacity: scoop.contentOpacity
