@@ -24,10 +24,10 @@ Item {
     // outline crossing itself, and an island can grow from one to the
     // other. The arm's corner also never takes more than the arm's top
     // has to give past the flare.
-    readonly property real armRise: Math.max(0.01, armTop - d - r)
-    readonly property real armLine: d + r + armRise
-    readonly property real armCr: Math.min(cr, armRise / 2, Math.max(0.005, armRight - r))
-    readonly property real armR: Math.min(r, armRise / 2)
+    readonly property real armRise: Math.max(0.01, armTop - d - ry)
+    readonly property real armLine: d + ry + armRise
+    readonly property real armCr: Math.min(crx, cry, armRise / 2, Math.max(0.005, armRight - rx))
+    readonly property real armR: Math.min(rx, ry, armRise / 2)
 
     // Visual attributes
     property color fillColor: Theme.bgc
@@ -35,6 +35,16 @@ Item {
     property real borderWidth: Theme.borderWidth
     property real radius: Theme.rounding
     property real cornerRadius: Theme.rounding
+    // The same two radii, split by axis. Every arc of the outline is drawn
+    // with its own reach along x and along y, so a caller can flatten the
+    // curves one way and widen them the other: an island coming out of its
+    // screen edge starts as a shallow swell and tightens into the scoop
+    // (see ScoopV2). Left alone they are radius and cornerRadius, and the
+    // arcs are the quarter circles they always were.
+    property real radiusX: radius
+    property real radiusY: radius
+    property real cornerRadiusX: cornerRadius
+    property real cornerRadiusY: cornerRadius
     // Each flare meets the screen edge tangentially, so on its own its
     // border would taper to a hairline there. Instead the outline carries
     // on past the tangent point and turns off-screen through a convex arc
@@ -50,8 +60,10 @@ Item {
     // Effective dimensions and radii
     readonly property real effectiveWidth: width
     readonly property real effectiveHeight: height
-    readonly property real r: radius
-    readonly property real cr: cornerRadius
+    readonly property real rx: radiusX
+    readonly property real ry: radiusY
+    readonly property real crx: cornerRadiusX
+    readonly property real cry: cornerRadiusY
     readonly property real d: borderWidth
     // Kept at least d so the off-screen closing edges keep their whole
     // stroke off-screen too.
@@ -83,32 +95,32 @@ Item {
                 direction: PathArc.Clockwise
             }
             PathArc {
-                x: root.effectiveWidth - root.d - root.r
-                y: root.r
-                radiusX: root.r
-                radiusY: root.r
+                x: root.effectiveWidth - root.d - root.rx
+                y: root.ry
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathLine {
-                x: root.effectiveWidth - root.d - root.r
-                y: root.effectiveHeight - root.d - root.r - root.cr
+                x: root.effectiveWidth - root.d - root.rx
+                y: root.effectiveHeight - root.d - root.ry - root.cry
             }
             PathArc {
-                x: root.effectiveWidth - root.d - root.r - root.cr
-                y: root.effectiveHeight - root.d - root.r
-                radiusX: root.cr
-                radiusY: root.cr
+                x: root.effectiveWidth - root.d - root.rx - root.crx
+                y: root.effectiveHeight - root.d - root.ry
+                radiusX: root.crx
+                radiusY: root.cry
                 direction: PathArc.Clockwise
             }
             PathLine {
-                x: root.r
-                y: root.effectiveHeight - root.d - root.r
+                x: root.rx
+                y: root.effectiveHeight - root.d - root.ry
             }
             PathArc {
                 x: 0
                 y: root.effectiveHeight - root.d
-                radiusX: root.r
-                radiusY: root.r
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathArc {
@@ -147,43 +159,43 @@ Item {
                 direction: PathArc.Counterclockwise
             }
             PathArc {
-                x: root.r + root.d
-                y: root.r
-                radiusX: root.r
-                radiusY: root.r
+                x: root.rx + root.d
+                y: root.ry
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Clockwise
             }
             PathLine {
-                x: root.r + root.d
-                y: root.effectiveHeight - root.d - root.r
+                x: root.rx + root.d
+                y: root.effectiveHeight - root.d - root.ry
             }
             PathArc {
-                x: 2 * root.r + root.d
+                x: 2 * root.rx + root.d
                 y: root.effectiveHeight - root.d
-                radiusX: root.r
-                radiusY: root.r
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathLine {
-                x: root.effectiveWidth - 2 * root.r - root.d
+                x: root.effectiveWidth - 2 * root.rx - root.d
                 y: root.effectiveHeight - root.d
             }
             PathArc {
-                x: root.effectiveWidth - root.r - root.d
-                y: root.effectiveHeight - root.d - root.r
-                radiusX: root.r
-                radiusY: root.r
+                x: root.effectiveWidth - root.rx - root.d
+                y: root.effectiveHeight - root.d - root.ry
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathLine {
-                x: root.effectiveWidth - root.r - root.d
-                y: root.r
+                x: root.effectiveWidth - root.rx - root.d
+                y: root.ry
             }
             PathArc {
                 x: root.effectiveWidth - root.d
                 y: 0
-                radiusX: root.r
-                radiusY: root.r
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Clockwise
             }
             PathArc {
@@ -222,32 +234,32 @@ Item {
                 direction: PathArc.Counterclockwise
             }
             PathArc {
-                x: root.r + root.d
-                y: root.r
-                radiusX: root.r
-                radiusY: root.r
+                x: root.rx + root.d
+                y: root.ry
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Clockwise
             }
             PathLine {
-                x: root.r + root.d
-                y: root.effectiveHeight - root.d - root.r - root.cr
+                x: root.rx + root.d
+                y: root.effectiveHeight - root.d - root.ry - root.cry
             }
             PathArc {
-                x: root.r + root.d + root.cr
-                y: root.effectiveHeight - root.d - root.r
-                radiusX: root.cr
-                radiusY: root.cr
+                x: root.rx + root.d + root.crx
+                y: root.effectiveHeight - root.d - root.ry
+                radiusX: root.crx
+                radiusY: root.cry
                 direction: PathArc.Counterclockwise
             }
             PathLine {
-                x: root.effectiveWidth - root.r
-                y: root.effectiveHeight - root.d - root.r
+                x: root.effectiveWidth - root.rx
+                y: root.effectiveHeight - root.d - root.ry
             }
             PathArc {
                 x: root.effectiveWidth
                 y: root.effectiveHeight - root.d
-                radiusX: root.r
-                radiusY: root.r
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Clockwise
             }
             PathArc {
@@ -290,43 +302,43 @@ Item {
                 direction: PathArc.Counterclockwise
             }
             PathArc {
-                x: root.effectiveWidth - root.r
-                y: root.r + root.d
-                radiusX: root.r
-                radiusY: root.r
+                x: root.effectiveWidth - root.rx
+                y: root.ry + root.d
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Clockwise
             }
             PathLine {
-                x: root.r + root.d
-                y: root.r + root.d
+                x: root.rx + root.d
+                y: root.ry + root.d
             }
             PathArc {
                 x: root.d
-                y: 2 * root.r + root.d
-                radiusX: root.r
-                radiusY: root.r
+                y: 2 * root.ry + root.d
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathLine {
                 x: root.d
-                y: root.effectiveHeight - 2 * root.r - root.d
+                y: root.effectiveHeight - 2 * root.ry - root.d
             }
             PathArc {
-                x: root.r + root.d
-                y: root.effectiveHeight - root.r - root.d
-                radiusX: root.r
-                radiusY: root.r
+                x: root.rx + root.d
+                y: root.effectiveHeight - root.ry - root.d
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathLine {
-                x: root.effectiveWidth - root.r
-                y: root.effectiveHeight - root.r - root.d
+                x: root.effectiveWidth - root.rx
+                y: root.effectiveHeight - root.ry - root.d
             }
             PathArc {
                 x: root.effectiveWidth
                 y: root.effectiveHeight - root.d
-                radiusX: root.r
-                radiusY: root.r
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Clockwise
             }
             PathArc {
@@ -369,32 +381,32 @@ Item {
                 direction: PathArc.Clockwise
             }
             PathArc {
-                x: root.r + root.d
-                y: root.effectiveHeight - root.r
-                radiusX: root.r
-                radiusY: root.r
+                x: root.rx + root.d
+                y: root.effectiveHeight - root.ry
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathLine {
-                x: root.r + root.d
-                y: root.d + root.r + root.cr
+                x: root.rx + root.d
+                y: root.d + root.ry + root.cry
             }
             PathArc {
-                x: root.r + root.d + root.cr
-                y: root.d + root.r
-                radiusX: root.cr
-                radiusY: root.cr
+                x: root.rx + root.d + root.crx
+                y: root.d + root.ry
+                radiusX: root.crx
+                radiusY: root.cry
                 direction: PathArc.Clockwise
             }
             PathLine {
-                x: root.effectiveWidth - root.r
-                y: root.d + root.r
+                x: root.effectiveWidth - root.rx
+                y: root.d + root.ry
             }
             PathArc {
                 x: root.effectiveWidth
                 y: root.d
-                radiusX: root.r
-                radiusY: root.r
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathArc {
@@ -433,43 +445,43 @@ Item {
                 direction: PathArc.Clockwise
             }
             PathArc {
-                x: root.r + root.d
-                y: root.effectiveHeight - root.r
-                radiusX: root.r
-                radiusY: root.r
+                x: root.rx + root.d
+                y: root.effectiveHeight - root.ry
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathLine {
-                x: root.r + root.d
-                y: root.d + root.r
+                x: root.rx + root.d
+                y: root.d + root.ry
             }
             PathArc {
-                x: 2 * root.r + root.d
+                x: 2 * root.rx + root.d
                 y: root.d
-                radiusX: root.r
-                radiusY: root.r
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Clockwise
             }
             PathLine {
-                x: root.effectiveWidth - 2 * root.r - root.d
+                x: root.effectiveWidth - 2 * root.rx - root.d
                 y: root.d
             }
             PathArc {
-                x: root.effectiveWidth - root.r - root.d
-                y: root.d + root.r
-                radiusX: root.r
-                radiusY: root.r
+                x: root.effectiveWidth - root.rx - root.d
+                y: root.d + root.ry
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Clockwise
             }
             PathLine {
-                x: root.effectiveWidth - root.r - root.d
-                y: root.effectiveHeight - root.r
+                x: root.effectiveWidth - root.rx - root.d
+                y: root.effectiveHeight - root.ry
             }
             PathArc {
                 x: root.effectiveWidth - root.d
                 y: root.effectiveHeight
-                radiusX: root.r
-                radiusY: root.r
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathArc {
@@ -508,32 +520,32 @@ Item {
                 direction: PathArc.Clockwise
             }
             PathArc {
-                x: root.r
-                y: root.d + root.r
-                radiusX: root.r
-                radiusY: root.r
+                x: root.rx
+                y: root.d + root.ry
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathLine {
-                x: root.effectiveWidth - root.d - root.r - root.cr
-                y: root.d + root.r
+                x: root.effectiveWidth - root.d - root.rx - root.crx
+                y: root.d + root.ry
             }
             PathArc {
-                x: root.effectiveWidth - root.d - root.r
-                y: root.d + root.r + root.cr
-                radiusX: root.cr
-                radiusY: root.cr
+                x: root.effectiveWidth - root.d - root.rx
+                y: root.d + root.ry + root.cry
+                radiusX: root.crx
+                radiusY: root.cry
                 direction: PathArc.Clockwise
             }
             PathLine {
-                x: root.effectiveWidth - root.d - root.r
-                y: root.effectiveHeight - root.r
+                x: root.effectiveWidth - root.d - root.rx
+                y: root.effectiveHeight - root.ry
             }
             PathArc {
                 x: root.effectiveWidth - root.d
                 y: root.effectiveHeight
-                radiusX: root.r
-                radiusY: root.r
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathArc {
@@ -577,19 +589,19 @@ Item {
             }
             // Flare into the left screen edge, then the upright arm's top.
             PathArc {
-                x: root.r
-                y: root.d + root.r
-                radiusX: root.r
-                radiusY: root.r
+                x: root.rx
+                y: root.d + root.ry
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathLine {
                 x: root.armRight - root.armCr
-                y: root.d + root.r
+                y: root.d + root.ry
             }
             PathArc {
                 x: root.armRight
-                y: root.d + root.r + root.armCr
+                y: root.d + root.ry + root.armCr
                 radiusX: root.armCr
                 radiusY: root.armCr
                 direction: PathArc.Clockwise
@@ -609,25 +621,25 @@ Item {
             // Along the lower arm's top, then its end and the flare into
             // the bottom screen edge.
             PathLine {
-                x: Math.max(root.effectiveWidth - root.d - root.r - root.cr, root.armRight + root.armR)
+                x: Math.max(root.effectiveWidth - root.d - root.rx - root.crx, root.armRight + root.armR)
                 y: root.armLine
             }
             PathArc {
-                x: root.effectiveWidth - root.d - root.r
-                y: root.armLine + root.cr
-                radiusX: root.cr
-                radiusY: root.cr
+                x: root.effectiveWidth - root.d - root.rx
+                y: root.armLine + root.cry
+                radiusX: root.crx
+                radiusY: root.cry
                 direction: PathArc.Clockwise
             }
             PathLine {
-                x: root.effectiveWidth - root.d - root.r
-                y: root.effectiveHeight - root.r
+                x: root.effectiveWidth - root.d - root.rx
+                y: root.effectiveHeight - root.ry
             }
             PathArc {
                 x: root.effectiveWidth - root.d
                 y: root.effectiveHeight
-                radiusX: root.r
-                radiusY: root.r
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathArc {
@@ -670,43 +682,43 @@ Item {
                 direction: PathArc.Clockwise
             }
             PathArc {
-                x: root.r
-                y: root.d + root.r
-                radiusX: root.r
-                radiusY: root.r
+                x: root.rx
+                y: root.d + root.ry
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathLine {
-                x: root.effectiveWidth - root.d - root.r
-                y: root.d + root.r
+                x: root.effectiveWidth - root.d - root.rx
+                y: root.d + root.ry
             }
             PathArc {
                 x: root.effectiveWidth - root.d
-                y: root.d + 2 * root.r
-                radiusX: root.r
-                radiusY: root.r
+                y: root.d + 2 * root.ry
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Clockwise
             }
             PathLine {
                 x: root.effectiveWidth - root.d
-                y: root.effectiveHeight - root.d - 2 * root.r
+                y: root.effectiveHeight - root.d - 2 * root.ry
             }
             PathArc {
-                x: root.effectiveWidth - root.d - root.r
-                y: root.effectiveHeight - root.d - root.r
-                radiusX: root.r
-                radiusY: root.r
+                x: root.effectiveWidth - root.d - root.rx
+                y: root.effectiveHeight - root.d - root.ry
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Clockwise
             }
             PathLine {
-                x: root.r
-                y: root.effectiveHeight - root.d - root.r
+                x: root.rx
+                y: root.effectiveHeight - root.d - root.ry
             }
             PathArc {
                 x: 0
                 y: root.effectiveHeight - root.d
-                radiusX: root.r
-                radiusY: root.r
+                radiusX: root.rx
+                radiusY: root.ry
                 direction: PathArc.Counterclockwise
             }
             PathArc {
