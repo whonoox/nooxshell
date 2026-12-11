@@ -201,13 +201,13 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   `held: !islandReveal.shown` and `animated: islandReveal.value > 0`. Do
   not set an island's window `visible` by hand, and do not position one
   with a `NumberAnimation`: a new island copies TimeBar (top),
-  BrightnessBar (side, tight window) or NotificationPanel (bottom).
+  BrightnessBar (side) or NotificationPanel (bottom).
   `ScoopV2` at `offset: 0` must stay pixel-identical to what it drew
   before the morph existed. Content must never show outside the outline:
   nothing may narrow it or round its corners once `contentOpacity` is
   above 0 (`ScoopV2.formedAt`), and a size must never dip below its
-  target, which is why a `Spring` only swings past upwards. A window no bigger than its island adds
-  `Theme.bounceRoom` on the side the island bounces towards. Small
+  target, which is why a `Spring` only swings past upwards. A window no bigger than its island
+  (HoverPicker's) adds `Theme.bounceRoom` on the side the island bounces towards. Small
   fades and hover scales inside an island stay `Behavior`s.
 - An island in a full-screen window has a `Repel { id: repel; around:
   <its scoop>; screen: <its window>.screen }` as the window's first child
@@ -216,7 +216,11 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   which Hyprland announces as a `screencast` and in which a
   `no_screen_share` window is black, so keep captures rare: set `live`
   false for a motion that repeats (the menu resizing as you type), and
-  never make its `ScreencopyView` `live` or keep it loaded at rest. What
+  never make its `ScreencopyView` `live` or keep it loaded at rest. The
+  picture is a still: `Repel` drops it, and takes none for 0.45 s, when
+  Hyprland says the windows are moving (`stirs`), and an island that
+  only moves at such times gets no `Repel` (WorkspaceBar has none; do
+  not add one). What
   it draws is opaque or nothing: the island's layer is blurred wherever it
   is see-through. Do not make a `ShaderEffect`'s `visible` wait for
   `status === ShaderEffect.Compiled`: under Quickshell it stays

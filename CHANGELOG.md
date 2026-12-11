@@ -13,11 +13,12 @@ one in `manifest.json`.
   next to its edge is shoved away as it comes out or grows, by up to
   about 20 pixels for a whole panel and less for a pill, gives in almost
   at once, and is back in place as the island settles. Once the island
-  has left, the strip is drawn in after it for a moment. Every island in a
-  full-screen window does it: time, workspaces, Wi-Fi, Bluetooth, agents,
-  volume, battery, the toggles, the notifications, and the menu as it
-  opens and closes. The brightness pill and the two hover pickers, whose
-  windows are no bigger than they are, do not.
+  has left, the strip is drawn in after it for a moment. The islands
+  that do it: time, Wi-Fi, Bluetooth, agents, volume, brightness,
+  battery, the toggles, the notifications, and the menu as it opens and
+  closes. The workspace bar does not: it comes and goes by itself, as the
+  screen under it changes. Nor do the two hover pickers, whose windows
+  are no bigger than they are.
 - `repel` in `config.toml` (0-1, default 0.5) sets how far the shove
   goes; 0 turns it off. An existing `config.toml` is not rewritten by an
   update, so add the line to change it.
@@ -29,7 +30,11 @@ one in `manifest.json`.
   one on its event socket (Omarchy's shell answers with a short check for
   a remote session), and shows a window marked `no_screen_share`
   (1Password, Bitwarden) as black, so the strip is black where it
-  crosses one. With `repel = 0` no picture is taken.
+  crosses one. With `repel = 0` no picture is taken. Nor is one taken
+  while the windows themselves are moving (another workspace, a window
+  opening, closing, moved or made full screen, and just under half a
+  second after), and one in hand is dropped at once: it would be a
+  patch of the old screen on the new one.
 
 ### Changed
 
