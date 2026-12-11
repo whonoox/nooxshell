@@ -295,7 +295,7 @@ the new layer rule; if you skipped it, run it once.
 | 10.4.6 | Rest there again and click the speaker; then once more and click the sun | the speaker opens the volume island with every output device, as Super+Ctrl+A (arrows work, Esc closes it); the sun opens the brightness HUD, as Super+Ctrl+D |
 | 10.4.6a | Press a volume or brightness key, and rest on the left edge while that HUD shows; mute the output with the mute key, then open the column | nothing opens while a HUD shows; muted, the speaker is crossed out and grey |
 | 10.4.7 | Rest on the bottom-left corner | every toggle (the L), as Super+Ctrl+O |
-| 10.4.8 | Rest on the bottom edge, centre | the Omarchy menu, as Super+Space; typing searches it; Esc closes it and the keyboard goes back to the window |
+| 10.4.8 | Rest on the bottom edge, centre | the menu picker (10.5a), not the menu itself |
 | 10.4.9 | Rest on the bottom-right corner with no toast showing | the notification history, as in 10.1.1 (or "No recent notifications") |
 | 10.4.10 | Slide the pointer quickly along each edge and across every corner | nothing opens |
 | 10.4.11 | Let an island close while the pointer still rests on its edge (the time island after `hide_delay`) | it does not come back until the pointer leaves the edge and returns |
@@ -326,6 +326,26 @@ islands closed.
 | 10.5.10 | Second monitor (skip without one): rest on its top-right corner; then expand Wi-Fi from the primary corner and click on the second monitor | nothing opens on the second monitor; the click there closes Wi-Fi (its twin-dismiss window), and the corner island is not in the way |
 | 10.5.11 | `hyprctl layers \| grep network-corner` while it shows; then look at its edge over a bright window | `network-corner-main` is listed, and its border is frosted like the other islands' |
 | 10.5.12 | Super+Ctrl+W twice and Super+Ctrl+B twice; `qs -p ~/.config/quickshell ipc call wifiBar expand` | unchanged: glance, then controller; the IPC call expands Wi-Fi |
+
+### 10.5a Menu picker
+
+The bottom edge's hover picker, in place of the menu opening whole. Start
+with the menu and both grid pickers closed.
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 10.5a.1 | Rest on the bottom edge, centre | after about 0.2 s a small island grows out of the edge, centred, with four glyphs in a row: Omarchy's mark, a grid, a picture, a palette, all in the brand color and all inside the outline. The menu does not open, and the keyboard stays with the window |
+| 10.5a.2 | Hover each glyph | a hand cursor and a selection plate; the island stays while the pointer is on it and goes about 0.2 s after it leaves |
+| 10.5a.3 | Click Omarchy's mark | the picker goes and the Omarchy menu opens at its root, as Super+Space: typing searches it, Esc closes it |
+| 10.5a.4 | Rest again, click the grid | the menu opens at Apps, as Super+Alt+Space |
+| 10.5a.5 | Rest again, click the picture; Esc; rest again, click the palette | the wallpaper picker, as Super+Ctrl+Space; then the theme picker, as Super+Shift+Ctrl+Space |
+| 10.5a.6 | With the menu open (Super+Space), and then with a grid picker open, push the pointer to the bottom edge, centre | no picker; after closing, the pointer has to leave the edge and come back before it opens |
+| 10.5a.7 | Open the picker, then press Super+Space | the picker goes and the menu opens; they never overlap |
+| 10.5a.8 | Change theme (the palette, pick one) and open the picker again | Omarchy's mark and the other three take the new brand color |
+| 10.5a.9 | `hyprctl layers \| grep menu-picker` while it shows; then look at its edge over a bright window | `menu-picker-main` is listed, and its border is frosted like the other islands' |
+| 10.5a.10 | Second monitor (skip without one): rest on its bottom edge, centre, and click Omarchy's mark | the picker comes out on that monitor, and the menu opens where Super+Space would open it |
+| 10.5a.11 | `fc-list \| grep -c omarchy.ttf` | 1: the mark comes from Omarchy's own icon font. Without it the first button would be an empty box |
+| 10.5a.12 | Super+Space, Super+Alt+Space, Super+Ctrl+Space, Super+Shift+Ctrl+Space, Super+Ctrl+E; `qs -p ~/.config/quickshell ipc show` | all as before; no new IPC target |
 
 ### 10.6 Primary monitor (P4-05)
 
@@ -383,7 +403,7 @@ it applies when the file is saved) and note the value you settle on.
 | 10.8.8 | In the menu, go into a submenu with fewer rows and back | the card's height follows with a small bounce |
 | 10.8.9 | `notify-send one`, then `notify-send two` while it shows | the tray swells out of the bottom-right corner; the second toast makes it grow with a bounce |
 | 10.8.10 | Toggle the mic (the small toggle island), then Super+Ctrl+O for the full L | each arm thickens out of its own screen edge; the L, growing from the small island, lands a little past its size and settles |
-| 10.8.11 | Rest on the top-right corner and on the left edge, and keep the pointer still on the edge | the hover pickers swell out the same way, are not cut off as they bounce, and stay open under the resting pointer while they do |
+| 10.8.11 | Rest on the top-right corner, on the left edge and on the bottom edge's centre, and keep the pointer still on the edge | the hover pickers swell out the same way, are not cut off as they bounce, and stay open under the resting pointer while they do |
 | 10.8.12 | Switch workspace | the workspace bar swells out of the top-left corner |
 | 10.8.13 | Super+Ctrl+T, and again at once while it is still coming out; then press it while it is going away | it turns round smoothly both times: no jump, no restart from the edge |
 | 10.8.14 | Look closely at any island at rest, before and after | at rest it is exactly as it was in 1.1.0: same outline, same corners, same place |
@@ -423,7 +443,7 @@ is saved).
 | 10.9.11 | Open Wi-Fi and Bluetooth one after the other quickly, so one leaves as the other comes | both bend the screen at once, and it is back to normal when both are still |
 | 10.9.12 | `hyprctl getoption decoration:screen_shader` and `hyprctl getoption debug:damage_tracking` five seconds after the last motion | empty, and 2: Hyprland is as it was. Also after `nooxshell restart` in the middle of a motion |
 | 10.9.13 | While an island is open and still: move a window, play a video full screen, take a screenshot | all as before: at rest the shell has no part in Hyprland's rendering |
-| 10.9.14 | Rest on the top-right corner, and on the middle of the left edge | the two hover pickers (tight windows) come out as before, with no shove |
+| 10.9.14 | Rest on the top-right corner, on the middle of the left edge and on the middle of the bottom edge | the three hover pickers (tight windows) come out as before, with no shove |
 | 10.9.15 | Press a brightness key, wait for the pill to leave; then scroll on it while it is out; then click beside it | the pill is where it was, at the height of the volume pill. Scrolling still changes the brightness, and a click anywhere off the pill goes to the window under it |
 | 10.9.16 | Open the time, the menu and Wi-Fi from hidden, watching each island's body as it appears | solid from its first frame, not frosted (the islands take no layer fade from Hyprland); `hyprctl layers \| grep -c namespace` still changes as islands come and go |
 | 10.9.17 | Set `repel = 0` and save; open the time; repeat 10.9.2 | no shove, and the screen shader stays empty throughout. Then `repel = 1`: twice as far. Put it back |

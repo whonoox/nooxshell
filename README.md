@@ -222,7 +222,7 @@ opens, as its shortcut would:
 | Right edge, middle | Battery (`Super+Ctrl+P`; only with a battery) |
 | Left edge, middle | Volume and brightness, a picker for the two (below) |
 | Bottom-left corner | Every toggle (`Super+Ctrl+O`) |
-| Bottom, centre | Omarchy menu (`Super+Space`) |
+| Bottom, centre | The menus and pickers, a picker for the four (below) |
 | Bottom-right corner | Notification history, when no notification is showing |
 
 The pointer has to rest there for a fifth of a second, so passing along an
@@ -235,8 +235,7 @@ to leave the edge before the same island opens again.
 
 The strips are invisible, two pixels deep (inside the gap every window
 keeps from the edge) and on every monitor. A fullscreen window and
-Omarchy's own bar stay above them, so neither loses its edge. The
-wallpaper and theme pickers, which fill the screen, have no edge. Set
+Omarchy's own bar stay above them, so neither loses its edge. Set
 `hover_open = false` in `config.toml` to turn all of it off.
 
 Wi-Fi, Bluetooth and the agents island come out of the same top-right
@@ -255,6 +254,15 @@ out and grey while the output is muted) and the sun. Click the speaker for
 the volume island with every output device, as `Super+Ctrl+A` opens it, or
 the sun for the brightness HUD, as `Super+Ctrl+D`. While either one is
 already showing, the edge opens nothing.
+
+The middle of the bottom edge, where the menu comes up, opens a picker
+too, a row of four glyphs, and not the whole menu: the menu takes the
+keyboard and a third of the screen, which is a lot for a pointer that only
+came to rest. Click Omarchy's mark for its menu (`Super+Space`), the
+grid for the menu at Apps (`Super+Alt+Space`), the picture for the
+wallpaper picker (`Super+Ctrl+Space`) or the palette for the theme picker
+(`Super+Shift+Ctrl+Space`). It opens on the monitor the pointer is on, as
+the menu does, and not while any of the four is up.
 
 ## Agents
 

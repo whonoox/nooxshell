@@ -3,9 +3,9 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 
-// A small island for an edge two islands share (hover to open): resting
-// the pointer on that edge opens this instead of either island, with one
-// button each. A click emits `picked` with the button's key, and the owner
+// A small island for an edge several islands share (hover to open):
+// resting the pointer on that edge opens this instead of any of them, with
+// one button each. A click emits `picked` with the button's key, and the owner
 // opens that island exactly as its shortcut does.
 //
 // It closes when `blocked` turns true (the owner's islands are up: a click
@@ -17,15 +17,17 @@ Scope {
     id: picker
 
     // Where it comes out: "topRight", a row under the top edge in that
-    // corner, or "centerLeft", a column on the left edge like the side
-    // islands there.
+    // corner; "centerLeft", a column on the left edge like the side
+    // islands there; or "bottomCenter", a row over the middle of the
+    // bottom edge.
     property string position: "topRight"
     // On BarVariants' primary screen only, for islands that open only there.
     property bool primaryOnly: false
-    // The buttons, from the corner or the top: { key, on }, plus either
+    // The buttons, from the corner, the top or the left: { key, on }, plus either
     // shape ("wifi" or "bluetooth", the islands' own corner glyphs) or
-    // glyph (a font glyph). on picks the colour: the brand colour, or
-    // muted for something switched off.
+    // glyph (a font glyph, in the shell's font unless font names another).
+    // on picks the colour: the brand colour, or muted for something
+    // switched off.
     property var choices: []
     property bool blocked: false
     // Its layer-shell namespace, which must be in M.island_namespaces
@@ -96,9 +98,10 @@ Scope {
     }
 
     HotZone {
-        edge: picker.position === "centerLeft" ? "left" : "top"
-        align: picker.position === "centerLeft" ? "center" : "end"
-        length: picker.position === "centerLeft" ? Theme.sidePanelHeight : Theme.hotZoneCorner
+        edge: picker.position === "centerLeft" ? "left" : picker.position === "bottomCenter" ? "bottom" : "top"
+        align: picker.position === "topRight" ? "end" : "center"
+        length: picker.position === "centerLeft" ? Theme.sidePanelHeight
+            : picker.position === "bottomCenter" ? Theme.hotZoneLength : Theme.hotZoneCorner
         primaryOnly: picker.primaryOnly
         armed: !picker.shown && !picker.blocked
         onTriggered: picker.show()
@@ -118,15 +121,18 @@ Scope {
             required property var modelData
             readonly property var owner: panel.modelData.picker
             readonly property bool side: panel.owner.position === "centerLeft"
+            readonly property bool foot: panel.owner.position === "bottomCenter"
             readonly property int count: panel.owner.choices.length
             // Set a moment after it maps, so the card comes out of the edge.
             property bool ready: false
             readonly property bool out: panel.ready && panel.owner.open
 
             screen: panel.modelData.screen
-            anchors.top: !panel.side
-            anchors.right: !panel.side
+            // One edge alone centres the window along it.
+            anchors.top: !panel.side && !panel.foot
+            anchors.right: !panel.side && !panel.foot
             anchors.left: panel.side
+            anchors.bottom: panel.foot
             // The window is the card and the room it needs to bounce in.
             implicitWidth: card.width + (panel.side ? Theme.bounceRoom : 0)
             implicitHeight: card.height + (panel.side ? 2 * Theme.scoopCapOverhang : Theme.bounceRoom)
@@ -153,14 +159,20 @@ Scope {
                 // scoop's caps.
                 readonly property real capMargin: Theme.rounding + Theme.spacing * 2
 
+                // In the corner there is a flare on one side of the row, in
+                // the middle of an edge one on each.
                 width: panel.side
                     ? Theme.sidePanelWidth
-                    : panel.count * (card.buttonSize + card.gap) + Theme.rounding + Theme.borderWidth
+                    : panel.foot
+                        ? panel.count * (card.buttonSize + card.gap) + 2 * (Theme.rounding + Theme.borderWidth)
+                        : panel.count * (card.buttonSize + card.gap) + Theme.rounding + Theme.borderWidth
                 height: panel.side
                     ? 2 * card.capMargin + panel.count * card.buttonSize + (panel.count - 1) * card.gap
                     : Theme.topIslandHeight + Theme.rounding
                 x: panel.side ? islandReveal.offset : 0
-                y: panel.side ? Theme.scoopCapOverhang : islandReveal.offset
+                y: panel.side ? Theme.scoopCapOverhang
+                    : panel.foot ? panel.height - card.height - islandReveal.offset
+                    : islandReveal.offset
 
                 // Out of its edge and back; see Reveal and ScoopV2.
                 Reveal {
@@ -187,14 +199,17 @@ Scope {
 
                 // In the corner the first button sits in the corner itself,
                 // where the first island draws its own glyph; on the side
-                // they run down from the top.
+                // they run down from the top; at the bottom they run from
+                // the left, in the middle, against the edge.
                 Grid {
-                    x: panel.side ? Theme.borderWidth : card.width - width
-                    y: panel.side ? card.capMargin : 0
+                    x: panel.side ? Theme.borderWidth
+                        : panel.foot ? (card.width - width) / 2
+                        : card.width - width
+                    y: panel.side ? card.capMargin : panel.foot ? card.height - height : 0
                     columns: panel.side ? 1 : Math.max(1, panel.count)
                     spacing: card.gap
                     opacity: scoop.contentOpacity
-                    layoutDirection: panel.side ? Qt.LeftToRight : Qt.RightToLeft
+                    layoutDirection: panel.side || panel.foot ? Qt.LeftToRight : Qt.RightToLeft
 
                     Repeater {
                         // Each entry carries the picker, so a button reaches
@@ -247,9 +262,11 @@ Scope {
                                 anchors.centerIn: parent
                                 text: button.modelData.glyph || ""
                                 color: button.tone
-                                font.family: Theme.fontFamily
+                                font.family: button.modelData.font || Theme.fontFamily
                                 font.pixelSize: 16
-                                font.weight: Font.Bold
+                                // A font of marks has the one weight, and
+                                // a bold made up for it would thicken them.
+                                font.weight: button.modelData.font ? Font.Normal : Font.Bold
                                 scale: buttonMouse.pressed ? 0.9 : 1
                                 Behavior on scale { NumberAnimation { duration: Theme.durationXs } }
                             }

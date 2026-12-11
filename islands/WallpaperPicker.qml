@@ -19,6 +19,10 @@ Scope {
 
     readonly property string binDir: Quickshell.shellPath("bin")
 
+    // For MenuPicker: whether the grid is up, and what the shortcut does.
+    readonly property bool mapped: grid.mapped
+    function toggle() { grid.toggle() }
+
     GridPicker {
         id: grid
         namespace: "quickshell-wallpaper-grid"

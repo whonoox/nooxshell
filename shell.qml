@@ -59,11 +59,18 @@ Scope {
         agents: agentsBar
     }
     RoundedOverlay{}
-    OmarchyMenu{}
+    OmarchyMenu { id: omarchyMenu }
     NotificationPanel{}
     ScoopTestPanel{}
-    WallpaperPicker{}
-    ThemePicker{}
+    WallpaperPicker { id: wallpaperPicker }
+    ThemePicker { id: themePicker }
+    // Hover to open for the bottom edge: the menu, its Apps list and the
+    // two pickers, one button each.
+    MenuPicker {
+        menu: omarchyMenu
+        wallpaper: wallpaperPicker
+        theme: themePicker
+    }
     ToggleBar{}
     CursorXRay{}
     TileGroups{}

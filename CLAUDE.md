@@ -19,13 +19,13 @@ one-line installer ships. At 1.1.0 the two were the same commit, and
 release fast-forwards `master` to `nightly` and tags it; never commit to
 `master` directly. Branch blitz work from `nightly`.
 
-**Scale:** 40 QML files (~18.6k lines: `shell.qml` and 39 in `islands/`,
+**Scale:** 41 QML files (~18.7k lines: `shell.qml` and 40 in `islands/`,
 `components/`, `services/` and `dev/`), 9 JS modules in `models/` (~2.1k
 lines), a 756-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
-`uninstall.sh` (550 lines), Hyprland Lua (834 lines), 13 command shims, 9
+`uninstall.sh` (550 lines), Hyprland Lua (835 lines), 13 command shims, 9
 helpers in `bin/` (8 scripts and one binary), one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
 `bin/cursor-tracker`) and one shader for Hyprland (`components/repel.frag`, shipped as
-source). The manifest installs 120 files: 103 `files` entries
+source). The manifest installs 121 files: 104 `files` entries
 plus `fonts` (2), `shims` (13), `hypr.module`, and `cli`.
 
 **Do not touch:** `fonts/NooxFont-Regular.ttf` is modified in the working tree.
@@ -72,7 +72,8 @@ services/                 the four singletons (`pragma Singleton`), and only tho
 components/               shared pieces; `import qs.components`
   BarVariants.qml         per-monitor targeting (a Variants over Quickshell.screens; targetScreens)
   HotZone.qml             hover to open: a 2 px edge strip that fires `triggered` (hover_open)
-  HoverPicker.qml         a HotZone plus a small island of buttons, for an edge two islands share
+  HoverPicker.qml         a HotZone plus a small island of buttons, for an edge several islands share
+                          (topRight, centerLeft, bottomCenter)
   TwinDismiss.qml         click-to-close overlays on the other monitors while a panel is open
                           (Wi-Fi, Bluetooth, volume, battery, notification history)
   ScoopV2 / ScoopContour / ScoopShape.qml   island geometry; ScoopV2.offset draws the screen edge
@@ -94,6 +95,8 @@ islands/                  one file per island, all mounted in shell.qml; `import
                           ~/.local/state/omarchy/agents/usage/, runs omarchy-agent-usage-update when stale
   NetworkCorner           the Wi-Fi/Bluetooth/agents hover corner, a HoverPicker; takes the three by id from shell.qml
   LevelsPicker            the volume/brightness hover picker (left edge), the same way
+  MenuPicker              the bottom edge's hover picker, the same way: the menu, the menu at Apps, the
+                          wallpaper picker and the theme picker (so a resting pointer does not open the whole menu)
   KeySounds — via LazyLoader `Qt.resolvedUrl("islands/KeySounds.qml")`, only while on
 models/                   plain JS, imported by path from an island: `import "../models/MenuModel.js" as MenuModel`
   AppSearch MenuModel NotificationLogic TileTree CursorGlyphs WifiModel BluetoothModel AgentsModel
@@ -119,7 +122,7 @@ QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural change
 ## The install manifest is the source of truth
 
 `install.sh` installs the `{src, dest}` entries of five manifest sections:
-`files` (103; `config.toml` has `preserve: true`), `fonts`, `shims` (with
+`files` (104; `config.toml` has `preserve: true`), `fonts`, `shims` (with
 `mode`), `hypr.module`, and `cli`. It fails on a `src` that is not a regular
 file. It also removes `retiredShims` and `retiredFiles`, edits
 `~/.config/hypr/hyprland.lua` (`hypr.require`) and

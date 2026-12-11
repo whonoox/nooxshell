@@ -16,7 +16,7 @@ one in `manifest.json`.
   screen is drawn in after it for a moment. Every island in a
   full-screen window does it: time, workspaces, Wi-Fi, Bluetooth,
   agents, volume, brightness, battery, the toggles, the notifications,
-  and the menu as it opens and closes. The two hover pickers, whose
+  and the menu as it opens and closes. The hover pickers, whose
   windows are no bigger than they are, do not.
 
   It is live. Hyprland bends the frame itself, with a screen shader
@@ -38,6 +38,16 @@ one in `manifest.json`.
 
 ### Changed
 
+- Resting the pointer on the middle of the bottom edge no longer opens
+  the whole Omarchy menu, which took the keyboard and a third of the
+  screen for a pointer that had only stopped there. It opens a picker
+  like the network corner's instead, a row of four glyphs: Omarchy's
+  mark for the menu (`Super+Space`), a grid for the menu at Apps
+  (`Super+Alt+Space`), a picture for the wallpaper picker
+  (`Super+Ctrl+Space`) and a palette for the theme picker
+  (`Super+Shift+Ctrl+Space`). A click does what that shortcut does, and
+  the shortcuts are as they were. The picker stays away while any of the
+  four is up.
 - An island's window no longer takes Hyprland's own layer fade as it
   maps (`no_anim` on the islands' layer rule). The island comes out of
   the screen edge by itself; faded in by the compositor as well, it was
@@ -48,7 +58,7 @@ one in `manifest.json`.
   there is a body to hold it. Going away is the same in reverse. Every
   island does it: time, workspaces, Wi-Fi, Bluetooth, agents, volume,
   brightness, battery, the toggles, the menu, the notifications and the
-  two hover pickers.
+  hover pickers.
 - Islands bounce. Coming out, and growing (the Wi-Fi panel opening, the
   time island showing the date, the battery's profiles), an island
   swings a little past its size, once, and settles. Shrinking and going

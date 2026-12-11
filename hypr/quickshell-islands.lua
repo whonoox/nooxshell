@@ -120,6 +120,7 @@ M.island_namespaces = {
   "toggle-panel-main",
   "cursor-xray-main",
   "quickshell-omarchy-menu",
+  "menu-picker-main",
   "scoop-v2-inspector",
   "quickshell",
 }

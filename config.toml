@@ -61,7 +61,8 @@ repel = 0.5
 # corner), the time (top centre), Wi-Fi, Bluetooth and the agents
 # (top-right corner, a picker for the three), the battery (right edge), volume and brightness
 # (left edge, a picker for the two), the toggles (bottom-left corner), the
-# menu (bottom centre) and the notification history (bottom-right corner).
+# menu, its Apps list and the wallpaper and theme pickers (bottom centre, a
+# picker for the four) and the notification history (bottom-right corner).
 # false turns it off.
 hover_open = true
 
