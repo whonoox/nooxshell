@@ -8,8 +8,8 @@ Omarchy theme, and installs with one command plus a management CLI.
 `v1.1.0` is on the commit `master` and `nightly` both point at. Tags
 `v1.0.0`–`v1.0.4`, `v1.1.0-nightly.1` and `v1.1.0` are published. `nightly`
 has since moved ahead of the tag (the changelog's Unreleased section: the
-islands grow out of the screen edge on springs, and the windows around
-them give way). This
+islands grow out of the screen edge on springs, the windows around
+them give way, and the windows ride the same spring among themselves). This
 machine runs Quickshell 0.3.2 and Hyprland 0.57.2 (`qs --version`,
 `hyprctl version`), the versions `QUICKSHELL_ARCHITECTURE.md` names.
 
@@ -22,7 +22,7 @@ release fast-forwards `master` to `nightly` and tags it; never commit to
 **Scale:** 41 QML files (~18.7k lines: `shell.qml` and 40 in `islands/`,
 `components/`, `services/` and `dev/`), 9 JS modules in `models/` (~2.1k
 lines), a 756-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
-`uninstall.sh` (550 lines), Hyprland Lua (835 lines), 13 command shims, 9
+`uninstall.sh` (550 lines), Hyprland Lua (949 lines), 13 command shims, 9
 helpers in `bin/` (8 scripts and one binary), one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
 `bin/cursor-tracker`) and one shader for Hyprland (`components/repel.frag`, shipped as
 source). The manifest installs 121 files: 104 `files` entries
@@ -108,7 +108,8 @@ fonts/                    NooxFont             src/                  cursor_trac
 system/                   nooxshell-dell-fnlock.conf (installed by install.sh with sudo, not via the manifest)
 hooks/font-set.d/         Omarchy font hook
 hypr/quickshell-islands.lua   bindings, layer rules (M.island_namespaces), autostart (`qs --no-duplicate`),
-                          QsRepel (the screen shader on and off), QsCursor, QsTiles, QsKeys
+                          QsRepel (the screen shader on and off), QsMotion (the windows on a spring curve,
+                          and decoration.wobble), QsCursor, QsTiles, QsKeys
 shims/                    omarchy-* interceptors installed to ~/.local/bin
 bin/nooxshell             CLI (see below), installed to ~/.local/bin/nooxshell
 bin/*                     helpers installed to ~/.config/quickshell/bin: audio-outputs,
@@ -163,7 +164,10 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   meters). A theme's own `red`/`orange` may be shades of its accent.
 - `config.toml` values (rounding, gaps, opacity, hide delay, key volume) apply
   live and are pushed to Hyprland too. Keep both sides in sync. `bounce`
-  is the shell's alone (`Theme.bounce`; see Motion under QML conventions).
+  is the islands' (`Theme.bounce`; see Motion under QML conventions) and,
+  with `window_springs` and `wobble`, the windows' too: `QsMotion.set` in
+  the Hyprland module, which the module calls as it loads and `Theme`
+  calls over `hyprctl eval` on every read of the file.
 
 ## Public surface — do not rename casually
 

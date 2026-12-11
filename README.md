@@ -32,6 +32,13 @@ comes: the screen around its edge is shoved away by a few pixels as it
 lands and springs back as it settles (`repel`), live, by Hyprland itself. Windows are see-through, so the
 blurred wallpaper shows behind them as it does behind the islands.
 
+The windows move the same way among themselves. One that opens or closes
+in a tiled layout pushes the others, and they ride the islands' spring to
+their new places: a little past, and back (`window_springs`, with the same
+`bounce`). As a window is pushed, moved or resized it gives like jelly
+(`wobble`). Both are Hyprland's own (a spring curve and
+`decoration:wobble`, 0.57 or newer), set by the shell.
+
 ![A tile group picked on the right column, then moved to the left](docs/screenshots/tile-groups.webp)
 
 [Tile groups](#tile-groups). A dot on each split stands for
@@ -459,6 +466,8 @@ two_column_app_grid = true   # the apps menu two to a line; false for a single l
 hide_delay = 3.5             # seconds an island stays after popping up on its own (0.5-60)
 bounce = 0.45                # how far an island swings past its place as it comes out or resizes (0-1, 0 for none)
 repel = 0.5                  # how far the windows around an island are shoved as it moves (0-1, 0 for none and no screen shader)
+window_springs = true        # windows ride the islands' spring as they open and push each other; false keeps Omarchy's animations
+wobble = 0.5                 # how much a window gives, like jelly, as it is moved or pushed (0-1, 0 for none)
 workspace_hide_factor = 0.43 # the workspace bar's wait as a fraction of hide_delay (0-1, or 0-100 as %)
 key_sound_volume = 80        # loudness of the key sounds on the built-in speaker (0-100)
 hover_open = true            # rest the pointer on an island's edge to open it; false turns it off

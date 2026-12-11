@@ -388,6 +388,17 @@ QtObject {
 
         Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { " + decoration.join(", ")
             + " }, general = { gaps_in = " + (g / 2) + ", gaps_out = " + g + " } })"])
+
+        // The windows' own motion is Hyprland's: its spring takes bounce,
+        // and its wobble takes wobble (0-1; missing or unreadable is 0.5).
+        // window_springs = false leaves Omarchy's window animations as
+        // they are. QsMotion is in the Hyprland module, and is not there
+        // in a session that loaded an older one.
+        var wobble = parseFloat(d.wobble)
+        wobble = isFinite(wobble) ? Math.min(1, Math.max(0, wobble)) : 0.5
+        var springs = String(d.window_springs || "").toLowerCase() !== "false"
+        Quickshell.execDetached(["hyprctl", "eval", "if QsMotion and QsMotion.set then QsMotion.set("
+            + springs + ", " + root.bounce + ", " + wobble + ") end"])
     }
 
     // gaps from config.toml as the shell uses it, or 0 when unreadable. Kept

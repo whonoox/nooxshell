@@ -26,6 +26,24 @@ one in `manifest.json`.
   and a workspace can change under it. Nothing is captured: no
   screencast is announced, and a window marked `no_screen_share` is
   shoved like any other.
+- The windows move like the islands. In a tiled layout a window that
+  opens or closes pushes the others, and they used to slide to their new
+  places on an ease and stop. They now ride the islands' spring: a
+  pushed window swings a little past its place and settles (about 3% of
+  the way it travels at the default `bounce`), a window that opens swells
+  to its size the same way, and a layout that changes again mid-flight
+  bends the motion instead of restarting it. A window that closes still
+  just goes, and the ones that take its room bounce. On top of that a
+  window gives like jelly as it is moved, pushed or resized.
+
+  Both are Hyprland's own, from 0.57 on: a curve of type `spring` for
+  the `windows` and `windowsIn` animations, and `decoration:wobble`. The
+  shell sets them from `config.toml`: `window_springs` (default `true`;
+  `false` keeps Omarchy's window animations), `bounce`, which the
+  islands already had, and `wobble` (0-1, default 0.5; 0 turns it off).
+  An existing `config.toml` is not rewritten by an update and gets the
+  defaults; add the lines to change them. On an older Hyprland nothing
+  is set.
 - `repel` in `config.toml` (0-1, default 0.5) sets how far the shove
   goes; 0 turns it off. An existing `config.toml` is not rewritten by an
   update, so add the line to change it.

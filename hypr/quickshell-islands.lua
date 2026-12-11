@@ -135,8 +135,8 @@ end
 -- The shell's user settings live in config.toml next to the QML. The shell
 -- watches the file and pushes changes to Hyprland live; reading it here as
 -- well keeps a `hyprctl reload` from reverting them. Only flat
--- `key = number` lines are needed (whole or decimal), so this is not a full
--- TOML parser.
+-- `key = number` lines (whole or decimal) and `key = true|false` lines are
+-- needed, so this is not a full TOML parser.
 M.config_path = (home or "") .. "/.config/quickshell/config.toml"
 
 local function read_config()
@@ -149,6 +149,11 @@ local function read_config()
     local key, value = line:match("^%s*([%w_]+)%s*=%s*(%-?%d*%.?%d+)")
     if key and tonumber(value) then
       config[key] = tonumber(value)
+    else
+      key, value = line:match("^%s*([%w_]+)%s*=%s*(%a+)")
+      if key and (value == "true" or value == "false") then
+        config[key] = value == "true"
+      end
     end
   end
   file:close()
@@ -827,9 +832,118 @@ function QsRepel.set(on)
   end, { timeout = on and REPEL_LONGEST_MS or REPEL_LINGER_MS, type = "oneshot" })
 end
 
+-- The windows on springs. The islands come out of the screen edge on a
+-- spring and the windows beside them give way; a window that opens or
+-- closes in a tiled layout really does push the others, and with Omarchy's
+-- eases they slide to their new places and stop dead. Here they ride a
+-- spring of Hyprland's own instead (a curve of type "spring", 0.57 on): a
+-- window that is pushed swings a little past its new place and settles,
+-- one that opens swells to its size the same way, and each carries its
+-- speed if the layout changes again mid-flight. A window that closes still
+-- just goes, as an island does, and the ones that take its room bounce.
+--
+-- The spring is the islands' (components/Spring.qml): the same quickness,
+-- and `bounce` in config.toml for how far it swings past. Hyprland's
+-- spring works in parts of the way travelled, not in pixels, so the swing
+-- cannot be capped as an island's is: it is a share of the way, about 3% at
+-- the default, 23 px for a window pushed across half a 1536 px screen.
+--
+-- With `wobble` above 0 a window also gives as it is moved, like jelly:
+-- Hyprland's decoration.wobble, which bends the window's own picture on a
+-- mesh. That is the shell's `repel` for the windows themselves.
+--
+-- window_springs = false leaves Omarchy's window animations alone, and
+-- wobble = 0 Hyprland's wobble as the user has it.
+QsMotion = QsMotion or {}
+M.motion = QsMotion
+M.spring_name = "nooxSpring"
+
+-- Theme.springResponse: seconds for one swing.
+local SPRING_RESPONSE = 0.3
+-- The share of the way a window swings past its place, at bounce = 1.
+local SPRING_SWING = 0.065
+-- decoration.wobble.intensity at wobble = 1; Hyprland's own default is 0.2.
+local WOBBLE_INTENSITY = 0.4
+
+local function unit(value, default)
+  if type(value) ~= "number" or value ~= value then
+    return default
+  end
+  return math.min(1, math.max(0, value))
+end
+
+-- The spring for a bounce of 0-1: the damping ratio at which a spring let
+-- go at rest passes its target by SPRING_SWING * bounce of the way, and
+-- none at all at 0.
+function M.window_spring(bounce)
+  local omega = 2 * math.pi / SPRING_RESPONSE
+  local swing = SPRING_SWING * unit(bounce, 0.45)
+  local ratio = 1
+  if swing > 0.0005 then
+    local l = -math.log(swing)
+    ratio = l / math.sqrt(math.pi * math.pi + l * l)
+  end
+  return { type = "spring", mass = 1, stiffness = omega * omega, damping = 2 * ratio * omega }
+end
+
+-- A Hyprland from before springs has no wobble either, and would put up an
+-- error bar for a curve type it does not know: hl.curve reports, it does
+-- not raise, so a pcall would not catch it.
+function QsMotion.supported()
+  return hl.get_config("decoration.wobble.enabled") ~= nil
+end
+
+-- springs: whether the windows ride the spring. bounce, wobble: 0-1. The
+-- shell calls this with config.toml's values whenever it reads the file
+-- (services/Theme.qml), and the module with the same ones as it loads.
+function QsMotion.set(springs, bounce, wobble)
+  if not QsMotion.supported() then
+    return
+  end
+
+  if springs then
+    hl.curve(M.spring_name, M.window_spring(bounce))
+    -- speed is asked for and not used: a spring takes the time it takes.
+    hl.animation({ leaf = "windows", enabled = true, speed = 3, spring = M.spring_name })
+    hl.animation({ leaf = "windowsIn", enabled = true, speed = 3, spring = M.spring_name, style = "popin 87%" })
+    QsMotion.springs = true
+  elseif QsMotion.springs then
+    -- Hyprland cannot be asked what an animation was before, so there is
+    -- nothing to put back: a reload runs Omarchy's own lines again, and
+    -- this module then leaves them be.
+    QsMotion.springs = false
+    hl.exec_cmd("hyprctl reload")
+  end
+
+  wobble = unit(wobble, 0.5)
+  if wobble > 0 then
+    if not QsMotion.wobble then
+      local enabled = hl.get_config("decoration.wobble.enabled")
+      QsMotion.wobble = {
+        enabled = enabled == true or enabled == 1,
+        intensity = tonumber(hl.get_config("decoration.wobble.intensity")) or 0.2,
+      }
+    end
+    hl.config({ decoration = { wobble = { enabled = true, intensity = WOBBLE_INTENSITY * wobble } } })
+  elseif QsMotion.wobble then
+    hl.config({ decoration = { wobble = QsMotion.wobble } })
+    QsMotion.wobble = nil
+  end
+end
+
+-- A reload has just put every option and animation back to the config's
+-- own, so nothing of ours is on and there is nothing saved to restore.
+QsMotion.springs = false
+QsMotion.wobble = nil
+
+function M.motion_apply()
+  QsMotion.set(M.config.window_springs ~= false, M.config.bounce, M.config.wobble)
+end
+
 M.decorations()
 M.apply()
 M.tile_bindings()
 M.autostart()
+M.motion_apply()
 
 return M

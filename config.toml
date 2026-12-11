@@ -46,6 +46,20 @@ workspace_hide_factor = 0.43
 # island travels.
 bounce = 0.45
 
+# Windows ride the same spring as the islands. One that is pushed by
+# another opening or closing swings a little past its new place and
+# settles, and one that opens swells to its size the same way; `bounce`
+# above sets how far, as a share of the way it travels (about 3% at the
+# default). false leaves Omarchy's own window animations as they are.
+# Needs Hyprland 0.57 or newer, and does nothing on an older one.
+window_springs = true
+
+# How much a window gives, like jelly, as it is moved, pushed or resized:
+# 0-1. Hyprland bends the window's own picture (decoration:wobble). 0.5 is
+# the default and Hyprland's own strength; 0 turns it off and leaves
+# Hyprland's wobble setting as you have it.
+wobble = 0.5
+
 # How far the windows around an island are shoved out of its way as it
 # comes out, before they give in and it lies over them: 0-1. They are
 # drawn in after it a little as it leaves. 0.5 is the default, about
