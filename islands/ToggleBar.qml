@@ -624,8 +624,8 @@ Scope {
                     radius: Theme.rounding
                     cornerRadius: Theme.rounding
                     borderWidth: Theme.borderWidth
-                    offset: islandReveal.offset
-                    sideOffset: islandReveal.offset
+                    offset: islandReveal.swing
+                    sideOffset: islandReveal.swing
                 }
 
                 // The corner slot: the toggle that just changed, on its own

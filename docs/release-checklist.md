@@ -378,10 +378,11 @@ it applies when the file is saved) and note the value you settle on.
 | 10.8.5 | Super+Ctrl+W, then again for the panel, then Esc | the glance swells out of the top edge by the corner; the panel grows from it with a small bounce; Esc sends the whole panel back into the edge in one motion, not shrink first and leave after |
 | 10.8.6 | The same with Super+Ctrl+B, Super+Ctrl+A (volume, expanded) and Super+Ctrl+I | the same: one motion out, one back |
 | 10.8.7 | Super+Alt+Space, then Esc | the menu swells up from the bottom edge, wide and soft at first, and bounces by no more than about a finger's width; Esc sinks it |
+| 10.8.7a | Close the menu with Esc and click a window at once | the click lands on the window: the menu takes no clicks on its way out |
 | 10.8.8 | In the menu, go into a submenu with fewer rows and back | the card's height follows with a small bounce |
 | 10.8.9 | `notify-send one`, then `notify-send two` while it shows | the tray swells out of the bottom-right corner; the second toast makes it grow with a bounce |
 | 10.8.10 | Toggle the mic (the small toggle island), then Super+Ctrl+O for the full L | each arm thickens out of its own screen edge; the L, growing from the small island, lands a little past its size and settles |
-| 10.8.11 | Rest on the top-right corner and on the left edge | the hover pickers swell out the same way and are not cut off as they bounce |
+| 10.8.11 | Rest on the top-right corner and on the left edge, and keep the pointer still on the edge | the hover pickers swell out the same way, are not cut off as they bounce, and stay open under the resting pointer while they do |
 | 10.8.12 | Switch workspace | the workspace bar swells out of the top-left corner |
 | 10.8.13 | Super+Ctrl+T, and again at once while it is still coming out; then press it while it is going away | it turns round smoothly both times: no jump, no restart from the edge |
 | 10.8.14 | Look closely at any island at rest, before and after | at rest it is exactly as it was in 1.1.0: same outline, same corners, same place |

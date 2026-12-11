@@ -190,7 +190,8 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
 - Motion: an island's place and size ride `Spring`s, not `Behavior`s with
   an easing. Its way in and out is a `Reveal` (`shown`, `travel`): the
   box takes `islandReveal.offset` (as `y`, `x`, a margin or a `Translate`),
-  its `ScoopV2` takes the same as `offset`, its content root binds
+  which stops at its place, its `ScoopV2` takes `islandReveal.swing` as
+  `offset`, which goes past it on the bounce, its content root binds
   `opacity` to the scoop's `contentOpacity`, and its window stays mapped
   while `islandReveal.value > 0`. A size is a `Spring` with
   `held: !islandReveal.shown` and `animated: islandReveal.value > 0`. Do

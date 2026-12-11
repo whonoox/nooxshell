@@ -817,7 +817,7 @@ Scope {
                         color: Theme.bgc
                         radius: Theme.rounding
                         cornerRadius: Theme.rounding
-                        offset: islandReveal.offset
+                        offset: islandReveal.swing
                     }
 
                     // Main Content Container

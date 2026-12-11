@@ -776,7 +776,7 @@ Scope {
                     radius: Theme.rounding
                     cornerRadius: Theme.rounding
                     borderWidth: Theme.borderWidth
-                    offset: islandReveal.offset
+                    offset: islandReveal.swing
                 }
 
                 // Wheel anywhere off the meters steps the default output. It

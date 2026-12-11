@@ -33,12 +33,16 @@ Item {
     // the edge dipping, shallow and wide at first, then deepening and
     // tightening into the scoop.
     //
-    // offset is how far the box is from its place, along the normal of the
-    // edge it belongs to (the top for "top…", the bottom for "bottom…", the
-    // side for "center…"): 0 in place, negative while it is still partly
-    // off screen, positive when its spring has carried it past. Bind it to
-    // whatever moves the box: its y, its x, a margin. Left at 0 the scoop
-    // fills the item and nothing below changes a pixel.
+    // offset is how far the island's far side is from its place, along
+    // the normal of the edge it belongs to (the top for "top…", the bottom
+    // for "bottom…", the side for "center…"): 0 in place, negative while
+    // it is still partly off screen, positive when its spring has carried
+    // it past. Bind it to the Reveal's `swing`. The box itself (this
+    // item's parent) is taken to be at the same offset while that is
+    // negative and in place once it is not: it follows the Reveal's
+    // `offset`, which stops at 0, so on the bounce only the outline
+    // reaches past it. Left at 0 the scoop fills the item and nothing
+    // below changes a pixel.
     property real offset: 0
     // "bottomLeftCorner" only: the same for the left edge, which the L
     // also comes out of.
@@ -56,6 +60,9 @@ Item {
     readonly property real fullDepth: upright ? height : width
     readonly property real fullBreadth: upright ? width : height
 
+    // Where the box is; see offset.
+    readonly property real boxOffset: Math.min(0, offset)
+    readonly property real boxSideOffset: Math.min(0, sideOffset)
     readonly property real depth: Math.max(0, fullDepth + offset)
     // 0 flat on the edge, 1 in place, a little over 1 on the bounce.
     readonly property real progress: fullDepth > 0 ? depth / fullDepth : 1
@@ -161,12 +168,12 @@ Item {
     ScoopContour {
         id: innerShape
         visible: root.depth > root.d
-        x: root.ell ? -root.sideOffset
-            : !root.upright ? (root.edge === "left" ? -root.offset : Math.min(0, root.width + root.offset))
+        x: root.ell ? -root.boxSideOffset
+            : !root.upright ? (root.edge === "left" ? -root.boxOffset : root.width + root.boxOffset - root.depth)
             : root.centred ? (root.width - root.breadth) / 2
             : root.position.indexOf("Left") > 0 ? 0 : root.width - root.breadth
-        y: root.edge === "top" ? -root.offset
-            : root.edge === "bottom" ? Math.min(0, root.height + root.offset)
+        y: root.edge === "top" ? -root.boxOffset
+            : root.edge === "bottom" ? root.height + root.boxOffset - root.depth
             : (root.height - root.breadth) / 2
         width: root.ell ? Math.max(0, root.width + root.sideOffset) : root.upright ? root.breadth : root.depth
         height: root.upright ? root.depth : root.breadth

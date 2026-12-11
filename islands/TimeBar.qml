@@ -409,7 +409,7 @@ Scope {
                     position: "topCenter"
                     color: Theme.bgc
                     radius: Theme.rounding
-                    offset: islandReveal.offset
+                    offset: islandReveal.swing
                 }
 
                 // Main Content Container

@@ -1713,6 +1713,15 @@ Scope {
         WlrLayershell.keyboardFocus: root.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
 
+        // Open, the whole screen takes input, for the click that closes it.
+        // On its way out it takes none: the window stays mapped until the
+        // card is back in the edge, and a click in that time belongs to
+        // whatever is under it.
+        mask: Region {
+            width: root.opened ? panel.width : 0
+            height: root.opened ? panel.height : 0
+        }
+
         // No dimming scrim: like the other custom panels, the card floats on
         // its own and only the invisible backdrop swallows outside clicks.
         Rectangle {
@@ -1786,7 +1795,7 @@ Scope {
                 color: Theme.bgc
                 radius: Theme.rounding
                 cornerRadius: Theme.rounding
-                offset: islandReveal.offset
+                offset: islandReveal.swing
             }
 
             MouseArea {
