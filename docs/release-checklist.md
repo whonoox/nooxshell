@@ -395,36 +395,41 @@ it applies when the file is saved) and note the value you settle on.
 
 ### 10.9 The windows give way (after 1.1.0, on `nightly`)
 
-The strip of screen around an island is shoved ahead of it as it comes
-out and springs back as it settles. It is one screen capture per motion,
-drawn back bent. On this machine a diagnostic build has been seen to draw
-the strip, with the picture arriving 21 to 30 ms after it was asked for;
-the look of the finished thing has not been seen by anyone but you.
-`repel` in `~/.config/quickshell/config.toml` sets how far (0 to 1, 0.5
-unless set, 0 for off; it applies when the file is saved).
+The screen around an island is shoved ahead of it as it comes out and
+springs back as it settles. Hyprland does the bending, live: for the half
+second a motion lasts it runs `components/repel.frag` as its screen
+shader, which reads where the island is from a column of small cells the
+island's window draws at the left screen edge. The shader has been
+compiled against Hyprland's own vertex shader on this machine's driver,
+and run over a rendered scene in a rig. **It has never run in Hyprland
+itself**: whether the Lua switch works, whether the cells come through
+Hyprland's frame with their exact colours, and which way up its texture
+is are all first seen here. `repel` in `~/.config/quickshell/config.toml`
+sets how far (0 to 1, 0.5 unless set, 0 for off; it applies when the file
+is saved).
 
 | # | Do | Expected |
 | --- | --- | --- |
-| 10.9.1 | With text right under the top edge (a terminal, a page), Super+Ctrl+T twice for the date | as the island lands, the lines just below and beside it are squeezed away from its edge, a faint colour fringe on them, and ease back within half a second. Nothing black, nothing blank, no flash |
-| 10.9.2 | `./bin/nooxshell log -n 80` after that | no `ShaderEffect`, `repel.frag.qsb`, `ScreencopyView` or `Capture source` warning |
-| 10.9.2a | Open the time, the menu and Wi-Fi from hidden, watching the area around each as it appears | no pale, hazy patch around the island for the first instant (it had the shape of a wide rounded band), and the island's body is solid from the first frame, not frosted |
-| 10.9.2b | Watch an island leave, and `hyprctl layers \| grep -c namespace` with one open and with none | leaving looks as before, and islands still map and unmap (the count changes) |
-| 10.9.3 | Watch the edge of the strip, about 90 px out from the island, and where the island was | no line or step where the bent strip meets the live screen; the island's frosted border looks as it does at rest |
-| 10.9.4 | Super+Alt+Space over two windows, then Esc | the menu shoves the windows above and beside it as it lands (the most of any island); once it has sunk, the windows around where it was lean in and come back |
-| 10.9.5 | With the menu open, type a few letters so the list changes length | the card resizes with no shove and no still strip: the menu only does it opening and closing |
-| 10.9.6 | The same look at Wi-Fi (Super+Ctrl+W, then the panel), the battery (Super+Ctrl+P), a notification, the toggles (Super+Ctrl+O) and the volume and brightness keys | each shoves what is next to it, in proportion: a pill barely, a panel clearly. The L shoves along both its arms |
-| 10.9.7 | Play a video in a window next to an island and open the island | the part of the video inside the strip holds one frame for about half a second and carries on; the rest of the video never stops |
-| 10.9.8 | Open and close the time quickly, several times, and once more while it is still closing | it never shows a picture of an island that is no longer there, and never a strip that stays after the island is still |
-| 10.9.9 | If you use 1Password or Bitwarden: open an island over its window | known: the strip is black where it crosses that window while the island moves (Hyprland hides it from captures). Say if that is not acceptable |
-| 10.9.10 | `socat -U - UNIX-CONNECT:$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock \| grep screencast` in a terminal, then open one island | known: one `screencast>>1` and, half a second later, one `screencast>>0` per island motion and monitor. No indicator appears in the bar |
-| 10.9.11 | Rest on the top-right corner, and on the middle of the left edge | the two hover pickers (tight windows) come out as before, with no shove |
-| 10.9.11a | Press a brightness key, wait for the pill to leave; then scroll on it while it is out; then click beside it | the pill is where it was, at the height of the volume pill, and the windows beside it give way as it comes and goes as they do for the volume. Scrolling still changes the brightness, and a click anywhere off the pill goes to the window under it |
-| 10.9.11b | Switch workspaces several times, fast, then once and wait for the bar to leave | the workspace bar comes, resizes and leaves with no shove and no frozen or stale patch around it: it has no part in this effect now |
-| 10.9.11c | Open the time (Super+Ctrl+T) and switch workspace while it is still landing; open the menu and launch a terminal from it | no rounded patch of the old screen around the island: the strip is dropped the moment the workspace changes or the window opens |
-| 10.9.11d | Open and close the time, Wi-Fi and the battery, watching about a hand's width to the left of each at the screen edge as it leaves | no straight vertical seam there and no window edge lifted towards a point (it was 170 px left of the time island, at the top) |
-| 10.9.12 | Set `repel = 0` and save; open the time; repeat 10.9.10 | no shove, and no `screencast` line at all. Then `repel = 1`: twice as far. Put it back |
-| 10.9.13 | On a second monitor, if you have one, at a different scale | the strip lines up with the screen there too: no blur or shift where it meets the live screen |
-| 10.9.14 | Close every island, wait 5 s, `top -b -n1 \| grep -i quickshell` twice | idle, as in 10.8.18 |
+| 10.9.1 | With text right under the top edge (a terminal, a page), Super+Ctrl+T twice for the date | as the island lands, the lines below and beside it bulge away from its edge, a faint colour fringe on them, and ease back within half a second. The text right at the island's edge stays put; the push is strongest a finger's width out. Nothing black, nothing blank, no flash |
+| 10.9.2 | If nothing bends at all: `hyprctl getoption decoration:screen_shader` while holding nothing, then again within a second of opening the time (`sleep 0.2` after the key) | empty at rest; the path of `repel.frag` while it moves. Empty both times means the Lua switch did not run (is the new `quickshell-islands.lua` installed and Hyprland reloaded?). The path, and still no bend, means the shader is on and did not find its cells: say so |
+| 10.9.3 | `./bin/nooxshell log -n 80` and `hyprctl rollinglog \| tail -40` after a few motions | no QML warning from `Repel`, and no "Screen shader" error from Hyprland (it would also show as a red bar across the top of the screen) |
+| 10.9.4 | Watch the left screen edge, a quarter of the way down, as an island opens | nothing. If a dotted coloured line two pixels wide flickers there, the cells are showing: the shader came on late or not at all |
+| 10.9.5 | Play a video in a window next to an island and open the island; type in a terminal next to one as it opens | the video keeps playing and the typing keeps appearing while they are bent. Nothing freezes |
+| 10.9.6 | Open the time and switch workspace while it is landing; switch workspaces fast with the workspace bar showing | the incoming workspace bends around the island as it slides. No patch of the old screen anywhere, ever |
+| 10.9.7 | Watch an island's own body, border and text as it lands and bounces | the island is not bent, smeared or doubled at any point: only what is around it moves |
+| 10.9.8 | Super+Alt+Space over two windows, then Esc | the menu shoves the windows above and beside it as it lands (the most of any island); as it sinks, the windows around it lean in after it and come back |
+| 10.9.9 | With the menu open, type a few letters so the list changes length | the card resizes with no shove: the menu only does it opening and closing |
+| 10.9.10 | The same look at Wi-Fi (Super+Ctrl+W, then the panel), the battery (Super+Ctrl+P), a notification, the toggles (Super+Ctrl+O), the volume and brightness keys | each shoves what is next to it, in proportion: a pill barely, a panel clearly. The L shoves along both its arms, and its rounded inner corner stays still |
+| 10.9.11 | Open Wi-Fi and Bluetooth one after the other quickly, so one leaves as the other comes | both bend the screen at once, and it is back to normal when both are still |
+| 10.9.12 | `hyprctl getoption decoration:screen_shader` and `hyprctl getoption debug:damage_tracking` five seconds after the last motion | empty, and 2: Hyprland is as it was. Also after `nooxshell restart` in the middle of a motion |
+| 10.9.13 | While an island is open and still: move a window, play a video full screen, take a screenshot | all as before: at rest the shell has no part in Hyprland's rendering |
+| 10.9.14 | Rest on the top-right corner, and on the middle of the left edge | the two hover pickers (tight windows) come out as before, with no shove |
+| 10.9.15 | Press a brightness key, wait for the pill to leave; then scroll on it while it is out; then click beside it | the pill is where it was, at the height of the volume pill. Scrolling still changes the brightness, and a click anywhere off the pill goes to the window under it |
+| 10.9.16 | Open the time, the menu and Wi-Fi from hidden, watching each island's body as it appears | solid from its first frame, not frosted (the islands take no layer fade from Hyprland); `hyprctl layers \| grep -c namespace` still changes as islands come and go |
+| 10.9.17 | Set `repel = 0` and save; open the time; repeat 10.9.2 | no shove, and the screen shader stays empty throughout. Then `repel = 1`: twice as far. Put it back |
+| 10.9.18 | On a second monitor, if you have one, at a different scale | the bend is on the monitor the island is on, around the island, and the other monitor is untouched |
+| 10.9.19 | With night light on (the toggle bar) | the bend is the same. If it stops with night light on, say so: the cells' colours are being changed before the shader reads them |
+| 10.9.20 | Close every island, wait 5 s, `top -b -n1 \| grep -i quickshell` twice | idle, as in 10.8.18 |
 
 ## Static checks run for these passes
 

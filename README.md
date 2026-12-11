@@ -28,8 +28,8 @@ notification in the bottom-right corner. It does not slide in: the edge
 itself swells, shallow and wide at first, then deepens into the island
 and settles with a small bounce (`bounce` in
 [`config.toml`](#configuration)). The windows next to it give way as it
-comes: the strip of screen around its edge is shoved away by a few
-pixels as it lands and springs back as it settles (`repel`). Windows are see-through, so the
+comes: the screen around its edge is shoved away by a few pixels as it
+lands and springs back as it settles (`repel`), live, by Hyprland itself. Windows are see-through, so the
 blurred wallpaper shows behind them as it does behind the islands.
 
 ![A tile group picked on the right column, then moved to the left](docs/screenshots/tile-groups.webp)
@@ -444,7 +444,7 @@ inactive_opacity = 0.87      # the same for the other windows
 two_column_app_grid = true   # the apps menu two to a line; false for a single list
 hide_delay = 3.5             # seconds an island stays after popping up on its own (0.5-60)
 bounce = 0.45                # how far an island swings past its place as it comes out or resizes (0-1, 0 for none)
-repel = 0.5                  # how far the windows around an island are shoved as it moves (0-1, 0 for none and no screen picture)
+repel = 0.5                  # how far the windows around an island are shoved as it moves (0-1, 0 for none and no screen shader)
 workspace_hide_factor = 0.43 # the workspace bar's wait as a fraction of hide_delay (0-1, or 0-100 as %)
 key_sound_volume = 80        # loudness of the key sounds on the built-in speaker (0-100)
 hover_open = true            # rest the pointer on an island's edge to open it; false turns it off

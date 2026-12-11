@@ -49,11 +49,11 @@ bounce = 0.45
 # How far the windows around an island are shoved out of its way as it
 # comes out, before they give in and it lies over them: 0-1. They are
 # drawn in after it a little as it leaves. 0.5 is the default, about
-# 20 px for a whole panel and less for a pill; 1 is twice that; 0 turns
-# it off. While it happens, the strip of screen around the island is a
-# still picture taken as it set off (one frame, dropped when the windows
-# are back), so a video playing right next to an island holds a frame
-# for that time, about half a second.
+# 18 px for a whole panel and less for a pill; 1 is twice that; 0 turns
+# it off. Hyprland does the bending, on the screen as it is: for the half
+# second it lasts it runs a screen shader of the shell's, and has none
+# the rest of the time. A screen_shader of your own is left alone, and
+# then nothing is shoved.
 repel = 0.5
 
 # Hover to open: resting the pointer on the screen edge where an island

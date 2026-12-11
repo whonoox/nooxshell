@@ -20,12 +20,12 @@ release fast-forwards `master` to `nightly` and tags it; never commit to
 `master` directly. Branch blitz work from `nightly`.
 
 **Scale:** 40 QML files (~18.6k lines: `shell.qml` and 39 in `islands/`,
-`components/`, `services/` and `dev/`), 8 JS modules in `models/` (~2k
+`components/`, `services/` and `dev/`), 9 JS modules in `models/` (~2.1k
 lines), a 756-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
-`uninstall.sh` (550 lines), Hyprland Lua (760 lines), 13 command shims, 9
-helpers in `bin/` (8 scripts and one binary), and one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
-`bin/cursor-tracker`) and one shader (`src/repel.frag`, committed compiled as
-`components/repel.frag.qsb`). The manifest installs 119 files: 102 `files` entries
+`uninstall.sh` (550 lines), Hyprland Lua (834 lines), 13 command shims, 9
+helpers in `bin/` (8 scripts and one binary), one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
+`bin/cursor-tracker`) and one shader for Hyprland (`components/repel.frag`, shipped as
+source). The manifest installs 120 files: 103 `files` entries
 plus `fonts` (2), `shims` (13), `hypr.module`, and `cli`.
 
 **Do not touch:** `fonts/NooxFont-Regular.ttf` is modified in the working tree.
@@ -80,8 +80,9 @@ components/               shared pieces; `import qs.components`
   Spring.qml              a value on a damped spring (bind target, read value); frame-stepped,
                           keeps its velocity, runs only while it moves
   Reveal.qml              a Spring from 0 (gone) to 1 (in place): an island's way in and out
-  Repel.qml               the windows around an island giving way as it moves: one screen
-                          capture per motion, drawn back bent by repel.frag.qsb (built from src/)
+  Repel.qml               the windows around an island giving way as it moves: tells Hyprland's
+                          screen shader where the island is, in cells drawn at the screen's left edge
+  repel.frag              that shader (GLSL ES for Hyprland, not Qt): bends each finished frame, live
   SelectionHalo.qml       shared selection plate (a Rectangle drawn behind a control)
   GridPicker.qml          the pickers' zooming grid, apply process and IPC handler (ipcTarget)
   ConfirmDialog  WifiGlyph  BluetoothGlyph
@@ -96,13 +97,15 @@ islands/                  one file per island, all mounted in shell.qml; `import
   KeySounds — via LazyLoader `Qt.resolvedUrl("islands/KeySounds.qml")`, only while on
 models/                   plain JS, imported by path from an island: `import "../models/MenuModel.js" as MenuModel`
   AppSearch MenuModel NotificationLogic TileTree CursorGlyphs WifiModel BluetoothModel AgentsModel
+  RepelSlots              `.pragma library`, shared by every Repel: the shader's four slots
 dev/ScoopTestPanel.qml    geometry test panel (IPC `scoopTest`); `import qs.dev`. Mounted in shell.qml
                           and shipped; "dev only" in purpose, not removable without the owner
 decorations/              SVG icons            sounds/{keys,lock}/   key and lock sounds
-fonts/                    NooxFont             src/                  cursor_tracker.c, repel.frag + their build scripts
+fonts/                    NooxFont             src/                  cursor_tracker.c + its build script
 system/                   nooxshell-dell-fnlock.conf (installed by install.sh with sudo, not via the manifest)
 hooks/font-set.d/         Omarchy font hook
-hypr/quickshell-islands.lua   bindings, layer rules (M.island_namespaces), autostart (`qs --no-duplicate`)
+hypr/quickshell-islands.lua   bindings, layer rules (M.island_namespaces), autostart (`qs --no-duplicate`),
+                          QsRepel (the screen shader on and off), QsCursor, QsTiles, QsKeys
 shims/                    omarchy-* interceptors installed to ~/.local/bin
 bin/nooxshell             CLI (see below), installed to ~/.local/bin/nooxshell
 bin/*                     helpers installed to ~/.config/quickshell/bin: audio-outputs,
@@ -116,7 +119,7 @@ QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural change
 ## The install manifest is the source of truth
 
 `install.sh` installs the `{src, dest}` entries of five manifest sections:
-`files` (102; `config.toml` has `preserve: true`), `fonts`, `shims` (with
+`files` (103; `config.toml` has `preserve: true`), `fonts`, `shims` (with
 `mode`), `hypr.module`, and `cli`. It fails on a `src` that is not a regular
 file. It also removes `retiredShims` and `retiredFiles`, edits
 `~/.config/hypr/hyprland.lua` (`hypr.require`) and
@@ -175,8 +178,8 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   the blur/X-Ray and `no_anim` layer rule (`M.island_namespaces`, around
   `hypr/quickshell-islands.lua:98`). Renaming one silently drops its blur.
 - **Installed paths:** code hardcodes `$HOME/.config/quickshell/…`: the
-  `bin/` helpers in `shims/omarchy-theme-bg-next:50`; `config.toml` in
-  `hypr/quickshell-islands.lua`; and the config root in every shim and in
+  `bin/` helpers in `shims/omarchy-theme-bg-next:50`; `config.toml` and
+  `components/repel.frag` in `hypr/quickshell-islands.lua`; and the config root in every shim and in
   `bin/nooxshell:12`. QML reaches `bin/` and `config.toml` through
   `Quickshell.shellPath(…)`, never through `$HOME`.
 - Renaming any of these means updating `bin/nooxshell`,
@@ -210,27 +213,30 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   (HoverPicker's) adds `Theme.bounceRoom` on the side the island bounces towards. Small
   fades and hover scales inside an island stay `Behavior`s.
 - An island in a full-screen window has a `Repel { id: repel; around:
-  <its scoop>; screen: <its window>.screen }` as the window's first child
-  (the windows around it give way as it moves), and its window's
-  `visible` ends in `|| repel.busy`. It takes one screen capture per motion,
-  which Hyprland announces as a `screencast` and in which a
-  `no_screen_share` window is black, so keep captures rare: set `live`
-  false for a motion that repeats (the menu resizing as you type), and
-  never make its `ScreencopyView` `live` or keep it loaded at rest. The
-  picture is a still: `Repel` drops it, and takes none for 0.45 s, when
-  Hyprland says the windows are moving (`stirs`), and an island that
-  only moves at such times gets no `Repel` (WorkspaceBar has none; do
-  not add one). What
-  it draws is opaque or nothing: the island's layer is blurred wherever it
-  is see-through. Do not make a `ShaderEffect`'s `visible` wait for
-  `status === ShaderEffect.Compiled`: under Quickshell it stays
-  `Uncompiled` while the shader draws, which no offscreen test shows
-  (test for `!== ShaderEffect.Error`). Nor does Quickshell's log keep
-  debug lines from a `LoggingCategory` of ours; to see what QML is
-  doing on the real desktop, log with `console.info` in a build that is
-  not committed.
-  After editing `src/repel.frag`, run `src/build-repel-shader.sh` and
-  commit the `.qsb` with it.
+  <its scoop> }` as the window's first child (the windows around it give
+  way as it moves), and its window's `visible` ends in `|| repel.busy`.
+  Nothing is captured: while an island moves, Hyprland runs
+  `components/repel.frag` as its `decoration:screen_shader` over each
+  finished frame (`QsRepel` in the Hyprland module puts it on and takes
+  it off, with `debug.damage_tracking = 1` for as long), and `Repel`
+  tells it where the island is by drawing a column of cells at the left
+  edge of the island's own window, which the shader reads and paints
+  over. Three things must stay in step: the cell layout in `Repel.qml`
+  (`cellCount`, `cellFirst`, `cellStep`, `cellWidth`, `cells()`), the
+  same constants and the decoding in `repel.frag`, and the installed
+  path `QsRepel` gives Hyprland. `repel.frag` is GLSL ES 3.00 for
+  Hyprland, not a Qt shader: no `.qsb`, no `time` or pointer uniform (a
+  screen shader that names `time` makes Hyprland demand that damage
+  tracking be off), and a compile error is a red bar across the user's
+  screen. After editing it, run `glslangValidator -S frag
+  components/repel.frag`. The shader must never read from inside an
+  island's box or move anything in it: the frame has the island there,
+  not what is under it. Set `live` false for a motion that repeats (the
+  menu resizing as you type). Quickshell's log does not keep debug lines
+  from a `LoggingCategory` of ours; to see what QML is doing on the real
+  desktop, log with `console.info` in a build that is not committed, and
+  never gate a `ShaderEffect`'s `visible` on `status ===
+  ShaderEffect.Compiled` (it stays `Uncompiled` under Quickshell).
 - Monitor targeting through `BarVariants`; no new hardcoded screen indices.
   A Variants whose entries need more than the screen maps over
   `BarVariants.targetScreens` (HotZone, HoverPicker) instead of choosing
@@ -301,8 +307,6 @@ asks in this session:
 - running anything in `shims/`, or `bin/picker-set-*`,
   `bin/notification-sounds`, `bin/audio-outputs` (they act on the theme,
   wallpaper, audio, and WirePlumber state)
-- `src/build-repel-shader.sh` (it rewrites the committed
-  `components/repel.frag.qsb`; only when the task is the shader)
 - `src/build-cursor-tracker.sh` (it rewrites the committed binary
   `bin/cursor-tracker`; only when the task is the C helper)
 - `sudo` anything

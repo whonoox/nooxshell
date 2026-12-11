@@ -9,32 +9,32 @@ one in `manifest.json`.
 ### Added
 
 - The windows around an island give way as it moves. They are not moved
-  (an island still lies over what it covers), but the strip of screen
-  next to its edge is shoved away as it comes out or grows, by up to
-  about 20 pixels for a whole panel and less for a pill, gives in almost
-  at once, and is back in place as the island settles. Once the island
-  has left, the strip is drawn in after it for a moment. The islands
-  that do it: time, Wi-Fi, Bluetooth, agents, volume, brightness,
-  battery, the toggles, the notifications, and the menu as it opens and
-  closes. The workspace bar does not: it comes and goes by itself, as the
-  screen under it changes. Nor do the two hover pickers, whose windows
-  are no bigger than they are.
+  (an island still lies over what it covers), but the screen next to its
+  edge is shoved away as it comes out or grows, by up to about 18 pixels
+  for a whole panel and less for a pill, gives in almost at once, and is
+  back in place as the island settles. Once the island has left, the
+  screen is drawn in after it for a moment. Every island in a
+  full-screen window does it: time, workspaces, Wi-Fi, Bluetooth,
+  agents, volume, brightness, battery, the toggles, the notifications,
+  and the menu as it opens and closes. The two hover pickers, whose
+  windows are no bigger than they are, do not.
+
+  It is live. Hyprland bends the frame itself, with a screen shader
+  (`components/repel.frag`) that the shell has it put on as an island
+  sets off and take off when the windows are back, about half a second
+  later. A video next to the island goes on playing while it is shoved,
+  and a workspace can change under it. Nothing is captured: no
+  screencast is announced, and a window marked `no_screen_share` is
+  shoved like any other.
 - `repel` in `config.toml` (0-1, default 0.5) sets how far the shove
   goes; 0 turns it off. An existing `config.toml` is not rewritten by an
   update, so add the line to change it.
 
-  What it costs: the strip is a still picture of the screen, one frame
-  taken as the island sets off and dropped when the windows are back,
-  so for about half a second a video right next to a moving island holds
-  a frame. Each picture is a screen capture to Hyprland, which announces
-  one on its event socket (Omarchy's shell answers with a short check for
-  a remote session), and shows a window marked `no_screen_share`
-  (1Password, Bitwarden) as black, so the strip is black where it
-  crosses one. With `repel = 0` no picture is taken. Nor is one taken
-  while the windows themselves are moving (another workspace, a window
-  opening, closing, moved or made full screen, and just under half a
-  second after), and one in hand is dropped at once: it would be a
-  patch of the old screen on the new one.
+  What it costs: for that half second Hyprland makes one more pass over
+  each frame and draws every frame whole (`debug:damage_tracking` 1), as
+  an island's window, being the whole screen, already has it do. At rest
+  there is no screen shader at all. If you set a `screen_shader` of your
+  own, it is left alone and nothing is shoved: Hyprland has room for one.
 
 ### Changed
 
