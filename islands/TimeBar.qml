@@ -391,6 +391,16 @@ Scope {
                         + 2 * (Theme.rounding + Theme.borderWidth)
                 }
 
+                // The width the columns under the time are laid out in: the
+                // one the card is on its way to, not the one it has. Bound to
+                // the card's own width they were laid out again at every
+                // frame of its spring, and what is centred in them (the day,
+                // the date) jumped a pixel to and fro until it settled. Even,
+                // and centred without rounding, so they sit on the island's
+                // middle, which does not move.
+                readonly property real settledWidth: 2 * Math.round((widthSpring.target
+                    - 2 * (Theme.rounding + Theme.borderWidth) - Theme.spacing * 4) / 2)
+
                 readonly property real noticeHeight: root.showNotice ? noticeColumn.implicitHeight + Theme.spacing * 2 : 0
                 readonly property real inputHeight: root.inputOpen ? inputColumn.implicitHeight + Theme.spacing * 2 : 0
 
@@ -615,11 +625,10 @@ Scope {
                     // ====================================================
                     ColumnLayout {
                         id: noticeColumn
-                        anchors.left: parent.left
-                        anchors.right: parent.right
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.alignWhenCentered: false
+                        width: cardContainer.settledWidth
                         anchors.top: summaryHeader.bottom
-                        anchors.leftMargin: Theme.spacing * 2
-                        anchors.rightMargin: Theme.spacing * 2
                         spacing: Theme.spacing
                         visible: root.showNotice
                         opacity: root.showNotice ? 1 : 0
@@ -672,12 +681,11 @@ Scope {
                     // ====================================================
                     ColumnLayout {
                         id: inputColumn
-                        anchors.left: parent.left
-                        anchors.right: parent.right
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.alignWhenCentered: false
+                        width: cardContainer.settledWidth
                         anchors.top: summaryHeader.bottom
                         anchors.topMargin: cardContainer.noticeHeight
-                        anchors.leftMargin: Theme.spacing * 2
-                        anchors.rightMargin: Theme.spacing * 2
                         spacing: Theme.spacing
                         visible: root.inputOpen
                         opacity: root.inputOpen ? 1 : 0
@@ -764,12 +772,11 @@ Scope {
                     // ====================================================
                     ColumnLayout {
                         id: detailsColumn
-                        anchors.left: parent.left
-                        anchors.right: parent.right
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.alignWhenCentered: false
+                        width: cardContainer.settledWidth
                         anchors.top: summaryHeader.bottom
                         anchors.topMargin: cardContainer.noticeHeight + cardContainer.inputHeight
-                        anchors.leftMargin: Theme.spacing * 2
-                        anchors.rightMargin: Theme.spacing * 2
                         spacing: Theme.spacing
                         visible: root.isExpanded
                         opacity: root.isExpanded ? 1 : 0

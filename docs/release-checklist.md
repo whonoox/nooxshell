@@ -391,6 +391,7 @@ it applies when the file is saved) and note the value you settle on.
 | 10.8.16 | Move the pointer over an island as it bounces, and click through beside it | hover and clicks land on the island where it is drawn; nothing beside it is blocked |
 | 10.8.17 | On a second monitor: move focus there while the volume or battery pill shows | the pill is on the new monitor in place (it does not replay its entrance) |
 | 10.8.18 | Close each island and wait 5 s; `top -b -n1 \| grep -i quickshell` twice, a few seconds apart | the islands instance is idle: nothing keeps animating once an island has settled or gone |
+| 10.8.19 | Super+Ctrl+T, then click the time so the day and date show; again with a reminder set, and with one going off | FRIDAY (the day), the date and the reminder lines are still from the first frame while the card grows and bounces around them: no jump of a pixel left and right as it settles. They are centred under the time once it has |
 
 ### 10.9 The windows give way (after 1.1.0, on `nightly`)
 
