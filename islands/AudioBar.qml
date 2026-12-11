@@ -705,6 +705,9 @@ Scope {
                 height: root.isExpanded ? panelWindow.height : 0
             }
 
+            // The windows around the island give way as it moves.
+            Repel { around: backgroundShape; screen: panelWindow.screen }
+
             // Behind the island: a click anywhere else closes it.
             MouseArea {
                 anchors.fill: parent

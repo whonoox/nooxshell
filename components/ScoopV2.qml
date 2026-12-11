@@ -118,6 +118,21 @@ Item {
     readonly property real depthScale: ell ? ellScale : curveScale(depthRoom, depthNeed)
     readonly property real alongScale: ell ? ellScale : curveScale(alongRoom, alongNeed)
 
+    // Where the outline is, in this item's coordinates: the box around
+    // everything drawn, which at rest is the item. The L is given as its
+    // two arms instead, the one along the bottom here and the upright one
+    // in outlineArm. Which sides lie on a screen edge follows. Repel reads
+    // these to bend the screen around the island as it moves.
+    readonly property rect outline: !innerShape.visible ? Qt.rect(0, 0, 0, 0)
+        : ell ? Qt.rect(innerShape.x, innerShape.y + armTop, innerShape.width, Math.max(0, innerShape.height - armTop))
+        : Qt.rect(innerShape.x, innerShape.y, innerShape.width, innerShape.height)
+    readonly property rect outlineArm: !ell || !innerShape.visible ? Qt.rect(0, 0, 0, 0)
+        : Qt.rect(innerShape.x, innerShape.y, innerShape.armRight, innerShape.height)
+    readonly property bool onTop: edge === "top"
+    readonly property bool onBottom: edge === "bottom"
+    readonly property bool onLeft: position.indexOf("Left") > 0
+    readonly property bool onRight: position.indexOf("Right") > 0
+
     // Base minimum geometric constraints for single shape curve integrity
     readonly property real baseMinWidth: {
         switch (position) {

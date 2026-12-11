@@ -713,6 +713,9 @@ Scope {
                 height: toastWindow.island.listOpen ? toastWindow.height : 0
             }
 
+            // The windows around the island give way as it moves.
+            Repel { around: trayScoop; screen: toastWindow.screen }
+
             // Behind the tray: a click anywhere off it closes the list.
             MouseArea {
                 anchors.fill: parent

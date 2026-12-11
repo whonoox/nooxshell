@@ -106,6 +106,12 @@ QtObject {
     // out takes the shorter springCalmResponse and does not bounce.
     readonly property real springResponse: 0.3
     readonly property real springCalmResponse: 0.2
+    // What the windows around an island do as it moves (components/Repel.qml).
+    // repel is repel in config.toml, 0-1: how far they are shoved out of
+    // its way before they give in. repelReach is the most that is, in
+    // pixels, for the fastest edge. 0 turns it off.
+    property real repel: 0.5
+    readonly property real repelReach: 24 * repel
     // How long an island on its way out takes to be gone, in ms, for the
     // windows that are unmounted on a timer once theirs has left.
     readonly property int leaveDuration: Math.round(springCalmResponse * 1500)
@@ -337,6 +343,10 @@ QtObject {
         // 0-1. Missing or unreadable keeps 0.45.
         var bounce = parseFloat(d.bounce)
         root.bounce = isFinite(bounce) ? Math.min(1, Math.max(0, bounce)) : 0.45
+
+        // 0-1. Missing or unreadable keeps 0.5.
+        var repel = parseFloat(d.repel)
+        root.repel = isFinite(repel) ? Math.min(1, Math.max(0, repel)) : 0.5
 
         // A connector name; missing or empty keeps the first screen.
         root.primaryMonitor = String(d.primary_monitor || "").trim()

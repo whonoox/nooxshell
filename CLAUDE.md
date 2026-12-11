@@ -8,7 +8,8 @@ Omarchy theme, and installs with one command plus a management CLI.
 `v1.1.0` is on the commit `master` and `nightly` both point at. Tags
 `v1.0.0`–`v1.0.4`, `v1.1.0-nightly.1` and `v1.1.0` are published. `nightly`
 has since moved ahead of the tag (the changelog's Unreleased section: the
-islands grow out of the screen edge on springs). This
+islands grow out of the screen edge on springs, and the windows around
+them give way). This
 machine runs Quickshell 0.3.2 and Hyprland 0.57.2 (`qs --version`,
 `hyprctl version`), the versions `QUICKSHELL_ARCHITECTURE.md` names.
 
@@ -18,12 +19,13 @@ one-line installer ships. At 1.1.0 the two were the same commit, and
 release fast-forwards `master` to `nightly` and tags it; never commit to
 `master` directly. Branch blitz work from `nightly`.
 
-**Scale:** 39 QML files (~18.1k lines: `shell.qml` and 38 in `islands/`,
+**Scale:** 40 QML files (~18.6k lines: `shell.qml` and 39 in `islands/`,
 `components/`, `services/` and `dev/`), 8 JS modules in `models/` (~2k
 lines), a 756-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
 `uninstall.sh` (550 lines), Hyprland Lua (752 lines), 13 command shims, 9
 helpers in `bin/` (8 scripts and one binary), and one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
-`bin/cursor-tracker`). The manifest installs 117 files: 100 `files` entries
+`bin/cursor-tracker`) and one shader (`src/repel.frag`, committed compiled as
+`components/repel.frag.qsb`). The manifest installs 119 files: 102 `files` entries
 plus `fonts` (2), `shims` (13), `hypr.module`, and `cli`.
 
 **Do not touch:** `fonts/NooxFont-Regular.ttf` is modified in the working tree.
@@ -78,6 +80,8 @@ components/               shared pieces; `import qs.components`
   Spring.qml              a value on a damped spring (bind target, read value); frame-stepped,
                           keeps its velocity, runs only while it moves
   Reveal.qml              a Spring from 0 (gone) to 1 (in place): an island's way in and out
+  Repel.qml               the windows around an island giving way as it moves: one screen
+                          capture per motion, drawn back bent by repel.frag.qsb (built from src/)
   SelectionHalo.qml       shared selection plate (a Rectangle drawn behind a control)
   GridPicker.qml          the pickers' zooming grid, apply process and IPC handler (ipcTarget)
   ConfirmDialog  WifiGlyph  BluetoothGlyph
@@ -95,7 +99,7 @@ models/                   plain JS, imported by path from an island: `import "..
 dev/ScoopTestPanel.qml    geometry test panel (IPC `scoopTest`); `import qs.dev`. Mounted in shell.qml
                           and shipped; "dev only" in purpose, not removable without the owner
 decorations/              SVG icons            sounds/{keys,lock}/   key and lock sounds
-fonts/                    NooxFont             src/                  cursor_tracker.c + build script
+fonts/                    NooxFont             src/                  cursor_tracker.c, repel.frag + their build scripts
 system/                   nooxshell-dell-fnlock.conf (installed by install.sh with sudo, not via the manifest)
 hooks/font-set.d/         Omarchy font hook
 hypr/quickshell-islands.lua   bindings, layer rules (M.island_namespaces), autostart (`qs --no-duplicate`)
@@ -112,7 +116,7 @@ QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural change
 ## The install manifest is the source of truth
 
 `install.sh` installs the `{src, dest}` entries of five manifest sections:
-`files` (100; `config.toml` has `preserve: true`), `fonts`, `shims` (with
+`files` (102; `config.toml` has `preserve: true`), `fonts`, `shims` (with
 `mode`), `hypr.module`, and `cli`. It fails on a `src` that is not a regular
 file. It also removes `retiredShims` and `retiredFiles`, edits
 `~/.config/hypr/hyprland.lua` (`hypr.require`) and
@@ -205,6 +209,16 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   target, which is why a `Spring` only swings past upwards. A window no bigger than its island adds
   `Theme.bounceRoom` on the side the island bounces towards. Small
   fades and hover scales inside an island stay `Behavior`s.
+- An island in a full-screen window has a `Repel { around: <its scoop>;
+  screen: <its window>.screen }` as the window's first child (the windows
+  around it give way as it moves). It takes one screen capture per motion,
+  which Hyprland announces as a `screencast` and in which a
+  `no_screen_share` window is black, so keep captures rare: set `live`
+  false for a motion that repeats (the menu resizing as you type), and
+  never make its `ScreencopyView` `live` or keep it loaded at rest. What
+  it draws is opaque or nothing: the island's layer is blurred wherever it
+  is see-through. After editing `src/repel.frag`, run
+  `src/build-repel-shader.sh` and commit the `.qsb` with it.
 - Monitor targeting through `BarVariants`; no new hardcoded screen indices.
   A Variants whose entries need more than the screen maps over
   `BarVariants.targetScreens` (HotZone, HoverPicker) instead of choosing
@@ -275,6 +289,8 @@ asks in this session:
 - running anything in `shims/`, or `bin/picker-set-*`,
   `bin/notification-sounds`, `bin/audio-outputs` (they act on the theme,
   wallpaper, audio, and WirePlumber state)
+- `src/build-repel-shader.sh` (it rewrites the committed
+  `components/repel.frag.qsb`; only when the task is the shader)
 - `src/build-cursor-tracker.sh` (it rewrites the committed binary
   `bin/cursor-tracker`; only when the task is the C helper)
 - `sudo` anything

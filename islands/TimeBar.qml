@@ -339,6 +339,9 @@ Scope {
                 height: root.inputOpen ? panelWindow.height : 0
             }
 
+            // The windows around the island give way as it moves.
+            Repel { around: backgroundShape; screen: panelWindow.screen }
+
             MouseArea {
                 anchors.fill: parent
                 enabled: root.inputOpen

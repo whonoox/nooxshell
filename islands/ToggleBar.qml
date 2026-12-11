@@ -502,6 +502,9 @@ Scope {
                 Region { item: root.expanded ? horizontalArmArea : null }
             }
 
+            // The windows around the island give way as it moves.
+            Repel { around: backgroundShape; screen: panelWindow.screen }
+
             Item {
                 id: verticalArmArea
                 anchors.left: cardContainer.left

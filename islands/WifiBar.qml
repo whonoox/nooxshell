@@ -821,6 +821,9 @@ Scope {
                 height: root.isExpanded ? (panelWindow.screen ? panelWindow.screen.height : 1080) : 0
             }
 
+            // The windows around the island give way as it moves.
+            Repel { around: backgroundShape; screen: panelWindow.screen }
+
             // ================================================================
             // Layer 0: Backdrop Click Dismissal Area (BEHIND the card, active when expanded)
             // ================================================================

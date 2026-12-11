@@ -205,6 +205,9 @@ Scope {
                 height: panel.island.open ? panel.height : 0
             }
 
+            // The windows around the island give way as it moves.
+            Repel { around: scoop; screen: panel.screen }
+
             Component.onCompleted: Qt.callLater(function () { panel.ready = true })
 
             MouseArea {

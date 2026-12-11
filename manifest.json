@@ -77,6 +77,8 @@
     { "src": "components/TwinDismiss.qml", "dest": "~/.config/quickshell/components/TwinDismiss.qml" },
     { "src": "components/Spring.qml", "dest": "~/.config/quickshell/components/Spring.qml" },
     { "src": "components/Reveal.qml", "dest": "~/.config/quickshell/components/Reveal.qml" },
+    { "src": "components/Repel.qml", "dest": "~/.config/quickshell/components/Repel.qml" },
+    { "src": "components/repel.frag.qsb", "dest": "~/.config/quickshell/components/repel.frag.qsb" },
     { "src": "services/Theme.qml", "dest": "~/.config/quickshell/services/Theme.qml" },
     { "src": "components/GridPicker.qml", "dest": "~/.config/quickshell/components/GridPicker.qml" },
     { "src": "islands/ThemePicker.qml", "dest": "~/.config/quickshell/islands/ThemePicker.qml" },

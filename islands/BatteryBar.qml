@@ -342,6 +342,9 @@ Scope{
                 height: panelWindow.island.isExpanded ? panelWindow.height : 0
             }
 
+            // The windows around the island give way as it moves.
+            Repel { around: backgroundShape; screen: panelWindow.screen }
+
             // Held to the right edge, so expanding grows it leftwards. Its
             // right margin takes it in and out of the edge; see Reveal and
             // ScoopV2.

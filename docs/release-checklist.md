@@ -392,6 +392,32 @@ it applies when the file is saved) and note the value you settle on.
 | 10.8.17 | On a second monitor: move focus there while the volume or battery pill shows | the pill is on the new monitor in place (it does not replay its entrance) |
 | 10.8.18 | Close each island and wait 5 s; `top -b -n1 \| grep -i quickshell` twice, a few seconds apart | the islands instance is idle: nothing keeps animating once an island has settled or gone |
 
+### 10.9 The windows give way (after 1.1.0, on `nightly`)
+
+The strip of screen around an island is shoved ahead of it as it comes
+out and springs back as it settles. It is one screen capture per motion,
+drawn back bent. **None of the capture path could be run before you do**:
+off screen it was fed a stand-in picture. So the first row matters most.
+`repel` in `~/.config/quickshell/config.toml` sets how far (0 to 1, 0.5
+unless set, 0 for off; it applies when the file is saved).
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 10.9.1 | With text right under the top edge (a terminal, a page), Super+Ctrl+T twice for the date | the lines just below and beside the island are squeezed away from its edge for a moment, a faint colour fringe on them, and ease back as it settles. Nothing black, nothing blank, no flash |
+| 10.9.2 | `./bin/nooxshell log -n 80` after that | no `ShaderEffect`, `repel.frag.qsb`, `ScreencopyView` or `Capture source` warning |
+| 10.9.3 | Watch the edge of the strip, about 90 px out from the island, and where the island was | no line or step where the bent strip meets the live screen; the island's frosted border looks as it does at rest |
+| 10.9.4 | Super+Alt+Space over two windows, then Esc | the menu shoves the windows above and beside it as it comes up (the most of any island) and draws them after it as it sinks |
+| 10.9.5 | With the menu open, type a few letters so the list changes length | the card resizes with no shove and no still strip: the menu only does it opening and closing |
+| 10.9.6 | The same look at Wi-Fi (Super+Ctrl+W, then the panel), the battery (Super+Ctrl+P), a notification, the toggles (Super+Ctrl+O) and a workspace switch | each shoves what is next to it, in proportion: a pill barely, a panel clearly. The L shoves along both its arms |
+| 10.9.7 | Play a video in a window next to an island and open the island | the part of the video inside the strip holds one frame for under half a second and carries on; the rest of the video never stops |
+| 10.9.8 | Open and close the time quickly, several times, and once more while it is still closing | it never shows a picture of an island that is no longer there, and never a strip that stays after the island is still |
+| 10.9.9 | If you use 1Password or Bitwarden: open an island over its window | known: the strip is black where it crosses that window while the island moves (Hyprland hides it from captures). Say if that is not acceptable |
+| 10.9.10 | `socat -U - UNIX-CONNECT:$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock \| grep screencast` in a terminal, then open one island | known: one `screencast>>1` and, half a second later, one `screencast>>0` per island motion and monitor. No indicator appears in the bar |
+| 10.9.11 | Raise the brightness; rest on the top-right corner | these two (tight windows) come out as before, with no shove |
+| 10.9.12 | Set `repel = 0` and save; open the time; repeat 10.9.10 | no shove, and no `screencast` line at all. Then `repel = 1`: twice as far. Put it back |
+| 10.9.13 | On a second monitor, if you have one, at a different scale | the strip lines up with the screen there too: no blur or shift where it meets the live screen |
+| 10.9.14 | Close every island, wait 5 s, `top -b -n1 \| grep -i quickshell` twice | idle, as in 10.8.18 |
+
 ## Static checks run for these passes
 
 - Qt 6 `qmllint` per touched file against the `nightly` baseline. The raw

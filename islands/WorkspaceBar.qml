@@ -600,6 +600,9 @@ Scope {
                 item: panelWindow.island.hudVisible ? cardContainer : null
             }
 
+            // The windows around the island give way as it moves.
+            Repel { around: backgroundShape; screen: panelWindow.screen }
+
             // Top-Left Anchored Card Container
             Item {
                 id: cardContainer

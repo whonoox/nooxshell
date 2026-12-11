@@ -1722,6 +1722,10 @@ Scope {
             height: root.opened ? panel.height : 0
         }
 
+        // The windows around the island give way as it comes and goes,
+        // not each time the list under the search field changes length.
+        Repel { around: cardScoop; screen: panel.screen; live: islandReveal.moving }
+
         // No dimming scrim: like the other custom panels, the card floats on
         // its own and only the invisible backdrop swallows outside clicks.
         Rectangle {
