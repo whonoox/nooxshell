@@ -406,6 +406,8 @@ unless set, 0 for off; it applies when the file is saved).
 | --- | --- | --- |
 | 10.9.1 | With text right under the top edge (a terminal, a page), Super+Ctrl+T twice for the date | as the island lands, the lines just below and beside it are squeezed away from its edge, a faint colour fringe on them, and ease back within half a second. Nothing black, nothing blank, no flash |
 | 10.9.2 | `./bin/nooxshell log -n 80` after that | no `ShaderEffect`, `repel.frag.qsb`, `ScreencopyView` or `Capture source` warning |
+| 10.9.2a | Open the time, the menu and Wi-Fi from hidden, watching the area around each as it appears | no pale, hazy patch around the island for the first instant (it had the shape of a wide rounded band), and the island's body is solid from the first frame, not frosted |
+| 10.9.2b | Watch an island leave, and `hyprctl layers \| grep -c namespace` with one open and with none | leaving looks as before, and islands still map and unmap (the count changes) |
 | 10.9.3 | Watch the edge of the strip, about 90 px out from the island, and where the island was | no line or step where the bent strip meets the live screen; the island's frosted border looks as it does at rest |
 | 10.9.4 | Super+Alt+Space over two windows, then Esc | the menu shoves the windows above and beside it as it lands (the most of any island); once it has sunk, the windows around where it was lean in and come back |
 | 10.9.5 | With the menu open, type a few letters so the list changes length | the card resizes with no shove and no still strip: the menu only does it opening and closing |

@@ -22,7 +22,7 @@ release fast-forwards `master` to `nightly` and tags it; never commit to
 **Scale:** 40 QML files (~18.6k lines: `shell.qml` and 39 in `islands/`,
 `components/`, `services/` and `dev/`), 8 JS modules in `models/` (~2k
 lines), a 756-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
-`uninstall.sh` (550 lines), Hyprland Lua (752 lines), 13 command shims, 9
+`uninstall.sh` (550 lines), Hyprland Lua (760 lines), 13 command shims, 9
 helpers in `bin/` (8 scripts and one binary), and one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
 `bin/cursor-tracker`) and one shader (`src/repel.frag`, committed compiled as
 `components/repel.frag.qsb`). The manifest installs 119 files: 102 `files` entries
@@ -172,7 +172,7 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   `quickshell:<name>` in `hypr/quickshell-islands.lua`, and users may bind
   them too.
 - **Layer-shell namespaces:** `WlrLayershell.namespace` strings are matched by
-  the blur/X-Ray and `no_anim` layer rules (`M.island_namespaces`, around
+  the blur/X-Ray and `no_anim` layer rule (`M.island_namespaces`, around
   `hypr/quickshell-islands.lua:98`). Renaming one silently drops its blur.
 - **Installed paths:** code hardcodes `$HOME/.config/quickshell/…`: the
   `bin/` helpers in `shims/omarchy-theme-bg-next:50`; `config.toml` in

@@ -260,11 +260,19 @@ function M.apply()
     table.insert(namespaces, escape_pattern(namespace))
   end
 
+  -- No layer animation of Hyprland's own: an island comes out of the screen
+  -- edge by itself (components/Reveal.qml), and its window maps as it
+  -- starts. Faded in by the compositor as well, the island is see-through
+  -- for its first tenth of a second, and so is the strip of screen that
+  -- components/Repel.qml redraws around it: the blur shows through that,
+  -- as a pale patch in the strip's shape.
   hl.layer_rule({
     match = { namespace = "^(" .. table.concat(namespaces, "|") .. ")$" },
     blur = true,
     xray = true,
     ignore_alpha = 0.005,
+    no_anim = true,
+    animation = "none",
   })
 
   -- The islands and the cursor X-Ray share the Overlay layer (see

@@ -194,6 +194,7 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
       -- for each: blur = true, xray = true, ignore_alpha = 0.005
       ```
      Renaming a `WlrLayershell.namespace` without updating this list silently drops that island's blur.
+   - The same rule gives the islands `no_anim` and `animation = "none"`. An island's window maps as the island starts out of the screen edge, and Omarchy's layer animation would fade the whole surface in over about 140 ms on top of that: the island is see-through at first, and the strip of screen `components/Repel.qml` redraws around it, opaque by design, lets the blur through as a pale patch in the strip's shape. A renamed namespace loses this too.
    - The full-screen backdrops (`quickshell-wallpaper-grid`) and the transparent twin-dismiss catchers (`components/TwinDismiss.qml`: `wifi-`, `bluetooth-`, `audio-`, `battery-` and `notification-panel-twin-dismiss`) are deliberately excluded: blurring them costs a pass and changes nothing.
    - The picker grids (`quickshell-wallpaper-grid`, `quickshell-theme-grid`) get `no_anim`: they open zoomed into the wallpaper on screen and close zoomed into the new one, so a layer animation of Hyprland's own would show as a frame popping in or fading out over a desktop it already matches.
 

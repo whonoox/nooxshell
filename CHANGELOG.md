@@ -33,6 +33,10 @@ one in `manifest.json`.
 
 ### Changed
 
+- An island's window no longer takes Hyprland's own layer fade as it
+  maps (`no_anim` on the islands' layer rule). The island comes out of
+  the screen edge by itself; faded in by the compositor as well, it was
+  see-through for its first tenth of a second.
 - Islands grow out of the screen edge instead of sliding in. The edge
   swells where an island comes out, shallow and wide at first, then
   deepens and tightens into the island, and the content fades in once
