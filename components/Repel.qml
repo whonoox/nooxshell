@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import qs.services
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 
@@ -20,6 +21,13 @@ import QtQuick
 // still for that time, about half a second; a video in it holds a frame.
 // The picture is here a frame or two after it is asked for (20 to 30 ms
 // on Hyprland), and nothing is drawn before it is.
+//
+// A picture is only any good while the screen is still what it shows.
+// When the compositor says the windows themselves are on the move (see
+// stirs), the one in hand is dropped at once and none is taken until they
+// have settled: the strip would be a patch of the old screen, in the
+// strip's own shape, on the new one. An island that only ever moves at
+// such a time (the workspace bar) has no Repel at all.
 //
 // Put one first in an island's window, before anything it should lie
 // under, and give it the island's scoop and the window's screen:
@@ -89,6 +97,16 @@ Item {
     // longer than `oldest`, however long the island keeps moving.
     readonly property real patience: 0.6
     readonly property real oldest: 1.4
+    // Hyprland's events for the windows moving of themselves: another
+    // workspace, a window opened, closed, moved, made full screen or
+    // floated. For `unsettled` seconds after one, which is as long as
+    // Omarchy's window animations run, the screen is not fit for a picture.
+    readonly property var stirs: ["workspace", "activespecial", "openwindow", "closewindow",
+        "movewindow", "fullscreen", "changefloatingmode"]
+    readonly property real unsettled: 0.45
+    // When the last of those was, in ms; a time, not a Timer, so nothing
+    // runs for it while the island is away.
+    property real stirredAt: 0
     // The software renderer has no shaders.
     readonly property bool able: root.reach > 0 && root.around !== null && root.screen !== null
         && root.GraphicsInfo.api !== GraphicsInfo.Software
@@ -216,6 +234,15 @@ Item {
         root.heldBox = Qt.rect(0, 0, 0, 0)
     }
 
+    // The windows are moving of themselves; see stirs.
+    function hush() {
+        root.stirredAt = Date.now()
+        if (root.phase === 0) return
+        root.rest()
+        // The ticker is running, and clears this once the island is still.
+        root.spent = true
+    }
+
     // The picture has come.
     function arrived() {
         if (root.phase !== 1) return
@@ -254,9 +281,14 @@ Item {
         root.slow = speed < root.wakeSpeed / 4 ? root.slow + 1 : 0
 
         if (root.phase === 0 && root.able && root.live && !root.spent && speed > root.wakeSpeed) {
-            root.heldBox = root.union(was, now)
-            root.age = 0
-            root.phase = 1
+            if (Date.now() - root.stirredAt < root.unsettled * 1000) {
+                // Not this motion, not even its tail end.
+                root.spent = true
+            } else {
+                root.heldBox = root.union(was, now)
+                root.age = 0
+                root.phase = 1
+            }
         } else if (root.phase === 1) {
             root.heldBox = root.union(root.heldBox, now)
         }
@@ -325,6 +357,13 @@ Item {
         target: root.around
         function onOutlineChanged() {
             if (!ticker.running) ticker.running = true
+        }
+    }
+    Connections {
+        target: Hyprland
+        enabled: root.able
+        function onRawEvent(event) {
+            if (root.stirs.indexOf(event.name) >= 0) root.hush()
         }
     }
 

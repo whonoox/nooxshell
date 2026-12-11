@@ -582,7 +582,7 @@ Scope {
             // counts every read of an id outside this delegate.
             readonly property var island: root
             screen: modelData
-            visible: panelWindow.island.hudVisible || islandReveal.value > 0 || repel.busy
+            visible: panelWindow.island.hudVisible || islandReveal.value > 0
 
             anchors.top: true
             anchors.bottom: true
@@ -600,8 +600,12 @@ Scope {
                 item: panelWindow.island.hudVisible ? cardContainer : null
             }
 
-            // The windows around the island give way as it moves.
-            Repel { id: repel; around: backgroundShape; screen: panelWindow.screen }
+            // No Repel here, alone among the islands in a full-screen
+            // window. This one comes and goes by itself, and nearly always
+            // because the screen under it has just changed (another
+            // workspace, a window opened or closed): the still picture
+            // Repel bends would be of a screen that is no longer there, and
+            // taking one each time is a cost nobody asked for.
 
             // Top-Left Anchored Card Container
             Item {
