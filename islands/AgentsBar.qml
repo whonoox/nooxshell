@@ -104,7 +104,7 @@ Scope {
 
     Timer {
         id: unmount
-        interval: Theme.durationLg
+        interval: Theme.leaveDuration
         onTriggered: if (!root.open) root.shown = false
     }
 
@@ -233,22 +233,30 @@ Scope {
                 id: card
                 anchors.right: parent.right
                 width: panel.island.cardWidth + Theme.borderWidth
-                height: body.implicitHeight + Theme.rounding + Theme.borderWidth
-                y: panel.out ? 0 : -(card.height + 30)
+                height: heightSpring.value
+                y: islandReveal.offset
 
-                Behavior on y {
-                    NumberAnimation { duration: Theme.durationLg; easing.type: Easing.OutCubic }
+                // Out of the top edge and back; see Reveal and ScoopV2.
+                Reveal {
+                    id: islandReveal
+                    shown: panel.out
+                    travel: card.height
                 }
-                Behavior on height {
-                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
+                Spring {
+                    id: heightSpring
+                    animated: islandReveal.value > 0
+                    held: !islandReveal.shown
+                    target: body.implicitHeight + Theme.rounding + Theme.borderWidth
                 }
 
                 ScoopV2 {
+                    id: scoop
                     anchors.fill: parent
                     position: "topRight"
                     color: Theme.bgc
                     radius: Theme.rounding
                     cornerRadius: Theme.rounding
+                    offset: islandReveal.offset
                 }
 
                 Item {
@@ -256,6 +264,7 @@ Scope {
                     anchors.leftMargin: Theme.rounding + Theme.borderWidth
                     anchors.bottomMargin: Theme.rounding + Theme.borderWidth
                     clip: true
+                    opacity: scoop.contentOpacity
 
                     // A click on the card stays on the card.
                     MouseArea {

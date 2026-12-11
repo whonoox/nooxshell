@@ -6,22 +6,24 @@ Omarchy theme, and installs with one command plus a management CLI.
 
 **Version:** `1.1.0` (`manifest.json`), released on 10 Dec 2026: the tag
 `v1.1.0` is on the commit `master` and `nightly` both point at. Tags
-`v1.0.0`–`v1.0.4`, `v1.1.0-nightly.1` and `v1.1.0` are published. This
+`v1.0.0`–`v1.0.4`, `v1.1.0-nightly.1` and `v1.1.0` are published. `nightly`
+has since moved ahead of the tag (the changelog's Unreleased section: the
+islands grow out of the screen edge on springs). This
 machine runs Quickshell 0.3.2 and Hyprland 0.57.2 (`qs --version`,
 `hyprctl version`), the versions `QUICKSHELL_ARCHITECTURE.md` names.
 
 **Branches:** `nightly` is where features land; `master` is what the
-one-line installer ships. At 1.1.0 the two are the same commit, and
+one-line installer ships. At 1.1.0 the two were the same commit, and
 `blitz/next`, which held the 1.1.0 passes, was fast-forwarded into both. A
 release fast-forwards `master` to `nightly` and tags it; never commit to
 `master` directly. Branch blitz work from `nightly`.
 
-**Scale:** 37 QML files (~17.8k lines: `shell.qml` and 36 in `islands/`,
+**Scale:** 39 QML files (~18.1k lines: `shell.qml` and 38 in `islands/`,
 `components/`, `services/` and `dev/`), 8 JS modules in `models/` (~2k
 lines), a 756-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
 `uninstall.sh` (550 lines), Hyprland Lua (752 lines), 13 command shims, 9
 helpers in `bin/` (8 scripts and one binary), and one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
-`bin/cursor-tracker`). The manifest installs 115 files: 98 `files` entries
+`bin/cursor-tracker`). The manifest installs 117 files: 100 `files` entries
 plus `fonts` (2), `shims` (13), `hypr.module`, and `cli`.
 
 **Do not touch:** `fonts/NooxFont-Regular.ttf` is modified in the working tree.
@@ -71,7 +73,11 @@ components/               shared pieces; `import qs.components`
   HoverPicker.qml         a HotZone plus a small island of buttons, for an edge two islands share
   TwinDismiss.qml         click-to-close overlays on the other monitors while a panel is open
                           (Wi-Fi, Bluetooth, volume, battery, notification history)
-  ScoopV2 / ScoopContour / ScoopShape.qml   island geometry
+  ScoopV2 / ScoopContour / ScoopShape.qml   island geometry; ScoopV2.offset draws the screen edge
+                          swelling out to an island that is on its way in or out
+  Spring.qml              a value on a damped spring (bind target, read value); frame-stepped,
+                          keeps its velocity, runs only while it moves
+  Reveal.qml              a Spring from 0 (gone) to 1 (in place): an island's way in and out
   SelectionHalo.qml       shared selection plate (a Rectangle drawn behind a control)
   GridPicker.qml          the pickers' zooming grid, apply process and IPC handler (ipcTarget)
   ConfirmDialog  WifiGlyph  BluetoothGlyph
@@ -106,7 +112,7 @@ QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural change
 ## The install manifest is the source of truth
 
 `install.sh` installs the `{src, dest}` entries of five manifest sections:
-`files` (91; `config.toml` has `preserve: true`), `fonts`, `shims` (with
+`files` (100; `config.toml` has `preserve: true`), `fonts`, `shims` (with
 `mode`), `hypr.module`, and `cli`. It fails on a `src` that is not a regular
 file. It also removes `retiredShims` and `retiredFiles`, edits
 `~/.config/hypr/hyprland.lua` (`hypr.require`) and
@@ -146,7 +152,8 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   in any palette (the battery's low and critical charge, the agents'
   meters). A theme's own `red`/`orange` may be shades of its accent.
 - `config.toml` values (rounding, gaps, opacity, hide delay, key volume) apply
-  live and are pushed to Hyprland too. Keep both sides in sync.
+  live and are pushed to Hyprland too. Keep both sides in sync. `bounce`
+  is the shell's alone (`Theme.bounce`; see Motion under QML conventions).
 
 ## Public surface — do not rename casually
 
@@ -180,6 +187,20 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   while expanded; `claimHud`: AudioBar, BrightnessBar). Bringing another
   island under it changes behaviour, so it is a feature item, not a
   refactor.
+- Motion: an island's place and size ride `Spring`s, not `Behavior`s with
+  an easing. Its way in and out is a `Reveal` (`shown`, `travel`): the
+  box takes `islandReveal.offset` (as `y`, `x`, a margin or a `Translate`),
+  its `ScoopV2` takes the same as `offset`, its content root binds
+  `opacity` to the scoop's `contentOpacity`, and its window stays mapped
+  while `islandReveal.value > 0`. A size is a `Spring` with
+  `held: !islandReveal.shown` and `animated: islandReveal.value > 0`. Do
+  not set an island's window `visible` by hand, and do not position one
+  with a `NumberAnimation`: a new island copies TimeBar (top),
+  BrightnessBar (side, tight window) or NotificationPanel (bottom).
+  `ScoopV2` at `offset: 0` must stay pixel-identical to what it drew
+  before the morph existed. A window no bigger than its island adds
+  `Theme.bounceRoom` on the side the island bounces towards. Small
+  fades and hover scales inside an island stay `Behavior`s.
 - Monitor targeting through `BarVariants`; no new hardcoded screen indices.
   A Variants whose entries need more than the screen maps over
   `BarVariants.targetScreens` (HotZone, HoverPicker) instead of choosing
@@ -281,7 +302,7 @@ arguments, it prints usage and exits 255.
 Qt 6 qmllint exits 0 even with warnings, so compare **counts**. Plain
 `qmllint <file>` is no use here: nothing commits a `qmldir`, so every
 `import qs.<dir>` fails (`[import]`) and every singleton and component use
-after it is a false warning (2226 in all, against 1453 real ones). Lint a
+after it is a false warning (2226 in all, against about 1440 real ones). Lint a
 scratch copy with the `qmldir` files Quickshell would synthesize instead
 (the release plan's appendix script, as a function):
 
@@ -307,7 +328,7 @@ lint_cats() {
   done | sort | uniq -c | awk '{print $2, $3, $1}'
   rm -rf "$T"
 }
-lint_cats > /tmp/lint-before.txt   # before editing; 1453 in all at 1.1.0
+lint_cats > /tmp/lint-before.txt   # before editing; 1437 in all on nightly, 1445 at 1.1.0
 ```
 
 Run it from the repo root. It lints the working tree, so take the "before"

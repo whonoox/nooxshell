@@ -23,6 +23,86 @@ Item {
     property real borderWidth: Theme.borderWidth
     property color borderColor: Theme.hairline
 
+    // ------------------------------------------------------------------
+    // Coming out of the screen edge
+    // ------------------------------------------------------------------
+    // An island does not slide on screen as a finished piece: the screen
+    // edge swells where it comes out. Its box still travels (the content,
+    // the hover area and the input mask ride on it), but the outline stays
+    // on the edge and reaches out to the box's far side, so what is seen is
+    // the edge dipping, shallow and wide at first, then deepening and
+    // tightening into the scoop.
+    //
+    // offset is how far the box is from its place, along the normal of the
+    // edge it belongs to (the top for "top…", the bottom for "bottom…", the
+    // side for "center…"): 0 in place, negative while it is still partly
+    // off screen, positive when its spring has carried it past. Bind it to
+    // whatever moves the box: its y, its x, a margin. Left at 0 the scoop
+    // fills the item and nothing below changes a pixel.
+    property real offset: 0
+    // "bottomLeftCorner" only: the same for the left edge, which the L
+    // also comes out of.
+    property real sideOffset: 0
+
+    readonly property string edge: position.indexOf("top") === 0 ? "top"
+        : position.indexOf("bottom") === 0 ? "bottom"
+        : position === "centerLeft" ? "left" : "right"
+    // Depth is how far the island reaches in from its edge, breadth how
+    // much of the edge it takes.
+    readonly property bool upright: edge === "top" || edge === "bottom"
+    readonly property bool centred: position === "topCenter" || position === "bottomCenter"
+        || position === "centerLeft" || position === "centerRight"
+    readonly property bool ell: position === "bottomLeftCorner"
+    readonly property real fullDepth: upright ? height : width
+    readonly property real fullBreadth: upright ? width : height
+
+    readonly property real depth: Math.max(0, fullDepth + offset)
+    // 0 flat on the edge, 1 in place, a little over 1 on the bounce.
+    readonly property real progress: fullDepth > 0 ? depth / fullDepth : 1
+    // The swell starts narrow and spreads as it deepens. Past its place it
+    // thins a touch, as a drop does when it stretches, but never by more
+    // than the flares have to give, so it cannot uncover the content.
+    readonly property real breadth: {
+        if (ell || offset === 0) return fullBreadth
+        if (progress >= 1) return fullBreadth - Math.min((progress - 1) * 0.3 * fullBreadth, radius / 2)
+        return fullBreadth * (0.45 + 0.55 * (1 - Math.pow(1 - progress, 3)))
+    }
+    // How much of a plain wave the outline still is: 1 on the edge, 0 from
+    // its place on.
+    readonly property real softness: progress >= 1 ? 0 : Math.pow(1 - progress, 1.5)
+    // The content is kept back until there is a body to hold it, so it
+    // never shows outside the outline, and goes first on the way out.
+    readonly property real contentOpacity: {
+        const t = Math.min(1, Math.max(0, (progress - 0.45) / 0.45))
+        return t * t * (3 - 2 * t)
+    }
+
+    // The room the curves have, and what they need to keep their radius:
+    // each side of a centred island is a flare and a corner, each end of a
+    // corner island a flare, with its one corner between. A need is never
+    // counted above the room the island has at rest, so at rest the radii
+    // are exactly the ones asked for.
+    readonly property real depthRoom: Math.max(0, depth - d)
+    readonly property real alongRoom: Math.max(0, breadth - (centred ? 2 * d : d))
+    readonly property real depthNeed: Math.max(0.01, Math.min(centred ? 2 * radius : 2 * radius + cornerRadius,
+        fullDepth - d))
+    readonly property real alongNeed: Math.max(0.01, Math.min(centred ? 4 * radius : 2 * radius + cornerRadius,
+        fullBreadth - (centred ? 2 * d : d)))
+    // Short of room the radii shrink to fit, so the outline never crosses
+    // itself however little of the island is out. With room to spare they
+    // grow into it by `softness`: wholly soft, the flare and the corner
+    // meet halfway down and each side is one long S.
+    function curveScale(room, need) {
+        const most = room / need
+        return most < 1 ? most : 1 + (most - 1) * root.softness
+    }
+    // The L keeps round corners, shrunk as its two arms thin.
+    readonly property real ellScale: !ell ? 1 : Math.max(0, Math.min(1,
+        armRight > 0 ? (armRight + sideOffset) / armRight : 1,
+        height - armTop > 0 ? (depth - armTop) / (height - armTop) : 1))
+    readonly property real depthScale: ell ? ellScale : curveScale(depthRoom, depthNeed)
+    readonly property real alongScale: ell ? ellScale : curveScale(alongRoom, alongNeed)
+
     // Base minimum geometric constraints for single shape curve integrity
     readonly property real baseMinWidth: {
         switch (position) {
@@ -75,14 +155,30 @@ Item {
     // Sized to the full panel dimensions so the MSAA layer FBO covers the complete [0, W] x [0, H] area.
     // The path within ScoopContour applies borderWidth insets on non-screen edges, and the centered stroke
     // (width: 2 * borderWidth) extends outward to land flush at the bounding box with zero clipping.
+    //
+    // It is laid from the screen edge to the far side of this item, which
+    // at rest is the item itself.
     ScoopContour {
         id: innerShape
-        anchors.fill: parent
+        visible: root.depth > root.d
+        x: root.ell ? -root.sideOffset
+            : !root.upright ? (root.edge === "left" ? -root.offset : Math.min(0, root.width + root.offset))
+            : root.centred ? (root.width - root.breadth) / 2
+            : root.position.indexOf("Left") > 0 ? 0 : root.width - root.breadth
+        y: root.edge === "top" ? -root.offset
+            : root.edge === "bottom" ? Math.min(0, root.height + root.offset)
+            : (root.height - root.breadth) / 2
+        width: root.ell ? Math.max(0, root.width + root.sideOffset) : root.upright ? root.breadth : root.depth
+        height: root.upright ? root.depth : root.breadth
         position: root.position
         radius: root.radius
         cornerRadius: root.cornerRadius
+        radiusX: root.radius * (root.upright ? root.alongScale : root.depthScale)
+        radiusY: root.radius * (root.upright ? root.depthScale : root.alongScale)
+        cornerRadiusX: root.cornerRadius * (root.upright ? root.alongScale : root.depthScale)
+        cornerRadiusY: root.cornerRadius * (root.upright ? root.depthScale : root.alongScale)
         capRadius: root.capRadius
-        armRight: root.armRight
+        armRight: Math.max(0, root.armRight + root.sideOffset)
         armTop: root.armTop
         fillColor: root.color
         borderColor: root.borderColor

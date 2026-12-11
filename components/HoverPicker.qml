@@ -91,7 +91,7 @@ Scope {
 
     Timer {
         id: unmount
-        interval: Theme.durationLg
+        interval: Theme.leaveDuration
         onTriggered: if (!picker.open) picker.shown = false
     }
 
@@ -119,7 +119,7 @@ Scope {
             readonly property var owner: panel.modelData.picker
             readonly property bool side: panel.owner.position === "centerLeft"
             readonly property int count: panel.owner.choices.length
-            // Set a moment after it maps, so the card slides in.
+            // Set a moment after it maps, so the card comes out of the edge.
             property bool ready: false
             readonly property bool out: panel.ready && panel.owner.open
 
@@ -127,8 +127,9 @@ Scope {
             anchors.top: !panel.side
             anchors.right: !panel.side
             anchors.left: panel.side
-            implicitWidth: card.width
-            implicitHeight: card.height + (panel.side ? 2 * Theme.scoopCapOverhang : 0)
+            // The window is the card and the room it needs to bounce in.
+            implicitWidth: card.width + (panel.side ? Theme.bounceRoom : 0)
+            implicitHeight: card.height + (panel.side ? 2 * Theme.scoopCapOverhang : Theme.bounceRoom)
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
 
@@ -158,14 +159,14 @@ Scope {
                 height: panel.side
                     ? 2 * card.capMargin + panel.count * card.buttonSize + (panel.count - 1) * card.gap
                     : Theme.topIslandHeight + Theme.rounding
-                x: panel.side ? (panel.out ? 0 : -(card.width + 10)) : 0
-                y: panel.side ? Theme.scoopCapOverhang : (panel.out ? 0 : -(card.height + 30))
+                x: panel.side ? islandReveal.offset : 0
+                y: panel.side ? Theme.scoopCapOverhang : islandReveal.offset
 
-                Behavior on x {
-                    NumberAnimation { duration: Theme.durationLg; easing.type: Easing.OutCubic }
-                }
-                Behavior on y {
-                    NumberAnimation { duration: Theme.durationLg; easing.type: Easing.OutCubic }
+                // Out of its edge and back; see Reveal and ScoopV2.
+                Reveal {
+                    id: islandReveal
+                    shown: panel.out
+                    travel: panel.side ? card.width : card.height
                 }
 
                 HoverHandler {
@@ -174,12 +175,14 @@ Scope {
                 }
 
                 ScoopV2 {
+                    id: scoop
                     anchors.fill: parent
                     position: panel.owner.position
                     color: Theme.bgc
                     radius: Theme.rounding
                     cornerRadius: Theme.rounding
                     borderWidth: Theme.borderWidth
+                    offset: islandReveal.offset
                 }
 
                 // In the corner the first button sits in the corner itself,
@@ -190,6 +193,7 @@ Scope {
                     y: panel.side ? card.capMargin : 0
                     columns: panel.side ? 1 : Math.max(1, panel.count)
                     spacing: card.gap
+                    opacity: scoop.contentOpacity
                     layoutDirection: panel.side ? Qt.LeftToRight : Qt.RightToLeft
 
                     Repeater {

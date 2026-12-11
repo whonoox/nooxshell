@@ -562,7 +562,7 @@ Scope {
 
     property Timer dismissTimer: Timer {
         id: dismissTimer
-        interval: 260
+        interval: Theme.leaveDuration
         onTriggered: {
             popupModel.clear()
             root.isDismissing = false
@@ -745,47 +745,27 @@ Scope {
                 id: tray
 
                 width: 400 + Theme.borderWidth
-                height: list.height + (Theme.rounding + Theme.spacing) + (Theme.borderWidth + Theme.spacing)
+                height: heightSpring.value
 
-                Behavior on height {
-                    enabled: root.isPresented
-                    NumberAnimation { duration: Theme.durationLg; easing.type: Easing.OutCubic }
+                // The height follows the list on a spring while the tray is
+                // up, and at once while it is away.
+                Spring {
+                    id: heightSpring
+                    animated: islandReveal.value > 0
+                    held: !islandReveal.shown
+                    target: list.height + (Theme.rounding + Theme.spacing) + (Theme.borderWidth + Theme.spacing)
                 }
 
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: -(height + 60)
+                // In and out of the bottom edge; see Reveal and ScoopV2. A
+                // window built while the tray is up starts with it in place.
+                anchors.bottomMargin: islandReveal.offset
 
-                NumberAnimation {
-                    id: traySlideAnim
-                    target: tray
-                    property: "anchors.bottomMargin"
-                    duration: Theme.durationLg
-                    easing.type: Easing.OutCubic
-                }
-
-                Connections {
-                    target: root
-                    function onIsPresentedChanged() {
-                        if (root.isPresented) {
-                            traySlideAnim.stop()
-                            tray.anchors.bottomMargin = -(tray.height + 60)
-                            traySlideAnim.from = -(tray.height + 60)
-                            traySlideAnim.to = 0
-                            traySlideAnim.start()
-                        } else {
-                            traySlideAnim.stop()
-                            traySlideAnim.from = tray.anchors.bottomMargin
-                            traySlideAnim.to = -(tray.height + 60)
-                            traySlideAnim.start()
-                        }
-                    }
-                }
-
-                Component.onCompleted: {
-                    if (root.isPresented) {
-                        tray.anchors.bottomMargin = 0
-                    }
+                Reveal {
+                    id: islandReveal
+                    shown: root.isPresented
+                    travel: tray.height
                 }
 
                 // Hovering anywhere on the tray holds every toast on screen,
@@ -798,12 +778,14 @@ Scope {
                 }
 
                 ScoopV2 {
+                    id: trayScoop
                     anchors.fill: parent
                     position: "bottomRight"
                     color: Theme.bgc
                     radius: Theme.rounding
                     cornerRadius: Theme.rounding
                     borderWidth: Theme.borderWidth
+                    offset: islandReveal.offset
                 }
 
                 // The label of the icon-only action button under the
@@ -871,6 +853,7 @@ Scope {
                     anchors.topMargin: Theme.rounding + Theme.spacing
                     height: Math.min(contentHeight, 460)
                     clip: true
+                    opacity: trayScoop.contentOpacity
                     boundsBehavior: Flickable.StopAtBounds
                     interactive: contentHeight > height
                     model: root.popups

@@ -89,6 +89,27 @@ QtObject {
     readonly property int durationLg: 220
     readonly property int durationXl: 250
 
+    // The springs the islands move on (components/Spring.qml).
+    //
+    // bounce is bounce in config.toml, 0-1: how far an island swings past
+    // where it is going as it comes out or changes size. 0 arrives without
+    // passing it. bounceReach is the most that swing may be, in pixels,
+    // however far the island travels; it grows with bounce.
+    property real bounce: 0.45
+    readonly property real bounceReach: 6 + 14 * bounce
+    // Room for that swing: a window no bigger than its island is made this
+    // much deeper, or the island would be cut off flat as it bounces.
+    readonly property int bounceRoom: Math.ceil(bounceReach) + 1
+    // Seconds for one swing. An island on its way in or changing size
+    // takes springResponse, which gets it to its place in about the 130 ms
+    // the old ease did and leaves the rest for the bounce. One on its way
+    // out takes the shorter springCalmResponse and does not bounce.
+    readonly property real springResponse: 0.3
+    readonly property real springCalmResponse: 0.2
+    // How long an island on its way out takes to be gone, in ms, for the
+    // windows that are unmounted on a timer once theirs has left.
+    readonly property int leaveDuration: Math.round(springCalmResponse * 1500)
+
     // The layer every island, panel and picker sits on. Overlay, not Top:
     // Hyprland lets a Top surface over a fullscreen window only if it
     // mapped after the window went fullscreen, and pushes every Top surface
@@ -312,6 +333,10 @@ QtObject {
 
         // A missing or unreadable value keeps the default (true).
         root.hoverOpen = String(d.hover_open || "").toLowerCase() !== "false"
+
+        // 0-1. Missing or unreadable keeps 0.45.
+        var bounce = parseFloat(d.bounce)
+        root.bounce = isFinite(bounce) ? Math.min(1, Math.max(0, bounce)) : 0.45
 
         // A connector name; missing or empty keeps the first screen.
         root.primaryMonitor = String(d.primary_monitor || "").trim()

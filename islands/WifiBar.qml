@@ -18,15 +18,6 @@ Scope {
     property bool hudVisible: false
     property bool isExpanded: false
     readonly property bool hideAll: !hudVisible && !isExpanded
-    // Closing from the panel shrinks the card back to its glance size first
-    // and only then slides it off, the way the time island closes. Sliding on
-    // hideAll alone raced the 250ms collapse: the card shot up while still
-    // tall and read as a jump.
-    readonly property bool cardHidden: hideAll && !collapseSettle.running
-    Timer {
-        id: collapseSettle
-        interval: 250
-    }
     property real lastToggleTime: 0
     property bool focusPrimed: false
 
@@ -454,7 +445,6 @@ Scope {
             wifiActionFocused = false
             root.rescanWifi()
         } else {
-            collapseSettle.restart()
             focusPrimeTimer.stop()
             focusPrimed = false
             root.stopStatus()
@@ -808,7 +798,7 @@ Scope {
             id: panelWindow
             required property var modelData
             screen: modelData
-            visible: !root.hideAll || (cardContainer.y > -(cardContainer.height + 10))
+            visible: !root.hideAll || islandReveal.value > 0
 
             anchors.top: true
             anchors.bottom: true
@@ -1109,19 +1099,31 @@ Scope {
                 Item {
                     id: cardContainer
                     anchors.right: parent.right
-                    y: root.cardHidden ? -(height + 30) : 0
+                    y: islandReveal.offset
 
-                    width: root.isExpanded ? 390 + Theme.borderWidth : wifiName.implicitWidth + wifiGlyph.width + Theme.spacing * 2.5 + Theme.rounding + Theme.borderWidth
-                    height: root.isExpanded ? Math.min(520, summaryHeader.height + detailsColumn.implicitHeight + Theme.rounding + Theme.spacing * 2) + Theme.borderWidth : Theme.topIslandHeight + Theme.rounding
+                    width: widthSpring.value
+                    height: heightSpring.value
 
-                    Behavior on width {
-                        NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
+                    // In and out of the top edge; see Reveal and ScoopV2.
+                    // The size is held while it leaves, so a panel closed
+                    // while it is open goes back into the edge as the panel
+                    // it was, and is its glance size when it next comes out.
+                    Reveal {
+                        id: islandReveal
+                        shown: !root.hideAll
+                        travel: cardContainer.height
                     }
-                    Behavior on height {
-                        NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
+                    Spring {
+                        id: widthSpring
+                        animated: islandReveal.value > 0
+                        held: !islandReveal.shown
+                        target: root.isExpanded ? 390 + Theme.borderWidth : wifiName.implicitWidth + wifiGlyph.width + Theme.spacing * 2.5 + Theme.rounding + Theme.borderWidth
                     }
-                    Behavior on y {
-                        NumberAnimation { duration: Theme.durationLg; easing.type: Easing.OutCubic }
+                    Spring {
+                        id: heightSpring
+                        animated: islandReveal.value > 0
+                        held: !islandReveal.shown
+                        target: root.isExpanded ? Math.min(520, summaryHeader.height + detailsColumn.implicitHeight + Theme.rounding + Theme.spacing * 2) + Theme.borderWidth : Theme.topIslandHeight + Theme.rounding
                     }
 
                     // Unified single-vector background contour (position: topRight)
@@ -1132,6 +1134,7 @@ Scope {
                         color: Theme.bgc
                         radius: Theme.rounding
                         cornerRadius: Theme.rounding
+                        offset: islandReveal.offset
                     }
 
                     // Main Content Container
@@ -1141,6 +1144,7 @@ Scope {
                         anchors.leftMargin: Theme.rounding + Theme.borderWidth
                         anchors.bottomMargin: Theme.rounding + Theme.borderWidth
                         clip: true
+                        opacity: backgroundShape.contentOpacity
 
                         // Swallow clicks inside card
                         MouseArea {

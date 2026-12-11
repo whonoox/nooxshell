@@ -315,7 +315,7 @@ Scope {
             id: panelWindow
             required property var modelData
             screen: modelData
-            visible: !root.hideAll || (cardContainer.y > -(cardContainer.height + 10))
+            visible: !root.hideAll || islandReveal.value > 0
 
             anchors.top: true
             anchors.bottom: true
@@ -347,12 +347,19 @@ Scope {
 
             // ================================================================
             // Centered Top-Anchored Card Container
-            // Smoothly expands width and height, slides vertically off-screen
+            // Its size and its place ride on springs; see Reveal and ScoopV2
+            // for how it comes out of the top edge.
             // ================================================================
             Item {
                 id: cardContainer
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: root.hideAll ? -(height + 20) : 0
+                y: islandReveal.offset
+
+                Reveal {
+                    id: islandReveal
+                    shown: !root.hideAll
+                    travel: cardContainer.height
+                }
 
                 // The content is padded by Theme.unit and keeps its size; the
                 // flares on either side take rounding + borderWidth each, so the card
@@ -365,31 +372,34 @@ Scope {
                 readonly property real noticeWidth: Math.min(noticeMaxWidth,
                     Math.max(noticeTitleText.implicitWidth, noticeBodyText.implicitWidth))
 
-                width: Math.max(headerWidth + Theme.unit,
-                        root.showNotice ? noticeWidth + Theme.unit * 2 : 0,
-                        root.inputOpen ? root.inputWidth + Theme.unit * 2 : 0,
-                        root.isExpanded
-                            ? Math.max(headerWidth, dayText.implicitWidth, dateText.implicitWidth, upcomingColumn.implicitWidth) + Theme.unit * 2
-                            : 0)
-                    + 2 * (Theme.rounding + Theme.borderWidth)
+                width: widthSpring.value
+                height: heightSpring.value
+
+                Spring {
+                    id: widthSpring
+                    animated: islandReveal.value > 0
+                    held: !islandReveal.shown
+                    target: Math.max(cardContainer.headerWidth + Theme.unit,
+                            root.showNotice ? cardContainer.noticeWidth + Theme.unit * 2 : 0,
+                            root.inputOpen ? root.inputWidth + Theme.unit * 2 : 0,
+                            root.isExpanded
+                                ? Math.max(cardContainer.headerWidth, dayText.implicitWidth, dateText.implicitWidth, upcomingColumn.implicitWidth) + Theme.unit * 2
+                                : 0)
+                        + 2 * (Theme.rounding + Theme.borderWidth)
+                }
 
                 readonly property real noticeHeight: root.showNotice ? noticeColumn.implicitHeight + Theme.spacing * 2 : 0
                 readonly property real inputHeight: root.inputOpen ? inputColumn.implicitHeight + Theme.spacing * 2 : 0
 
-                height: summaryHeader.height
-                    + noticeHeight
-                    + inputHeight
-                    + (root.isExpanded ? detailsColumn.implicitHeight + Theme.spacing * 2 : 0)
-                    + Theme.borderWidth
-
-                Behavior on width {
-                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
-                }
-                Behavior on height {
-                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
-                }
-                Behavior on y {
-                    NumberAnimation { duration: Theme.durationLg; easing.type: Easing.OutCubic }
+                Spring {
+                    id: heightSpring
+                    animated: islandReveal.value > 0
+                    held: !islandReveal.shown
+                    target: summaryHeader.height
+                        + cardContainer.noticeHeight
+                        + cardContainer.inputHeight
+                        + (root.isExpanded ? detailsColumn.implicitHeight + Theme.spacing * 2 : 0)
+                        + Theme.borderWidth
                 }
 
                 // Unified single-vector background contour (position: topCenter)
@@ -399,6 +409,7 @@ Scope {
                     position: "topCenter"
                     color: Theme.bgc
                     radius: Theme.rounding
+                    offset: islandReveal.offset
                 }
 
                 // Main Content Container
@@ -409,6 +420,7 @@ Scope {
                     anchors.rightMargin: Theme.rounding + Theme.borderWidth
                     anchors.bottomMargin: Theme.borderWidth
                     clip: true
+                    opacity: backgroundShape.contentOpacity
 
                     // Click to cycle between collapsed and expanded views with timer reset
                     MouseArea {

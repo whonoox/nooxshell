@@ -582,7 +582,7 @@ Scope {
             // counts every read of an id outside this delegate.
             readonly property var island: root
             screen: modelData
-            visible: panelWindow.island.hudVisible || (cardContainer.y > -(cardContainer.height + 10))
+            visible: panelWindow.island.hudVisible || islandReveal.value > 0
 
             anchors.top: true
             anchors.bottom: true
@@ -604,16 +604,22 @@ Scope {
             Item {
                 id: cardContainer
                 anchors.left: parent.left
-                y: panelWindow.island.hudVisible ? 0 : -(height + 20)
+                y: islandReveal.offset
 
-                width: contentRow.implicitWidth + Theme.rounding + Theme.spacing * 4 + Theme.borderWidth
+                width: widthSpring.value
                 height: Theme.topIslandHeight + Theme.rounding
 
-                Behavior on y {
-                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
+                // Out of the top edge and back; see Reveal and ScoopV2.
+                Reveal {
+                    id: islandReveal
+                    shown: panelWindow.island.hudVisible
+                    travel: cardContainer.height
                 }
-                Behavior on width {
-                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                Spring {
+                    id: widthSpring
+                    animated: islandReveal.value > 0
+                    held: !islandReveal.shown
+                    target: contentRow.implicitWidth + Theme.rounding + Theme.spacing * 4 + Theme.borderWidth
                 }
 
                 HoverHandler {
@@ -629,6 +635,7 @@ Scope {
                     color: Theme.bgc
                     radius: Theme.rounding
                     cornerRadius: Theme.rounding
+                    offset: islandReveal.offset
                 }
 
                 // Main Content Container
@@ -640,6 +647,7 @@ Scope {
                     anchors.rightMargin: Theme.rounding + Theme.borderWidth
                     height: Theme.topIslandHeight - Theme.borderWidth
                     clip: true
+                    opacity: backgroundShape.contentOpacity
 
                     RowLayout {
                         id: contentRow

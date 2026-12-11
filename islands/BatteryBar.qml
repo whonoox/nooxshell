@@ -123,7 +123,8 @@ Scope{
         } else {
             // Closing folds the island and then slides it off (close() and
             // autoHide set hideBar just after this), so it stays on its
-            // screen until slideAnim has it gone; folding alone unpins now.
+            // screen until it is back in the edge (see islandReveal);
+            // folding alone unpins now.
             Qt.callLater(function () {
                 if (!root.isExpanded && !root.hideBar) root.pinnedScreen = null
             })
@@ -294,7 +295,8 @@ Scope{
             readonly property var island: root
 
             screen: modelData
-            visible: false
+            // Mapped until the pill is back in the edge.
+            visible: !panelWindow.island.hideBar || islandReveal.value > 0
 
             // The whole screen, like the volume island: collapsed, the mask
             // keeps all of it but the pill click-through; expanded, it takes
@@ -340,29 +342,33 @@ Scope{
                 height: panelWindow.island.isExpanded ? panelWindow.height : 0
             }
 
-            // Held to the right edge, so expanding grows it leftwards. The
-            // slide moves its right margin; it is set once rather than bound,
-            // since slideAnim owns it and the width changes as it expands.
+            // Held to the right edge, so expanding grows it leftwards. Its
+            // right margin takes it in and out of the edge; see Reveal and
+            // ScoopV2.
             Item {
                 id: pillContainer
                 anchors.right: parent.right
-                width: panelWindow.island.isExpanded ? panelWindow.island.expandedWidth : Theme.sidePanelWidth
+                anchors.rightMargin: islandReveal.offset
+                width: widthSpring.value
                 // Same height as the other side panels (see
                 // Theme.sidePanelHeight), centred on the right edge.
                 height: Theme.sidePanelHeight - 2 * Theme.scoopCapOverhang
                 y: Math.round((parent.height - height) / 2)
 
-                Behavior on width {
-                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
+                Spring {
+                    id: widthSpring
+                    animated: islandReveal.value > 0
+                    held: !islandReveal.shown
+                    target: panelWindow.island.isExpanded ? panelWindow.island.expandedWidth : Theme.sidePanelWidth
                 }
 
-                Component.onCompleted: {
-                    if (!panelWindow.island.hideBar) {
-                        panelWindow.visible = true
-                        pillContainer.anchors.rightMargin = 0
-                    } else {
-                        pillContainer.anchors.rightMargin = -(pillContainer.width + 10)
-                    }
+                // A window built while the island is up (focus moved to
+                // another monitor) starts with it in place.
+                Reveal {
+                    id: islandReveal
+                    shown: !panelWindow.island.hideBar
+                    travel: pillContainer.width
+                    onSettled: if (panelWindow.island.hideBar) panelWindow.island.pinnedScreen = null
                 }
 
                 HoverHandler {
@@ -377,35 +383,6 @@ Scope{
                     if (pillHover.hovered && panelWindow.island) panelWindow.island.hovered = false
                 }
 
-                NumberAnimation {
-                    id: slideAnim
-                    target: pillContainer
-                    property: "anchors.rightMargin"
-                    duration: Theme.durationXl
-                    easing.type: Easing.OutCubic
-                    onFinished: {
-                        if (panelWindow.island.hideBar) {
-                            panelWindow.visible = false
-                            panelWindow.island.pinnedScreen = null
-                        }
-                    }
-                }
-
-                Connections {
-                    target: panelWindow.island
-                    function onHideBarChanged() {
-                        slideAnim.stop()
-                        slideAnim.from = pillContainer.anchors.rightMargin
-                        if (!panelWindow.island.hideBar) {
-                            panelWindow.visible = true
-                            slideAnim.to = 0
-                        } else {
-                            slideAnim.to = -(pillContainer.width + 10)
-                        }
-                        slideAnim.start()
-                    }
-                }
-
                 // Unified single-vector background contour (position: centerRight)
                 ScoopV2 {
                     id: backgroundShape
@@ -415,6 +392,7 @@ Scope{
                     radius: Theme.rounding
                     cornerRadius: Theme.rounding
                     borderWidth: Theme.borderWidth
+                    offset: islandReveal.offset
                 }
 
                 FlexboxLayout {
@@ -429,6 +407,7 @@ Scope{
                     direction: FlexboxLayout.Column
                     alignItems: FlexboxLayout.AlignCenter
                     gap: Theme.spacing / 2
+                    opacity: backgroundShape.contentOpacity
 
                     Rectangle {
                         topLeftRadius: Theme.rounding
@@ -480,6 +459,7 @@ Scope{
                     anchors.bottom: batteryFlex.bottom
                     anchors.bottomMargin: Theme.spacing / 2
                     anchors.horizontalCenter: batteryFlex.horizontalCenter
+                    opacity: backgroundShape.contentOpacity
                     // On the mains, charging or not, so a battery that never
                     // charges past a few percent still shows it is plugged in.
                     visible: root.hasBattery && !root.runningOnBattery
@@ -522,7 +502,7 @@ Scope{
                     // border width deep.
                     anchors.leftMargin: 2 * Theme.borderWidth
                     clip: true
-                    opacity: profileClip.reveal
+                    opacity: profileClip.reveal * backgroundShape.contentOpacity
                     visible: profileClip.reveal > 0
 
                     Column {

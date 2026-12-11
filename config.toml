@@ -39,6 +39,13 @@ hide_delay = 2
 # so 43 means the same.
 workspace_hide_factor = 0.43
 
+# How far an island swings past where it is going as it comes out of the
+# screen edge or changes size, before it settles: 0-1. 0 arrives without
+# passing it; 0.45 is the default; towards 1 it wobbles like jelly. The
+# swing is never more than about 12 px at the default, however far the
+# island travels.
+bounce = 0.45
+
 # Hover to open: resting the pointer on the screen edge where an island
 # comes out opens it, as its shortcut would. The workspace bar (top-left
 # corner), the time (top centre), Wi-Fi, Bluetooth and the agents

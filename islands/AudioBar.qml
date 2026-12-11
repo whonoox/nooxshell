@@ -423,6 +423,9 @@ Scope {
         } else {
             PopoutCoordinator.releaseHud("audio")
             autoHide.stop()
+            // Closing while expanded: the island goes back into the edge
+            // as it is, and is folded by the time it next comes out.
+            root.isExpanded = false
         }
     }
 
@@ -437,8 +440,8 @@ Scope {
             PopoutCoordinator.claim("audio")
             autoHide.stop()
         } else {
-            // Closing collapses the island before it slides off, so it stays
-            // on its screen until it is gone; slideAnim unpins it then.
+            // Closing collapses the island and sends it off, so it stays
+            // on its screen until it is gone; its Reveal unpins it then.
             if (!root.hideBar) root.pinnedScreen = null
             PopoutCoordinator.release("audio")
             root.devices = root.ordered(root.devices)
@@ -674,7 +677,8 @@ Scope {
             id: panelWindow
             required property var modelData
             screen: modelData
-            visible: false
+            // Mapped until the pill is back in the edge.
+            visible: !root.hideBar || islandReveal.value > 0
 
             // The whole screen, like Wi-Fi: collapsed, the mask keeps all of it
             // but the pill click-through; expanded, it takes every click so one
@@ -726,72 +730,33 @@ Scope {
 
             Item {
                 id: pillContainer
-                width: root.pillWidth(root.isExpanded ? root.devices.length : 1)
+                width: widthSpring.value
                 // Collapsed, the height the other side panels share (see
                 // Theme.sidePanelHeight); expanded, taller. Centred on the left
                 // edge either way, so it grows up and down together.
-                height: root.panelHeight - 2 * Theme.scoopCapOverhang
+                height: heightSpring.value
                 y: Math.round((parent.height - height) / 2)
-                // Set once, not bound: the width animates as the island
-                // expands, and a binding on it would throw the pill back
-                // off-screen. slideAnim owns x from here on.
-                Component.onCompleted: x = -(width + 10)
+                // In and out of the left edge; see Reveal and ScoopV2. The
+                // size is held while it leaves.
+                x: islandReveal.offset
 
-                Behavior on width {
-                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
+                Spring {
+                    id: widthSpring
+                    animated: islandReveal.value > 0
+                    held: !islandReveal.shown
+                    target: root.pillWidth(root.isExpanded ? root.devices.length : 1)
                 }
-                Behavior on height {
-                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
+                Spring {
+                    id: heightSpring
+                    animated: islandReveal.value > 0
+                    held: !islandReveal.shown
+                    target: root.panelHeight - 2 * Theme.scoopCapOverhang
                 }
-
-                NumberAnimation {
-                    id: slideAnim
-                    target: pillContainer
-                    property: "x"
-                    duration: Theme.durationXl
-                    easing.type: Easing.OutCubic
-                    onFinished: {
-                        if (root.hideBar) {
-                            panelWindow.visible = false
-                            root.pinnedScreen = null
-                        }
-                    }
-                }
-
-                // Closing while expanded shrinks the island back to one column
-                // first and slides it off once the 250ms resize has settled,
-                // the way the time island closes.
-                Timer {
-                    id: slideOutDelay
-                    interval: 250
-                    onTriggered: pillContainer.slideOut()
-                }
-
-                function slideOut() {
-                    slideAnim.stop()
-                    slideAnim.from = pillContainer.x
-                    slideAnim.to = -(pillContainer.width + 10)
-                    slideAnim.start()
-                }
-
-                Connections {
-                    target: root
-                    function onHideBarChanged() {
-                        if (!root.hideBar) {
-                            panelWindow.visible = true
-                            slideOutDelay.stop()
-                            slideAnim.stop()
-                            slideAnim.from = pillContainer.x
-                            slideAnim.to = 0
-                            slideAnim.start()
-                        } else if (root.isExpanded) {
-                            slideAnim.stop()
-                            root.isExpanded = false
-                            slideOutDelay.restart()
-                        } else {
-                            pillContainer.slideOut()
-                        }
-                    }
+                Reveal {
+                    id: islandReveal
+                    shown: !root.hideBar
+                    travel: pillContainer.width
+                    onSettled: if (root.hideBar) root.pinnedScreen = null
                 }
 
                 // Hover anywhere on the island holds it open.
@@ -811,6 +776,7 @@ Scope {
                     radius: Theme.rounding
                     cornerRadius: Theme.rounding
                     borderWidth: Theme.borderWidth
+                    offset: islandReveal.offset
                 }
 
                 // Wheel anywhere off the meters steps the default output. It
@@ -838,6 +804,7 @@ Scope {
                     anchors.leftMargin: Theme.borderWidth - root.ringPad
                     anchors.rightMargin: Theme.spacing + Theme.borderWidth - root.ringPad
                     clip: true
+                    opacity: backgroundShape.contentOpacity
 
                     Row {
                         x: root.ringPad

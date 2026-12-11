@@ -1520,8 +1520,8 @@ Scope {
 
     Timer {
         id: dismissTimer
-        // Safety timeout outlasting the 220ms slide-out in case the animation
-        // is interrupted or suspended.
+        // Safety timeout outlasting the way out (Theme.leaveDuration) in
+        // case the card's spring is interrupted or suspended.
         interval: 400
         onTriggered: {
             if (root.isDismissing) root.isDismissing = false
@@ -1733,60 +1733,60 @@ Scope {
             // borderWidth outward, so the painted card is inset on both sides.
             // The item carries that slack; content is aligned to the painted
             // edge by the same inset.
-            width: root.cardWidth + 2 * (Theme.rounding + Theme.borderWidth)
-            height: {
-                if (root.dmenuActive && root.mode === "input")
-                    return root.contentMargin + root.bottomInset + root.headerHeight + 2
-                if (root.dmenuActive && root.dmenuMaxHeight > 0)
-                    return Math.min(root.cardHeight, root.dmenuMaxHeight)
-                return root.cardHeight
-            }
+            width: widthSpring.value
+            height: heightSpring.value
             anchors.horizontalCenter: parent.horizontalCenter
-            // Docked to the bottom edge like the other custom panels. The
-            // slide rides a transform rather than anchors.bottomMargin, which
-            // would relayout the card on every frame; this keeps the motion on
-            // the render thread and the bottom edge locked while height
-            // animates.
+            // Docked to the bottom edge like the other custom panels. Its
+            // way in and out rides a transform rather than
+            // anchors.bottomMargin, which would relayout the card on every
+            // frame; this keeps the bottom edge locked while height animates.
             anchors.bottom: parent.bottom
 
-            transform: Translate {
-                id: slideTranslate
-                // Slide off-screen by the card's height plus margin
-                y: root.isPresented ? 0 : (cardContainer.height + 40)
+            // In and out of the bottom edge; see Reveal and ScoopV2.
+            transform: Translate { y: -islandReveal.offset }
 
-                Behavior on y {
-                    NumberAnimation {
-                        id: yAnim
-                        duration: Theme.durationLg
-                        easing.type: Easing.OutCubic
-                        onRunningChanged: {
-                            if (!running && root.isDismissing) {
-                                root.isDismissing = false
-                                dismissTimer.stop()
-                            }
-                        }
+            Reveal {
+                id: islandReveal
+                shown: root.isPresented
+                travel: cardContainer.height
+                onSettled: {
+                    if (root.isDismissing) {
+                        root.isDismissing = false
+                        dismissTimer.stop()
                     }
                 }
             }
 
-            // Only animate the box while the card is on screen. While it is
-            // hidden the height has to snap, otherwise opening would show the
-            // card growing out of a collapsed stub as it slides.
-            Behavior on width {
-                enabled: root.isPresented
-                NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
+            // The box only rides its springs while the card is on screen.
+            // While it is hidden the size has to snap, otherwise opening
+            // would show the card growing out of a collapsed stub.
+            Spring {
+                id: widthSpring
+                animated: islandReveal.value > 0
+                held: !islandReveal.shown
+                target: root.cardWidth + 2 * (Theme.rounding + Theme.borderWidth)
             }
-            Behavior on height {
-                enabled: root.isPresented
-                NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
+            Spring {
+                id: heightSpring
+                animated: islandReveal.value > 0
+                held: !islandReveal.shown
+                target: {
+                    if (root.dmenuActive && root.mode === "input")
+                        return root.contentMargin + root.bottomInset + root.headerHeight + 2
+                    if (root.dmenuActive && root.dmenuMaxHeight > 0)
+                        return Math.min(root.cardHeight, root.dmenuMaxHeight)
+                    return root.cardHeight
+                }
             }
 
             ScoopV2 {
+                id: cardScoop
                 anchors.fill: parent
                 position: "bottomCenter"
                 color: Theme.bgc
                 radius: Theme.rounding
                 cornerRadius: Theme.rounding
+                offset: islandReveal.offset
             }
 
             MouseArea {
@@ -1883,6 +1883,7 @@ Scope {
                 anchors.topMargin: root.contentMargin
                 anchors.bottomMargin: root.bottomInset
                 spacing: root.contentSpacing
+                opacity: cardScoop.contentOpacity
 
                 // --- Header ---
                 Item {

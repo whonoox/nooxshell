@@ -327,6 +327,16 @@ Screen Top Edge
 - **Inset Stroke Math**: Non-screen edges are indented by `borderWidth`, and a centered stroke of `2 * borderWidth` is rendered flush with the bounding box, preventing clipping artifacts.
 - **Positions Supported**: `topLeft`, `topCenter`, `topRight`, `centerLeft`, `centerRight`, `bottomCenter`, `bottomLeft`, `bottomRight`.
 
+#### Coming out of the edge (`components/Spring.qml`, `components/Reveal.qml`)
+
+An island does not slide on screen as a finished piece. Its box still travels (the content, the hover area and the input mask ride on it), but its `ScoopV2` stays on the screen edge and reaches out to the box's far side, so what is seen is the edge swelling into the island.
+
+- **`Spring`** is a value on a damped spring: bind `target`, read `value`. It is stepped by each frame's own time with the exact solution (`FrameAnimation`), so it is the same at any refresh rate, and it carries its velocity, so a target that changes mid-flight bends the motion instead of restarting it. `bounce` (from `Theme.bounce`, `bounce` in `config.toml`) sets the damping; `reach` caps the overshoot in pixels, so a 500 px panel does not wobble ten times as far as a 50 px pill; `calm` is the no-bounce spring for an island going away; `held` freezes the value; `animated: false` makes it follow at once. It asks for frames only while it moves.
+- **`Reveal`** is a `Spring` from 0 (gone) to 1 (in place) with `shown` and `travel` (the island's depth). Its `offset` (0 in place, `-travel` gone, above 0 on the bounce) goes to the box (its `y`, `x`, a margin or a `Translate`) and to `ScoopV2.offset`. It is a fraction so that the hidden position can follow the island's size without lag. Windows stay mapped while `value > 0`.
+- **`ScoopV2.offset`** lays the contour from the screen edge to the box's far side. From `progress` (the depth out, as a fraction) it derives the breadth (narrow at first), and the radii: `ScoopContour` draws every arc with separate x and y radii, shrunk to fit while there is little depth and widened by `softness` so each side starts as one long S. At `offset: 0` the contour is the item, pixel for pixel what it was before. `contentOpacity` keeps the content back until there is a body to hold it; each island binds its content root's `opacity` to it.
+- **Sizes** (`width`, `height`) ride `Spring`s too, with `held: !islandReveal.shown` and `animated: islandReveal.value > 0`: an island leaves at the size it had and comes back already the size it should be.
+- A window no bigger than its island (the brightness pill, the hover pickers) is `Theme.bounceRoom` deeper than it, or the bounce would be cut off flat.
+
 ---
 
 ### 5.3 Multi-Monitor Variants (`components/BarVariants.qml`)

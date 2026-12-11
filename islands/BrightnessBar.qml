@@ -159,7 +159,9 @@ Scope {
             id: panelWindow
             required property var modelData
             screen: modelData
-            visible: false
+            // Mapped until the pill is back in the edge. A window built for
+            // another monitor while the HUD is up starts with it in place.
+            visible: !root.hideBar || islandReveal.value > 0
 
             anchors.left: true
 
@@ -168,7 +170,8 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
 
-            implicitWidth: Theme.sidePanelWidth
+            // The pill, and the room it needs to bounce in.
+            implicitWidth: Theme.sidePanelWidth + Theme.bounceRoom
             // Same height as the other side panels; see Theme.sidePanelHeight.
             implicitHeight: Theme.sidePanelHeight
             color: "transparent"
@@ -179,49 +182,17 @@ Scope {
 
             Item {
                 id: pillContainer
-                width: parent.width
+                width: Theme.sidePanelWidth
                 height: parent.height - 2 * Theme.scoopCapOverhang
                 y: Theme.scoopCapOverhang
-                x: -(width + 10)
+                x: islandReveal.offset
 
-                NumberAnimation {
-                    id: slideAnim
-                    target: pillContainer
-                    property: "x"
-                    duration: Theme.durationXl
-                    easing.type: Easing.OutCubic
-                    onFinished: {
-                        if (root.hideBar) {
-                            panelWindow.visible = false
-                        }
-                    }
+                // Out of the left edge and back; see Reveal and ScoopV2.
+                Reveal {
+                    id: islandReveal
+                    shown: !root.hideBar
+                    travel: pillContainer.width
                 }
-
-                function syncToHud() {
-                    if (!root.hideBar) {
-                        panelWindow.visible = true
-                        slideAnim.stop()
-                        slideAnim.from = pillContainer.x
-                        slideAnim.to = 0
-                        slideAnim.start()
-                    } else {
-                        slideAnim.stop()
-                        slideAnim.from = pillContainer.x
-                        slideAnim.to = -(pillContainer.width + 10)
-                        slideAnim.start()
-                    }
-                }
-
-                Connections {
-                    target: root
-                    function onHideBarChanged() { pillContainer.syncToHud() }
-                }
-
-                // BarVariants builds a new window when focus moves to another
-                // monitor. It starts hidden and off-screen, and only a change
-                // of hideBar showed it, so a HUD already up did not follow.
-                // While hidden this slides an off-screen pill off-screen.
-                Component.onCompleted: syncToHud()
 
                 // Unified single-vector background contour (position: centerLeft)
                 ScoopV2 {
@@ -232,6 +203,7 @@ Scope {
                     radius: Theme.rounding
                     cornerRadius: Theme.rounding
                     borderWidth: Theme.borderWidth
+                    offset: islandReveal.offset
                 }
 
                 FlexboxLayout {
@@ -244,6 +216,7 @@ Scope {
                     direction: FlexboxLayout.Column
                     alignItems: FlexboxLayout.AlignCenter
                     gap: Theme.spacing / 2
+                    opacity: backgroundShape.contentOpacity
 
                     // Bar 4 (top)
                     Rectangle {

@@ -480,7 +480,8 @@ Scope {
             required property var modelData
             screen: modelData
 
-            visible: false
+            // Mapped until the island is back in the corner.
+            visible: !root.hideBar || islandReveal.value > 0
 
             anchors.top: true
             anchors.bottom: true
@@ -522,15 +523,23 @@ Scope {
                 id: cardContainer
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
-                // The L slides in and out diagonally, out past the screen's
-                // corner: 0 is in place, 1 all the way out. Like the other
-                // islands it goes just past its own depth and 10 more; here
-                // that is an arm's thickness, since moving the island's full
-                // size would leave it off screen for most of the slide.
-                property real outward: 1
-                readonly property real travel: band + Theme.borderWidth + 10
-                anchors.leftMargin: -outward * travel
-                anchors.bottomMargin: -outward * travel
+                // The L comes in and goes out diagonally, through the
+                // screen's corner, by an arm's thickness: its full size
+                // would leave it off screen for most of the way. Each arm
+                // thickens out of its own screen edge as it does; see Reveal
+                // and ScoopV2. A window built while the island is up starts
+                // with it in place.
+                readonly property real travel: band + Theme.borderWidth
+                anchors.leftMargin: islandReveal.offset
+                anchors.bottomMargin: islandReveal.offset
+
+                Reveal {
+                    id: islandReveal
+                    shown: !root.hideBar
+                    travel: cardContainer.travel
+                }
+                // The toggles fade in as the arms take their thickness.
+                readonly property real contentOpacity: Math.min(1, Math.max(0, islandReveal.value * 1.6 - 0.4))
 
                 // How thick each arm is, the padding around a toggle across
                 // it, the space between toggles, and the corner slot both
@@ -563,10 +572,17 @@ Scope {
                 // along, with an upright arm that stands no higher than the
                 // lower one while the island is small. Not animated while
                 // the island is off screen, so it comes in already formed.
-                property real form: root.expanded ? 1 : 0
-                Behavior on form {
-                    enabled: panelWindow.visible
-                    NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
+                // It rides a spring, so the L lands a little past its size
+                // and settles; short of the small island it is held, since
+                // that one has no height to give.
+                readonly property real form: Math.max(0, formSpring.value)
+                Spring {
+                    id: formSpring
+                    animated: islandReveal.value > 0
+                    held: !islandReveal.shown
+                    target: root.expanded ? 1 : 0
+                    reach: Theme.bounceReach / Math.max(1, cardContainer.fullHeight - cardContainer.band)
+                    precision: 0.0005
                 }
 
                 width: compactWidth + (fullWidth - compactWidth) * form + edge
@@ -581,44 +597,6 @@ Scope {
                 Behavior on compactWidth {
                     enabled: panelWindow.visible
                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-                }
-
-                NumberAnimation {
-                    id: slideAnim
-                    target: cardContainer
-                    property: "outward"
-                    duration: Theme.durationXl
-                    easing.type: Easing.OutCubic
-                    onFinished: {
-                        if (root.hideBar) {
-                            panelWindow.visible = false
-                        }
-                    }
-                }
-
-                Connections {
-                    target: root
-                    function onHideBarChanged() {
-                        if (!root.hideBar) {
-                            panelWindow.visible = true
-                            slideAnim.stop()
-                            slideAnim.from = cardContainer.outward
-                            slideAnim.to = 0
-                            slideAnim.start()
-                        } else {
-                            slideAnim.stop()
-                            slideAnim.from = cardContainer.outward
-                            slideAnim.to = 1
-                            slideAnim.start()
-                        }
-                    }
-                }
-
-                Component.onCompleted: {
-                    if (!root.hideBar) {
-                        panelWindow.visible = true
-                        cardContainer.outward = 0
-                    }
                 }
 
                 HoverHandler {
@@ -646,6 +624,8 @@ Scope {
                     radius: Theme.rounding
                     cornerRadius: Theme.rounding
                     borderWidth: Theme.borderWidth
+                    offset: islandReveal.offset
+                    sideOffset: islandReveal.offset
                 }
 
                 // The corner slot: the toggle that just changed, on its own
@@ -665,6 +645,7 @@ Scope {
                     width: icon && icon.text ? spotlightText.implicitWidth : size
                     height: size
                     visible: root.spotlightIcon !== null
+                    opacity: cardContainer.contentOpacity
 
                     readonly property var icon: root.spotlightIcon
                     readonly property real size: root.iconSize
@@ -733,7 +714,7 @@ Scope {
                     height: cardContainer.height - cardContainer.edge
                     clip: true
                     visible: cardContainer.form > 0
-                    opacity: Math.min(1, cardContainer.form * 2)
+                    opacity: Math.min(1, cardContainer.form * 2) * cardContainer.contentOpacity
 
                     // System: notifications, mic, idle, radios, screen.
                     Column {
@@ -977,7 +958,7 @@ Scope {
                     height: cardContainer.band
                     clip: true
                     visible: cardContainer.form > 0
-                    opacity: Math.min(1, cardContainer.form * 2)
+                    opacity: Math.min(1, cardContainer.form * 2) * cardContainer.contentOpacity
 
                     // Input: Fn lock, Caps Lock, input language, and the two
                     // touches on input, cursor X-Ray and key sounds.

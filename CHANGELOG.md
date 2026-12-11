@@ -4,6 +4,30 @@ Notable changes to nooxshell. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the version is the
 one in `manifest.json`.
 
+## [Unreleased]
+
+### Changed
+
+- Islands grow out of the screen edge instead of sliding in. The edge
+  swells where an island comes out, shallow and wide at first, then
+  deepens and tightens into the island, and the content fades in once
+  there is a body to hold it. Going away is the same in reverse. Every
+  island does it: time, workspaces, Wi-Fi, Bluetooth, agents, volume,
+  brightness, battery, the toggles, the menu, the notifications and the
+  two hover pickers.
+- Islands bounce. Coming out, and growing or shrinking (the Wi-Fi panel
+  opening, the time island showing the date, the battery's profiles),
+  an island swings a little past its size and settles. Going away it
+  does not. The motion keeps its speed when it is interrupted, so opening
+  an island that is still closing bends it back instead of restarting it.
+  It takes about as long to arrive as the old slide did.
+- `bounce` in `config.toml` (0-1, default 0.45) sets how far the swing
+  goes; 0 turns it off and keeps the morph. An existing `config.toml` is
+  not rewritten by an update, so add the line to change it.
+- An island closed while it is expanded (Wi-Fi, Bluetooth, volume) goes
+  back into the edge in one motion. It used to shrink to its small size
+  first and leave after that.
+
 ## [1.1.0] — 2026-12-10
 
 Everything since 1.0.4: the features that were on `nightly`, and the work

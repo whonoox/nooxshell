@@ -361,6 +361,35 @@ records.
 | 10.7.10 | Close it and wait 10 s; `pgrep -af omarchy-agent-usage` | nothing from the shell: no update runs while it is closed (the stock panel's own 15-minute refresh may show up) |
 | 10.7.11 | `hyprctl binds \| grep -B1 -A4 agentsToggle` | Super+Ctrl+I is bound to `quickshell:agentsToggle`, and nothing else is on that key |
 
+### 10.8 Liquid motion (after 1.1.0, on `nightly`)
+
+No island slides any more: the screen edge swells into it, and it
+bounces. None of this could be run before you do; the shapes were only
+rendered off screen. If the bounce is too much or too little, set
+`bounce` in `~/.config/quickshell/config.toml` (0 to 1, 0.45 unless set;
+it applies when the file is saved) and note the value you settle on.
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 10.8.1 | Super+Ctrl+T, watching the top edge | the edge dips where the time comes out, shallow and wide, then deepens into the island; it goes a few pixels too deep, thins a touch, and settles. The time fades in as it forms. No finished island slides down |
+| 10.8.2 | Wait for it to hide | it sinks back into the edge without a bounce, the time fading first, and leaves a flat edge |
+| 10.8.3 | Super+Ctrl+T twice (the date) and once more | growing to the date and shrinking back, the island swings slightly past its size both ways |
+| 10.8.4 | Raise the volume, change the brightness, Super+Ctrl+P | each pill swells out of its side edge and bounces. The bounce is not cut off flat on its inner side (brightness is the one to look at) |
+| 10.8.5 | Super+Ctrl+W, then again for the panel, then Esc | the glance swells out of the top edge by the corner; the panel grows from it with a small bounce; Esc sends the whole panel back into the edge in one motion, not shrink first and leave after |
+| 10.8.6 | The same with Super+Ctrl+B, Super+Ctrl+A (volume, expanded) and Super+Ctrl+I | the same: one motion out, one back |
+| 10.8.7 | Super+Alt+Space, then Esc | the menu swells up from the bottom edge, wide and soft at first, and bounces by no more than about a finger's width; Esc sinks it |
+| 10.8.8 | In the menu, go into a submenu with fewer rows and back | the card's height follows with a small bounce |
+| 10.8.9 | `notify-send one`, then `notify-send two` while it shows | the tray swells out of the bottom-right corner; the second toast makes it grow with a bounce |
+| 10.8.10 | Toggle the mic (the small toggle island), then Super+Ctrl+O for the full L | each arm thickens out of its own screen edge; the L, growing from the small island, lands a little past its size and settles |
+| 10.8.11 | Rest on the top-right corner and on the left edge | the hover pickers swell out the same way and are not cut off as they bounce |
+| 10.8.12 | Switch workspace | the workspace bar swells out of the top-left corner |
+| 10.8.13 | Super+Ctrl+T, and again at once while it is still coming out; then press it while it is going away | it turns round smoothly both times: no jump, no restart from the edge |
+| 10.8.14 | Look closely at any island at rest, before and after | at rest it is exactly as it was in 1.1.0: same outline, same corners, same place |
+| 10.8.15 | Set `bounce = 0` and save; open the time; then `bounce = 1` | at 0 it arrives without passing its place (the swell stays); at 1 it wobbles several times. Put it back |
+| 10.8.16 | Move the pointer over an island as it bounces, and click through beside it | hover and clicks land on the island where it is drawn; nothing beside it is blocked |
+| 10.8.17 | On a second monitor: move focus there while the volume or battery pill shows | the pill is on the new monitor in place (it does not replay its entrance) |
+| 10.8.18 | Close each island and wait 5 s; `top -b -n1 \| grep -i quickshell` twice, a few seconds apart | the islands instance is idle: nothing keeps animating once an island has settled or gone |
+
 ## Static checks run for these passes
 
 - Qt 6 `qmllint` per touched file against the `nightly` baseline. The raw
