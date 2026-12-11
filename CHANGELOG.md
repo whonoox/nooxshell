@@ -15,12 +15,15 @@ one in `manifest.json`.
   island does it: time, workspaces, Wi-Fi, Bluetooth, agents, volume,
   brightness, battery, the toggles, the menu, the notifications and the
   two hover pickers.
-- Islands bounce. Coming out, and growing or shrinking (the Wi-Fi panel
-  opening, the time island showing the date, the battery's profiles),
-  an island swings a little past its size and settles. Going away it
-  does not. The motion keeps its speed when it is interrupted, so opening
-  an island that is still closing bends it back instead of restarting it.
-  It takes about as long to arrive as the old slide did.
+- Islands bounce. Coming out, and growing (the Wi-Fi panel opening, the
+  time island showing the date, the battery's profiles), an island
+  swings a little past its size, once, and settles. Shrinking and going
+  away it lands without passing its size, so it is never smaller than
+  what it holds. The motion keeps its speed when it is interrupted, so
+  opening an island that is still closing bends it back instead of
+  restarting it. It takes about as long to arrive as the old slide did.
+- The content stays inside the outline throughout: it shows only once
+  the outline has its full breadth and its own corners.
 - `bounce` in `config.toml` (0-1, default 0.45) sets how far the swing
   goes; 0 turns it off and keeps the morph. An existing `config.toml` is
   not rewritten by an update, so add the line to change it.

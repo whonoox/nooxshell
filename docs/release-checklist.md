@@ -373,7 +373,8 @@ it applies when the file is saved) and note the value you settle on.
 | --- | --- | --- |
 | 10.8.1 | Super+Ctrl+T, watching the top edge | the edge dips where the time comes out, shallow and wide, then deepens into the island; it goes a few pixels too deep, thins a touch, and settles. The time fades in as it forms. No finished island slides down |
 | 10.8.2 | Wait for it to hide | it sinks back into the edge without a bounce, the time fading first, and leaves a flat edge |
-| 10.8.3 | Super+Ctrl+T twice (the date) and once more | growing to the date and shrinking back, the island swings slightly past its size both ways |
+| 10.8.3 | Super+Ctrl+T twice (the date) and once more | growing to the date, the island swings slightly past its size, once, and settles; shrinking back it lands on its size without passing it |
+| 10.8.3a | Open and close each island a few times, the menu and the expanded Wi-Fi and battery islands above all, watching the sides and corners | nothing of the content (a search field, a selected row, a meter) ever shows outside the outline, coming out, bouncing, resizing or leaving |
 | 10.8.4 | Raise the volume, change the brightness, Super+Ctrl+P | each pill swells out of its side edge and bounces. The bounce is not cut off flat on its inner side (brightness is the one to look at) |
 | 10.8.5 | Super+Ctrl+W, then again for the panel, then Esc | the glance swells out of the top edge by the corner; the panel grows from it with a small bounce; Esc sends the whole panel back into the edge in one motion, not shrink first and leave after |
 | 10.8.6 | The same with Super+Ctrl+B, Super+Ctrl+A (volume, expanded) and Super+Ctrl+I | the same: one motion out, one back |

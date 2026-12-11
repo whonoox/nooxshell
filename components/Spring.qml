@@ -6,6 +6,14 @@ import QtQuick
 // settling back. The islands' positions and sizes ride on these, which is
 // where their bounce comes from.
 //
+// It only ever passes its target upwards, and only once. Every value the
+// islands put on one is a size or how far out an island is, and its
+// target is what the content needs: a value above it is an island with
+// room to spare, a value below it is one smaller than what it holds, with
+// the content showing outside its outline. So a value on its way up
+// swings past and comes back down to rest without dipping under, and a
+// value on its way down lands without passing at all (see bounceDown).
+//
 // Unlike a NumberAnimation it carries its speed. A target that moves while
 // the value is on its way (an island closing as it collapses, a width that
 // follows a label) bends the motion instead of restarting it from a
@@ -35,6 +43,9 @@ QtObject {
     // No bounce at all, and a shorter swing: for an island on its way out,
     // which should just go.
     property bool calm: false
+    // true lets it swing below its target as well as above, for a value
+    // that nothing has to fit inside.
+    property bool bounceDown: false
     // false makes the value follow the target at once.
     property bool animated: true
     // Keeps the value where it is, whatever the target does. Let go, it
@@ -123,6 +134,8 @@ QtObject {
     // would let that speed carry it well past.
     function damping(x0, v0, w) {
         if (spring.calm) return 1
+        // Above its target, on the way down: it lands.
+        if (!spring.bounceDown && x0 > 0) return 1
         const base = Math.min(1, Math.max(0.15, 1 - spring.bounce))
         if (base >= 1 || !(spring.reach > 0)) return base
         if (spring.overshoot(base, x0, v0, w) <= spring.reach) return base
@@ -163,6 +176,9 @@ QtObject {
             spring.settled()
             return
         }
+        // Past the top of its swing, it comes down without bounce: from
+        // rest above the target a spring that is not sprung never crosses.
+        if (!spring.bounceDown && z < 0.999 && x > 0 && v <= 0) spring.ratio = 1
         spring.velocity = v
         spring.value = spring.target + x
     }

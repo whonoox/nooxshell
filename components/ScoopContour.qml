@@ -27,7 +27,7 @@ Item {
     readonly property real armRise: Math.max(0.01, armTop - d - ry)
     readonly property real armLine: d + ry + armRise
     readonly property real armCr: Math.min(crx, cry, armRise / 2, Math.max(0.005, armRight - rx))
-    readonly property real armR: Math.min(rx, ry, armRise / 2)
+    readonly property real armR: Math.min(armRadius, armRise / 2)
 
     // Visual attributes
     property color fillColor: Theme.bgc
@@ -45,6 +45,11 @@ Item {
     property real radiusY: radius
     property real cornerRadiusX: cornerRadius
     property real cornerRadiusY: cornerRadius
+    // "bottomLeftCorner" only: the radius of the inside corner, where the
+    // two arms meet. It is its own so that it can keep its size while the
+    // arms thin: it lies outside both arms, and a smaller one would uncover
+    // whatever sits in the corner.
+    property real armRadius: Math.min(radiusX, radiusY)
     // Each flare meets the screen edge tangentially, so on its own its
     // border would taper to a hairline there. Instead the outline carries
     // on past the tangent point and turns off-screen through a convex arc

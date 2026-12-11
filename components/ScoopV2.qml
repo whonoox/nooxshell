@@ -66,21 +66,29 @@ Item {
     readonly property real depth: Math.max(0, fullDepth + offset)
     // 0 flat on the edge, 1 in place, a little over 1 on the bounce.
     readonly property real progress: fullDepth > 0 ? depth / fullDepth : 1
-    // The swell starts narrow and spreads as it deepens. Past its place it
-    // thins a touch, as a drop does when it stretches, but never by more
-    // than the flares have to give, so it cannot uncover the content.
-    readonly property real breadth: {
-        if (ell || offset === 0) return fullBreadth
-        if (progress >= 1) return fullBreadth - Math.min((progress - 1) * 0.3 * fullBreadth, radius / 2)
-        return fullBreadth * (0.45 + 0.55 * (1 - Math.pow(1 - progress, 3)))
-    }
-    // How much of a plain wave the outline still is: 1 on the edge, 0 from
-    // its place on.
-    readonly property real softness: progress >= 1 ? 0 : Math.pow(1 - progress, 1.5)
-    // The content is kept back until there is a body to hold it, so it
-    // never shows outside the outline, and goes first on the way out.
+    // The swell takes its form over the first part of the way: 0 flat on
+    // the edge, 1 from formedAt on. From there the outline is the
+    // island's own, with its whole breadth and its own radii, and only
+    // its depth is still short.
+    //
+    // That is what keeps the content inside it. The content rides the
+    // box, and shows only once the outline is formed (contentOpacity), so
+    // wherever any of it shows, the outline around it is the one it sits
+    // in at rest, or more: with little depth the far corners are tighter,
+    // never rounder. Nothing may narrow the outline or round its corners
+    // past that point; it does not thin on the bounce either.
+    readonly property real formedAt: 0.7
+    readonly property real forming: Math.min(1, progress / formedAt)
+    // The swell starts narrow and spreads as it deepens.
+    readonly property real breadth: ell || forming >= 1 ? fullBreadth
+        : fullBreadth * (0.45 + 0.55 * (1 - Math.pow(1 - forming, 3)))
+    // How much of a plain wave the outline still is: 1 on the edge, 0
+    // once it is formed.
+    readonly property real softness: forming >= 1 ? 0 : Math.pow(1 - forming, 1.5)
+    // The content is kept back until the outline is formed, and goes
+    // first on the way out.
     readonly property real contentOpacity: {
-        const t = Math.min(1, Math.max(0, (progress - 0.45) / 0.45))
+        const t = Math.min(1, Math.max(0, (progress - formedAt) / (0.97 - formedAt)))
         return t * t * (3 - 2 * t)
     }
 
@@ -185,6 +193,7 @@ Item {
         cornerRadiusX: root.cornerRadius * (root.upright ? root.alongScale : root.depthScale)
         cornerRadiusY: root.cornerRadius * (root.upright ? root.depthScale : root.alongScale)
         capRadius: root.capRadius
+        armRadius: root.radius
         armRight: Math.max(0, root.armRight + root.sideOffset)
         armTop: root.armTop
         fillColor: root.color

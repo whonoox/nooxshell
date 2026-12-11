@@ -199,7 +199,10 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   with a `NumberAnimation`: a new island copies TimeBar (top),
   BrightnessBar (side, tight window) or NotificationPanel (bottom).
   `ScoopV2` at `offset: 0` must stay pixel-identical to what it drew
-  before the morph existed. A window no bigger than its island adds
+  before the morph existed. Content must never show outside the outline:
+  nothing may narrow it or round its corners once `contentOpacity` is
+  above 0 (`ScoopV2.formedAt`), and a size must never dip below its
+  target, which is why a `Spring` only swings past upwards. A window no bigger than its island adds
   `Theme.bounceRoom` on the side the island bounces towards. Small
   fades and hover scales inside an island stay `Behavior`s.
 - Monitor targeting through `BarVariants`; no new hardcoded screen indices.
