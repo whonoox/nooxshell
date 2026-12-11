@@ -396,8 +396,9 @@ it applies when the file is saved) and note the value you settle on.
 
 The strip of screen around an island is shoved ahead of it as it comes
 out and springs back as it settles. It is one screen capture per motion,
-drawn back bent. **None of the capture path could be run before you do**:
-off screen it was fed a stand-in picture. So the first row matters most.
+drawn back bent. On this machine a diagnostic build has been seen to draw
+the strip, with the picture arriving 21 to 30 ms after it was asked for;
+the look of the finished thing has not been seen by anyone but you.
 `repel` in `~/.config/quickshell/config.toml` sets how far (0 to 1, 0.5
 unless set, 0 for off; it applies when the file is saved).
 
@@ -405,7 +406,6 @@ unless set, 0 for off; it applies when the file is saved).
 | --- | --- | --- |
 | 10.9.1 | With text right under the top edge (a terminal, a page), Super+Ctrl+T twice for the date | as the island lands, the lines just below and beside it are squeezed away from its edge, a faint colour fringe on them, and ease back within half a second. Nothing black, nothing blank, no flash |
 | 10.9.2 | `./bin/nooxshell log -n 80` after that | no `ShaderEffect`, `repel.frag.qsb`, `ScreencopyView` or `Capture source` warning |
-| 10.9.2a | `qs -p ~/.config/quickshell log -r "nooxshell.repel.debug=true" \| grep repel \| tail` | for each motion, a `picture after N ms` line and a `drawn for … most shove P px` line. Note N: it is how late the compositor hands the picture over. `no picture after` means the capture is failing |
 | 10.9.3 | Watch the edge of the strip, about 90 px out from the island, and where the island was | no line or step where the bent strip meets the live screen; the island's frosted border looks as it does at rest |
 | 10.9.4 | Super+Alt+Space over two windows, then Esc | the menu shoves the windows above and beside it as it lands (the most of any island); once it has sunk, the windows around where it was lean in and come back |
 | 10.9.5 | With the menu open, type a few letters so the list changes length | the card resizes with no shove and no still strip: the menu only does it opening and closing |

@@ -25,8 +25,7 @@ one in `manifest.json`.
   What it costs: the strip is a still picture of the screen, one frame
   taken as the island sets off and dropped when the windows are back,
   so for about half a second a video right next to a moving island holds
-  a frame. The picture takes the compositor a few frames to hand over,
-  so the windows answer as the island lands rather than as it starts. Each picture is a screen capture to Hyprland, which announces
+  a frame. Each picture is a screen capture to Hyprland, which announces
   one on its event socket (Omarchy's shell answers with a short check for
   a remote session), and shows a window marked `no_screen_share`
   (1Password, Bitwarden) as black, so the strip is black where it

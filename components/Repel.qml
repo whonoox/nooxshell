@@ -18,9 +18,8 @@ import QtQuick
 // over the strip for as long as the motion lasts (src/repel.frag) and
 // then dropped, so the live screen is all there is again. The strip is
 // still for that time, about half a second; a video in it holds a frame.
-// The picture takes the compositor a few frames to hand over, by which
-// time the island is nearly there, so the windows answer a moment late
-// (see hold).
+// The picture is here a frame or two after it is asked for (20 to 30 ms
+// on Hyprland), and nothing is drawn before it is.
 //
 // Put one first in an island's window, before anything it should lie
 // under, and give it the island's scoop and the window's screen:
@@ -72,14 +71,15 @@ Item {
     readonly property real fullSpeed: 600
     // An edge going back in draws less than one coming out shoves.
     readonly property real drawIn: 0.6
-    // The picture comes late: by the time it is here an island is most
-    // of the way out, or gone. So the shove does not follow the edge's
-    // speed as it is but the most it has been, kept while the picture is
-    // awaited, for `grip` seconds more once the strip is drawn, so that
-    // the shove gets there, and wearing off over `hold` after that. What
-    // is seen is the windows giving way as the island lands and coming
-    // back: the push arrives a moment after the edge, as it would through
-    // anything soft.
+    // The shove does not follow the edge's speed as it is but the most
+    // it has been: kept while the picture is awaited, for `grip` seconds
+    // more once the strip is drawn, so that the shove gets there, and
+    // wearing off over `hold` after that. An island's flight is over in
+    // an eighth of a second, most of it before there is a picture to
+    // bend; a shove that stopped with the edge would hardly be seen, and
+    // would depend on how prompt the compositor was with the picture.
+    // What is seen instead is the windows giving way as the island lands
+    // and coming back, the same whenever the picture comes.
     readonly property real grip: 0.07
     readonly property real hold: 0.05
     // Seconds for the shove to get to what is asked of it, and to let go.
@@ -125,19 +125,6 @@ Item {
     // back in place. An island's window stays mapped for it, or one going
     // away would take the strip with it before the windows had closed in.
     readonly property bool busy: root.phase > 0
-
-    // How long each picture took and what was made of it, for when the
-    // windows do not move and nothing says why: the picture's lateness is
-    // the compositor's, and cannot be seen from a test. Off unless asked
-    // for; the shell's log keeps the lines all the same:
-    //   qs -p ~/.config/quickshell log -r "nooxshell.repel.debug=true"
-    property LoggingCategory notes: LoggingCategory {
-        name: "nooxshell.repel"
-        defaultLogLevel: LoggingCategory.Warning
-    }
-    property real askedAt: 0
-    property int waited: 0
-    property real most: 0
 
     // What the shader is given; see place().
     property rect strip: Qt.rect(0, 0, 0, 0)
@@ -216,9 +203,6 @@ Item {
     }
 
     function rest() {
-        if (root.phase === 2) console.debug(root.notes, "drawn for", Date.now() - root.askedAt, "ms after asking; most shove",
-            root.most.toFixed(1), "px; strip", root.strip.width, "x", root.strip.height)
-        else if (root.phase === 1) console.debug(root.notes, "no picture after", Date.now() - root.askedAt, "ms; given up")
         root.phase = 0
         root.age = 0
         root.pushLeft = 0
@@ -235,7 +219,6 @@ Item {
     // The picture has come.
     function arrived() {
         if (root.phase !== 1) return
-        console.debug(root.notes, "picture after", Date.now() - root.askedAt, "ms,", root.waited, "frames")
         root.phase = 2
         root.age = 0
     }
@@ -273,13 +256,9 @@ Item {
         if (root.phase === 0 && root.able && root.live && !root.spent && speed > root.wakeSpeed) {
             root.heldBox = root.union(was, now)
             root.age = 0
-            root.askedAt = Date.now()
-            root.waited = 0
-            root.most = 0
             root.phase = 1
         } else if (root.phase === 1) {
             root.heldBox = root.union(root.heldBox, now)
-            root.waited++
         }
 
         if (root.phase > 0) {
@@ -299,8 +278,6 @@ Item {
         root.pushTop = root.followed(root.pushTop, wantTop, dt)
         root.pushRight = root.followed(root.pushRight, wantRight, dt)
         root.pushBottom = root.followed(root.pushBottom, wantBottom, dt)
-        root.most = Math.max(root.most, Math.abs(root.pushLeft), Math.abs(root.pushTop),
-            Math.abs(root.pushRight), Math.abs(root.pushBottom))
         // Nothing shoved and nothing left to shove with.
         const calm = Math.max(Math.abs(root.pushLeft), Math.abs(root.pushTop),
             Math.abs(root.pushRight), Math.abs(root.pushBottom),
@@ -406,11 +383,14 @@ Item {
                 y: root.strip.y
                 width: root.strip.width
                 height: root.strip.height
-                visible: root.phase === 2 && status === ShaderEffect.Compiled
+                // Not `status === ShaderEffect.Compiled`: under Quickshell
+                // the status stays Uncompiled while the shader is drawing,
+                // and waiting for it kept the strip hidden for good.
+                visible: root.phase === 2 && status !== ShaderEffect.Error
                 fragmentShader: root.shader
                 onStatusChanged: {
                     if (status !== ShaderEffect.Error) return
-                    console.warn(root.notes, "the shader did not load:", log)
+                    console.warn("Repel: the shader did not load:", log)
                     root.spent = true
                 }
 

@@ -218,9 +218,13 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   false for a motion that repeats (the menu resizing as you type), and
   never make its `ScreencopyView` `live` or keep it loaded at rest. What
   it draws is opaque or nothing: the island's layer is blurred wherever it
-  is see-through. The capture arrives several frames late on a real
-  desktop, which no offscreen test shows: read what it did with
-  `qs -p "$HOME/.config/quickshell" log -r "nooxshell.repel.debug=true"`.
+  is see-through. Do not make a `ShaderEffect`'s `visible` wait for
+  `status === ShaderEffect.Compiled`: under Quickshell it stays
+  `Uncompiled` while the shader draws, which no offscreen test shows
+  (test for `!== ShaderEffect.Error`). Nor does Quickshell's log keep
+  debug lines from a `LoggingCategory` of ours; to see what QML is
+  doing on the real desktop, log with `console.info` in a build that is
+  not committed.
   After editing `src/repel.frag`, run `src/build-repel-shader.sh` and
   commit the `.qsb` with it.
 - Monitor targeting through `BarVariants`; no new hardcoded screen indices.
