@@ -48,6 +48,15 @@ one in `manifest.json`.
   (`Super+Shift+Ctrl+Space`). A click does what that shortcut does, and
   the shortcuts are as they were. The picker stays away while any of the
   four is up.
+- The time island offers the reminder to a pointer. Brought out by
+  resting on the top edge, or once the pointer comes onto it, it shows
+  the alarm beside the time, and a click on the alarm opens the reminder
+  input, as `Super+Ctrl+R` does. The alarm is clickable whenever it
+  shows (with a reminder pending, too), except while a reminder is going
+  off, when a click anywhere puts that away as before.
+- The time island stays while the pointer is on it, as the battery's
+  and the workspace bar do, and goes `hide_delay` after the pointer
+  leaves. It used to go from under the pointer.
 - An island's window no longer takes Hyprland's own layer fade as it
   maps (`no_anim` on the islands' layer rule). The island comes out of
   the screen edge by itself; faded in by the compositor as well, it was

@@ -289,7 +289,7 @@ the new layer rule; if you skipped it, run it once.
 | --- | --- | --- |
 | 10.4.1 | `hyprctl layers \| grep -c quickshell-hot-zone` | 7 per monitor (6 without a battery): one strip per island below; after P4-07, one more on the primary monitor, the network corner (10.5) |
 | 10.4.2 | Rest on the top-left corner, first from the top edge, then (after it hides) from the left edge | the workspace bar comes out after about 0.2 s both times, and stays while the pointer is on it |
-| 10.4.3 | Rest on the top edge, centre | the time island, as the first Super+Ctrl+T; it hides after `hide_delay` |
+| 10.4.3 | Rest on the top edge, centre | the time island, as the first Super+Ctrl+T, with the alarm beside the time (10.5b); it stays while the pointer is on it and hides `hide_delay` after it leaves |
 | 10.4.4 | Rest on the right edge, middle | the battery meter, as the first Super+Ctrl+P (skip without a battery: nothing opens) |
 | 10.4.5 | Rest on the left edge, middle | after about 0.2 s a small column slides out of the edge: a speaker glyph (crossed out and grey if the output is muted) above a sun glyph; it stays while the pointer is on it and goes about 0.2 s after the pointer leaves it |
 | 10.4.6 | Rest there again and click the speaker; then once more and click the sun | the speaker opens the volume island with every output device, as Super+Ctrl+A (arrows work, Esc closes it); the sun opens the brightness HUD, as Super+Ctrl+D |
@@ -298,7 +298,7 @@ the new layer rule; if you skipped it, run it once.
 | 10.4.8 | Rest on the bottom edge, centre | the menu picker (10.5a), not the menu itself |
 | 10.4.9 | Rest on the bottom-right corner with no toast showing | the notification history, as in 10.1.1 (or "No recent notifications") |
 | 10.4.10 | Slide the pointer quickly along each edge and across every corner | nothing opens |
-| 10.4.11 | Let an island close while the pointer still rests on its edge (the time island after `hide_delay`) | it does not come back until the pointer leaves the edge and returns |
+| 10.4.11 | Close an island while the pointer still rests on its edge (rest on the top edge, centre, then Super+Ctrl+T twice) | it does not come back until the pointer leaves the edge and returns |
 | 10.4.12 | Click on a window right next to the screen edge (its border, its last row of text), and drag a window's edge to resize it | the window gets the click and the drag; only the outer 2 px of the screen belong to the strips |
 | 10.4.13 | Fullscreen a window (Super+F), rest on each edge, click at the very edge; then a video in a browser, fullscreen | nothing opens, the window gets every click; leave fullscreen and hovering works again |
 | 10.4.14 | `omarchy-toggle-bar` to show Omarchy's bar, then push the pointer to the top edge over its left end and its centre and click | the bar gets the click and nothing opens; `omarchy-toggle-bar` again to hide it |
@@ -346,6 +346,26 @@ with the menu and both grid pickers closed.
 | 10.5a.10 | Second monitor (skip without one): rest on its bottom edge, centre, and click Omarchy's mark | the picker comes out on that monitor, and the menu opens where Super+Space would open it |
 | 10.5a.11 | `fc-list \| grep -c omarchy.ttf` | 1: the mark comes from Omarchy's own icon font. Without it the first button would be an empty box |
 | 10.5a.12 | Super+Space, Super+Alt+Space, Super+Ctrl+Space, Super+Shift+Ctrl+Space, Super+Ctrl+E; `qs -p ~/.config/quickshell ipc show` | all as before; no new IPC target |
+
+### 10.5b The alarm on the time island
+
+Start with no reminder pending (`omarchy reminder clear`) and the island
+closed.
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 10.5b.1 | Super+Ctrl+T, pointer nowhere near | the time alone, centred, as before; it hides after `hide_delay` |
+| 10.5b.2 | Rest on the top edge, centre | the island comes out with the alarm left of the time, the pair centred, the time already in its place (it does not slide sideways as the island grows) |
+| 10.5b.3 | Hover the alarm; then the time | on the alarm: a hand cursor, and the alarm grows a little; off it, it is back to size |
+| 10.5b.4 | Click the alarm | the reminder input opens beneath the time, exactly as Super+Ctrl+R: the alarm shakes once, typing goes to it, Esc or a click outside puts it away |
+| 10.5b.5 | Again, and set one: `1`, Enter, `test`, Enter | the confirmation shows on the island; a minute later the reminder goes off, the alarm rings, and a click anywhere on the island (the alarm too) puts it away and opens nothing |
+| 10.5b.6 | Super+Ctrl+T with the pointer away, then move the pointer onto the island | the island widens once, the alarm fades in and the time moves aside; moving on and off the island does not take it away again |
+| 10.5b.7 | Keep the pointer on the island for longer than `hide_delay`, then move it off | it stays as long as the pointer is on it, and goes `hide_delay` after it leaves |
+| 10.5b.8 | Let it go after 10.5b.6, then Super+Ctrl+T with the pointer away | the time alone again, no alarm, and no sideways slide as it comes out |
+| 10.5b.9 | Click the time (not the alarm), with and without the alarm showing | the date shows, as before; with the date showing, a click on the alarm opens the reminder input in the small island |
+| 10.5b.10 | With a reminder pending, Super+Ctrl+T and click the alarm | the reminder input opens (the alarm was there already; it is clickable now) |
+| 10.5b.11 | Second monitor (skip without one): bring the island out, put the pointer on it, then focus the other monitor with the keyboard | the island moves to that monitor and hides after `hide_delay`; it is not held by the pointer it left |
+| 10.5b.12 | Super+Ctrl+R, Super+Ctrl+T (three presses), the hourly glance (`qs -p ~/.config/quickshell ipc call timeBar hourlyGlance`) | all as before |
 
 ### 10.6 Primary monitor (P4-05)
 

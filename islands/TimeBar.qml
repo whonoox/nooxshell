@@ -37,7 +37,27 @@ Scope {
     property int nudgeSerial: 0
     property int lastReminderCount: 0
     readonly property bool showNotice: noticeTitle !== "" || noticeBody !== ""
-    readonly property bool showAlarmIcon: showNotice || inputOpen || Reminders.count > 0
+    // The alarm is the way to the reminder input for a pointer: a click on
+    // it does what Super+Ctrl+R does. So it is also there, with nothing
+    // pending, once the pointer has brought the island out or come onto
+    // it. It then stays, and goes away with the island: coming and going
+    // with the pointer it would move the time aside each time, and taken
+    // away as the island leaves it would slide the time on its way out.
+    // So it is dropped only as the island next comes out.
+    property bool reminderOffered: false
+    // The pointer is on the island. It stays while it is: with something
+    // on it to click, it must not go from under the pointer on its way.
+    property bool pointerOn: false
+    // A Connections, not a handler on the root: with onHideAllChanged
+    // there, qmllint gives up on the file's scopes without a word.
+    Connections {
+        target: root
+        function onHideAllChanged() {
+            if (root.hideAll) root.pointerOn = false
+            else root.reminderOffered = false
+        }
+    }
+    readonly property bool showAlarmIcon: showNotice || inputOpen || reminderOffered || Reminders.count > 0
 
     // ------------------------------------------------------------------
     // Reminder input (Super+Ctrl+R), beneath the time
@@ -229,9 +249,13 @@ Scope {
     Timer {
         id: autoHideTimer
         interval: Theme.hideDelay
-        // A reminder on show keeps the island up on its own timer.
-        running: !root.hideAll && !root.showNotice && !root.inputOpen
+        // A reminder on show keeps the island up on its own timer, and the
+        // pointer keeps it up for as long as it is on it.
+        running: !root.hideAll && !root.showNotice && !root.inputOpen && !root.pointerOn
         onTriggered: {
+            // Restarted by hand (a toggle, a click) under the pointer: the
+            // binding starts it again when the pointer leaves.
+            if (root.pointerOn) return
             root.isExpanded = false
             root.hudVisible = false
         }
@@ -302,11 +326,15 @@ Scope {
     }
 
     // Hover to open: the top centre does what the shortcut's first press
-    // does, the time.
+    // does, the time, with the alarm beside it to click. Offered after the
+    // toggle: coming out is what drops the last offer.
     HotZone {
         edge: "top"
         armed: root.hideAll && !root.inputOpen
-        onTriggered: root.toggle()
+        onTriggered: {
+            root.toggle()
+            root.reminderOffered = true
+        }
     }
 
     // Main Top-Center Island Window
@@ -314,8 +342,11 @@ Scope {
         PanelWindow {
             id: panelWindow
             required property var modelData
+            // The island's state, read through this one property: qmllint
+            // counts every read of an id outside this delegate.
+            readonly property var island: root
             screen: modelData
-            visible: !root.hideAll || islandReveal.value > 0 || repel.busy
+            visible: !panelWindow.island.hideAll || islandReveal.value > 0 || repel.busy
 
             anchors.top: true
             anchors.bottom: true
@@ -362,6 +393,22 @@ Scope {
                     id: islandReveal
                     shown: !root.hideAll
                     travel: cardContainer.height
+                }
+
+                HoverHandler {
+                    id: cardHover
+                    onHoveredChanged: {
+                        if (panelWindow.island.hideAll) return
+                        panelWindow.island.pointerOn = cardHover.hovered
+                        if (cardHover.hovered) panelWindow.island.reminderOffered = true
+                    }
+                }
+
+                // A window that goes while the pointer is on it (focus
+                // moved to another monitor) never reports the pointer
+                // leaving, and the island would wait on it for good.
+                Component.onDestruction: {
+                    if (cardHover.hovered && panelWindow.island) panelWindow.island.pointerOn = false
                 }
 
                 // The content is padded by Theme.unit and keeps its size; the
@@ -472,7 +519,10 @@ Scope {
                             anchors.horizontalCenter: parent.horizontalCenter
                             // Off centre by half the alarm, so the pair is centred.
                             anchors.horizontalCenterOffset: root.showAlarmIcon ? (alarmIcon.size + Theme.spacing) / 2 : 0
+                            // Not while the island is still to show its
+                            // content: it comes out with the time in place.
                             Behavior on anchors.horizontalCenterOffset {
+                                enabled: backgroundShape.contentOpacity > 0
                                 NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic }
                             }
                             // Centered above the whole border stroke, not just
@@ -504,6 +554,9 @@ Scope {
                             opacity: root.showAlarmIcon ? 1 : 0
                             visible: opacity > 0
                             Behavior on opacity { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
+                            // On the icon, not on the art the ringing scales.
+                            scale: alarmMouse.pressed ? 0.9 : alarmMouse.containsMouse ? 1.15 : 1
+                            Behavior on scale { NumberAnimation { duration: Theme.durationXs } }
 
                             // Padded so the bells are not clipped as they swing.
                             Item {
@@ -617,6 +670,26 @@ Scope {
                                 target: root
                                 function onNudgeSerialChanged() { if (!root.ringing) nudgeAnim.restart() }
                             }
+                        }
+
+                        // A click on the alarm opens the reminder input. Not
+                        // while it is open, and not while a reminder shows:
+                        // that click, anywhere on the island, puts it away.
+                        // It takes the header's whole height and the gaps
+                        // beside the icon, which alone is a small thing to
+                        // hit, and is no child of the icon, whose scale
+                        // would move its edge under a pointer pressing it.
+                        MouseArea {
+                            id: alarmMouse
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            anchors.horizontalCenter: alarmIcon.horizontalCenter
+                            width: alarmIcon.size + 2 * Theme.spacing
+                            visible: alarmIcon.visible
+                            enabled: !panelWindow.island.inputOpen && !panelWindow.island.showNotice
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: panelWindow.island.openReminderInput()
                         }
                     }
 

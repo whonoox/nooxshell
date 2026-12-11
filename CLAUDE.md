@@ -383,6 +383,11 @@ copy before you edit, and `diff` it with the "after" copy.
 - **Worth reading:** `[unqualified]` (about 1100 — mostly style, sometimes a
   real scoping bug). Inside a delegate, prefer a root-level function or a
   self-contained `Connections` to a new outer id reference.
+- **A count that falls a long way is not a cleaner file.** qmllint can
+  give up on a file's scopes without a word, and every `[unqualified]` in
+  it goes at once (`onHideAllChanged` on TimeBar's root did it; the same
+  handler in a `Connections` on `root` did not). Treat a touched file
+  whose count dropped by more than you removed as not linted.
 - **Style only:** `[block-scope-var-declaration]` (`var` in loops); use
   `let`/`const` in new code.
 - `.qmlls.ini` in the repo root is a gitignored, dangling symlink into an

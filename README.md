@@ -217,7 +217,7 @@ opens, as its shortcut would:
 | Edge | Opens |
 | :--- | :--- |
 | Top-left corner | Workspace bar |
-| Top, centre | Time (`Super+Ctrl+T`) |
+| Top, centre | Time (`Super+Ctrl+T`), with an alarm to click for a reminder (`Super+Ctrl+R`) |
 | Top-right corner | The network corner: Wi-Fi and Bluetooth (below) |
 | Right edge, middle | Battery (`Super+Ctrl+P`; only with a battery) |
 | Left edge, middle | Volume and brightness, a picker for the two (below) |
@@ -232,6 +232,12 @@ does, and one that takes the keyboard from its shortcut (the menu, the
 volume island, the notification history) takes it from a hover too, until
 it closes. The pointer has
 to leave the edge before the same island opens again.
+
+The time comes out with an alarm beside it, as it has when a reminder is
+pending. Click the alarm to set a reminder: it opens the input
+`Super+Ctrl+R` opens. The alarm also appears when the pointer comes onto
+a time island that something else brought out, and the island stays for
+as long as the pointer is on it.
 
 The strips are invisible, two pixels deep (inside the gap every window
 keeps from the edge) and on every monitor. A fullscreen window and
