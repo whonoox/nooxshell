@@ -28,8 +28,8 @@ notification in the bottom-right corner. It does not slide in: the edge
 itself swells, shallow and wide at first, then deepens into the island
 and settles with a small bounce (`bounce` in
 [`config.toml`](#configuration)). The windows next to it give way as it
-comes: the strip of screen around its edge is shoved ahead of it by a few
-pixels and springs back as it settles (`repel`). Windows are see-through, so the
+comes: the strip of screen around its edge is shoved away by a few
+pixels as it lands and springs back as it settles (`repel`). Windows are see-through, so the
 blurred wallpaper shows behind them as it does behind the islands.
 
 ![A tile group picked on the right column, then moved to the left](docs/screenshots/tile-groups.webp)

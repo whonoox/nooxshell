@@ -209,16 +209,20 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   target, which is why a `Spring` only swings past upwards. A window no bigger than its island adds
   `Theme.bounceRoom` on the side the island bounces towards. Small
   fades and hover scales inside an island stay `Behavior`s.
-- An island in a full-screen window has a `Repel { around: <its scoop>;
-  screen: <its window>.screen }` as the window's first child (the windows
-  around it give way as it moves). It takes one screen capture per motion,
+- An island in a full-screen window has a `Repel { id: repel; around:
+  <its scoop>; screen: <its window>.screen }` as the window's first child
+  (the windows around it give way as it moves), and its window's
+  `visible` ends in `|| repel.busy`. It takes one screen capture per motion,
   which Hyprland announces as a `screencast` and in which a
   `no_screen_share` window is black, so keep captures rare: set `live`
   false for a motion that repeats (the menu resizing as you type), and
   never make its `ScreencopyView` `live` or keep it loaded at rest. What
   it draws is opaque or nothing: the island's layer is blurred wherever it
-  is see-through. After editing `src/repel.frag`, run
-  `src/build-repel-shader.sh` and commit the `.qsb` with it.
+  is see-through. The capture arrives several frames late on a real
+  desktop, which no offscreen test shows: read what it did with
+  `qs -p "$HOME/.config/quickshell" log -r "nooxshell.repel.debug=true"`.
+  After editing `src/repel.frag`, run `src/build-repel-shader.sh` and
+  commit the `.qsb` with it.
 - Monitor targeting through `BarVariants`; no new hardcoded screen indices.
   A Variants whose entries need more than the screen maps over
   `BarVariants.targetScreens` (HotZone, HoverPicker) instead of choosing

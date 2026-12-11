@@ -481,7 +481,7 @@ Scope {
             screen: modelData
 
             // Mapped until the island is back in the corner.
-            visible: !root.hideBar || islandReveal.value > 0
+            visible: !root.hideBar || islandReveal.value > 0 || repel.busy
 
             anchors.top: true
             anchors.bottom: true
@@ -503,7 +503,7 @@ Scope {
             }
 
             // The windows around the island give way as it moves.
-            Repel { around: backgroundShape; screen: panelWindow.screen }
+            Repel { id: repel; around: backgroundShape; screen: panelWindow.screen }
 
             Item {
                 id: verticalArmArea

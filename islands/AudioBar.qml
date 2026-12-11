@@ -678,7 +678,7 @@ Scope {
             required property var modelData
             screen: modelData
             // Mapped until the pill is back in the edge.
-            visible: !root.hideBar || islandReveal.value > 0
+            visible: !root.hideBar || islandReveal.value > 0 || repel.busy
 
             // The whole screen, like Wi-Fi: collapsed, the mask keeps all of it
             // but the pill click-through; expanded, it takes every click so one
@@ -706,7 +706,7 @@ Scope {
             }
 
             // The windows around the island give way as it moves.
-            Repel { around: backgroundShape; screen: panelWindow.screen }
+            Repel { id: repel; around: backgroundShape; screen: panelWindow.screen }
 
             // Behind the island: a click anywhere else closes it.
             MouseArea {

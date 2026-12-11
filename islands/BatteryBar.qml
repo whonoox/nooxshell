@@ -296,7 +296,7 @@ Scope{
 
             screen: modelData
             // Mapped until the pill is back in the edge.
-            visible: !panelWindow.island.hideBar || islandReveal.value > 0
+            visible: !panelWindow.island.hideBar || islandReveal.value > 0 || repel.busy
 
             // The whole screen, like the volume island: collapsed, the mask
             // keeps all of it but the pill click-through; expanded, it takes
@@ -343,7 +343,7 @@ Scope{
             }
 
             // The windows around the island give way as it moves.
-            Repel { around: backgroundShape; screen: panelWindow.screen }
+            Repel { id: repel; around: backgroundShape; screen: panelWindow.screen }
 
             // Held to the right edge, so expanding grows it leftwards. Its
             // right margin takes it in and out of the edge; see Reveal and

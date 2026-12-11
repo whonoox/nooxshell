@@ -111,7 +111,7 @@ QtObject {
     // its way before they give in. repelReach is the most that is, in
     // pixels, for the fastest edge. 0 turns it off.
     property real repel: 0.5
-    readonly property real repelReach: 24 * repel
+    readonly property real repelReach: 40 * repel
     // How long an island on its way out takes to be gone, in ms, for the
     // windows that are unmounted on a timer once theirs has left.
     readonly property int leaveDuration: Math.round(springCalmResponse * 1500)

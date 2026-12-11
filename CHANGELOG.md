@@ -10,10 +10,10 @@ one in `manifest.json`.
 
 - The windows around an island give way as it moves. They are not moved
   (an island still lies over what it covers), but the strip of screen
-  next to its edge is shoved ahead of it as it comes out or grows, by a
-  few pixels for a pill and about 12 for a whole panel, gives in almost
-  at once, and is back in place as the island settles. As the island
-  leaves, the strip is drawn after it for a moment. Every island in a
+  next to its edge is shoved away as it comes out or grows, by up to
+  about 20 pixels for a whole panel and less for a pill, gives in almost
+  at once, and is back in place as the island settles. Once the island
+  has left, the strip is drawn in after it for a moment. Every island in a
   full-screen window does it: time, workspaces, Wi-Fi, Bluetooth, agents,
   volume, battery, the toggles, the notifications, and the menu as it
   opens and closes. The brightness pill and the two hover pickers, whose
@@ -23,9 +23,10 @@ one in `manifest.json`.
   update, so add the line to change it.
 
   What it costs: the strip is a still picture of the screen, one frame
-  taken as the island sets off and dropped when it is still, so for
-  under half a second a video right next to a moving island holds a
-  frame. Each picture is a screen capture to Hyprland, which announces
+  taken as the island sets off and dropped when the windows are back,
+  so for about half a second a video right next to a moving island holds
+  a frame. The picture takes the compositor a few frames to hand over,
+  so the windows answer as the island lands rather than as it starts. Each picture is a screen capture to Hyprland, which announces
   one on its event socket (Omarchy's shell answers with a short check for
   a remote session), and shows a window marked `no_screen_share`
   (1Password, Bitwarden) as black, so the strip is black where it

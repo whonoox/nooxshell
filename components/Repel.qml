@@ -7,18 +7,20 @@ import QtQuick
 // What the windows do when an island moves through them. An island does
 // not push the windows it covers out of its way: they stay where they are
 // and it lies over them. This makes them look as if they had tried. The
-// strip of screen around the island is shoved ahead of an edge that is
-// coming out, gives way almost at once and is back in place as the island
-// settles; an edge going back in draws the strip after it for a moment.
-// The faster the edge, the further the shove, up to Theme.repelReach, so
-// a pill opening barely stirs what is next to it and a whole panel gives
-// it a push.
+// strip of screen around the island is shoved away as it lands, gives way
+// almost at once and is back in place as the island settles; one that has
+// gone draws the strip in after it for a moment. The faster the edge was,
+// the further the shove, up to Theme.repelReach, so a pill opening stirs
+// what is next to it and a whole panel gives it a push.
 //
 // The shell cannot move another window's pixels. What moves is a picture:
 // one frame of the screen, taken as the island sets off, drawn back bent
 // over the strip for as long as the motion lasts (src/repel.frag) and
 // then dropped, so the live screen is all there is again. The strip is
-// still for that time, under half a second; a video in it holds a frame.
+// still for that time, about half a second; a video in it holds a frame.
+// The picture takes the compositor a few frames to hand over, by which
+// time the island is nearly there, so the windows answer a moment late
+// (see hold).
 //
 // Put one first in an island's window, before anything it should lie
 // under, and give it the island's scoop and the window's screen:
@@ -26,7 +28,8 @@ import QtQuick
 //     Repel { around: cardScoop; screen: modelData }
 //
 // It fills the window, and needs one much bigger than its island: in a
-// window that hugs its island there is no strip to bend.
+// window that hugs its island there is no strip to bend. The window stays
+// mapped while it is `busy` (`visible: … || repel.busy`).
 //
 // What it costs, and when:
 //   - at rest, nothing: no frames asked for, no picture held, no texture;
@@ -43,6 +46,7 @@ Item {
     property var screen: null
     // false keeps it out of a motion that happens too often to be worth a
     // picture each time (the menu resizing at every key typed into it).
+    // It is asked as a motion starts; one under way is played out.
     property bool live: true
     property url shader: "file://" + encodeURI(Quickshell.shellPath("components/repel.frag.qsb"))
 
@@ -59,25 +63,34 @@ Item {
     // Over how far the shove fades towards where the island was when the
     // picture was taken; see held. More than one and a half times the
     // shove, fringe included, or the picture would be read from inside it.
-    readonly property real seal: Math.max(16, 2.4 * root.reach)
+    readonly property real seal: Math.max(12, 1.75 * root.reach)
     readonly property real fringe: 0.08
     // Pixels a second. An edge slower than wakeSpeed is not worth a
-    // picture; at fullSpeed a side shoves three quarters of its reach.
+    // picture; one that got to fullSpeed shoves three quarters of its
+    // reach.
     readonly property real wakeSpeed: 120
-    readonly property real fullSpeed: 900
+    readonly property real fullSpeed: 600
     // An edge going back in draws less than one coming out shoves.
     readonly property real drawIn: 0.6
-    // Seconds for the shove to follow the edge: quick to take it up, slow
-    // to let go, which is the part that is seen. One drawn in lets go
-    // sooner: the island's window is gone a moment after the island.
+    // The picture comes late: by the time it is here an island is most
+    // of the way out, or gone. So the shove does not follow the edge's
+    // speed as it is but the most it has been, kept while the picture is
+    // awaited, for `grip` seconds more once the strip is drawn, so that
+    // the shove gets there, and wearing off over `hold` after that. What
+    // is seen is the windows giving way as the island lands and coming
+    // back: the push arrives a moment after the edge, as it would through
+    // anything soft.
+    readonly property real grip: 0.07
+    readonly property real hold: 0.05
+    // Seconds for the shove to get to what is asked of it, and to let go.
     readonly property real takeUp: 0.035
-    readonly property real letGo: 0.09
-    readonly property real letGoIn: 0.05
-    // A picture older than this is dropped, however long the island
-    // keeps moving.
+    readonly property real letGo: 0.08
+    // A picture is not waited for longer than `patience`, and not kept
+    // longer than `oldest`, however long the island keeps moving.
+    readonly property real patience: 0.6
     readonly property real oldest: 1.4
     // The software renderer has no shaders.
-    readonly property bool wanted: root.live && root.reach > 0 && root.around !== null && root.screen !== null
+    readonly property bool able: root.reach > 0 && root.around !== null && root.screen !== null
         && root.GraphicsInfo.api !== GraphicsInfo.Software
 
     // 0 at rest, 1 waiting for the picture, 2 drawing.
@@ -103,6 +116,28 @@ Item {
     property real pushTop: 0
     property real pushRight: 0
     property real pushBottom: 0
+    // The most each side's speed has been; see hold.
+    property real kickLeft: 0
+    property real kickTop: 0
+    property real kickRight: 0
+    property real kickBottom: 0
+    // true from the moment a picture is asked for until the windows are
+    // back in place. An island's window stays mapped for it, or one going
+    // away would take the strip with it before the windows had closed in.
+    readonly property bool busy: root.phase > 0
+
+    // How long each picture took and what was made of it, for when the
+    // windows do not move and nothing says why: the picture's lateness is
+    // the compositor's, and cannot be seen from a test. Off unless asked
+    // for; the shell's log keeps the lines all the same:
+    //   qs -p ~/.config/quickshell log -r "nooxshell.repel.debug=true"
+    property LoggingCategory notes: LoggingCategory {
+        name: "nooxshell.repel"
+        defaultLogLevel: LoggingCategory.Warning
+    }
+    property real askedAt: 0
+    property int waited: 0
+    property real most: 0
 
     // What the shader is given; see place().
     property rect strip: Qt.rect(0, 0, 0, 0)
@@ -156,31 +191,51 @@ Item {
         return Qt.rect(x1, y1, x2 - x1, y2 - y1)
     }
 
-    // One side's shove, a frame on: towards what its speed asks for.
-    function followed(now, speed, live, dt) {
-        let want = 0
-        if (live) {
-            want = root.reach * Math.tanh(speed / root.fullSpeed)
-            if (want < 0) want *= root.drawIn
-        }
+    // The most a side's speed has been, a frame on. It is not counted
+    // past twice fullSpeed, where the shove is all but whole: a panel
+    // would otherwise hold its windows off for as long as that took to
+    // wear down.
+    function kicked(kick, speed, dt) {
+        const most = 2 * root.fullSpeed
+        const now = Math.max(-most, Math.min(most, speed))
+        if (Math.abs(now) >= Math.abs(kick)) return now
+        if (root.phase === 1 || (root.phase === 2 && root.age < root.grip)) return kick
+        return kick * Math.exp(-dt / root.hold)
+    }
+
+    // How far a side with that behind it shoves.
+    function asked(kick) {
+        const want = root.reach * Math.tanh(kick / root.fullSpeed)
+        return want < 0 ? want * root.drawIn : want
+    }
+
+    // One side's shove, a frame on.
+    function followed(now, want, dt) {
         const rising = Math.abs(want) > Math.abs(now) && want * now >= 0
-        const time = rising ? root.takeUp : (now < 0 ? root.letGoIn : root.letGo)
-        return now + (want - now) * (1 - Math.exp(-dt / time))
+        return now + (want - now) * (1 - Math.exp(-dt / (rising ? root.takeUp : root.letGo)))
     }
 
     function rest() {
+        if (root.phase === 2) console.debug(root.notes, "drawn for", Date.now() - root.askedAt, "ms after asking; most shove",
+            root.most.toFixed(1), "px; strip", root.strip.width, "x", root.strip.height)
+        else if (root.phase === 1) console.debug(root.notes, "no picture after", Date.now() - root.askedAt, "ms; given up")
         root.phase = 0
         root.age = 0
         root.pushLeft = 0
         root.pushTop = 0
         root.pushRight = 0
         root.pushBottom = 0
+        root.kickLeft = 0
+        root.kickTop = 0
+        root.kickRight = 0
+        root.kickBottom = 0
         root.heldBox = Qt.rect(0, 0, 0, 0)
     }
 
     // The picture has come.
     function arrived() {
         if (root.phase !== 1) return
+        console.debug(root.notes, "picture after", Date.now() - root.askedAt, "ms,", root.waited, "frames")
         root.phase = 2
         root.age = 0
     }
@@ -215,33 +270,53 @@ Item {
         const speed = Math.max(Math.abs(left), Math.abs(top), Math.abs(right), Math.abs(bottom))
         root.slow = speed < root.wakeSpeed / 4 ? root.slow + 1 : 0
 
-        if (root.phase === 0 && root.wanted && !root.spent && speed > root.wakeSpeed) {
+        if (root.phase === 0 && root.able && root.live && !root.spent && speed > root.wakeSpeed) {
             root.heldBox = root.union(was, now)
             root.age = 0
+            root.askedAt = Date.now()
+            root.waited = 0
+            root.most = 0
             root.phase = 1
         } else if (root.phase === 1) {
             root.heldBox = root.union(root.heldBox, now)
+            root.waited++
         }
 
         if (root.phase > 0) {
             root.age += dt
-            if (!root.wanted || root.age > root.oldest) root.spent = true
+            if (!root.able || root.age > root.oldest) root.spent = true
         }
+        root.kickLeft = root.kicked(root.kickLeft, left, dt)
+        root.kickTop = root.kicked(root.kickTop, top, dt)
+        root.kickRight = root.kicked(root.kickRight, right, dt)
+        root.kickBottom = root.kicked(root.kickBottom, bottom, dt)
         const live = root.phase === 2 && !root.spent
-        root.pushLeft = root.followed(root.pushLeft, left, live, dt)
-        root.pushTop = root.followed(root.pushTop, top, live, dt)
-        root.pushRight = root.followed(root.pushRight, right, live, dt)
-        root.pushBottom = root.followed(root.pushBottom, bottom, live, dt)
+        const wantLeft = live ? root.asked(root.kickLeft) : 0
+        const wantTop = live ? root.asked(root.kickTop) : 0
+        const wantRight = live ? root.asked(root.kickRight) : 0
+        const wantBottom = live ? root.asked(root.kickBottom) : 0
+        root.pushLeft = root.followed(root.pushLeft, wantLeft, dt)
+        root.pushTop = root.followed(root.pushTop, wantTop, dt)
+        root.pushRight = root.followed(root.pushRight, wantRight, dt)
+        root.pushBottom = root.followed(root.pushBottom, wantBottom, dt)
+        root.most = Math.max(root.most, Math.abs(root.pushLeft), Math.abs(root.pushTop),
+            Math.abs(root.pushRight), Math.abs(root.pushBottom))
+        // Nothing shoved and nothing left to shove with.
         const calm = Math.max(Math.abs(root.pushLeft), Math.abs(root.pushTop),
-            Math.abs(root.pushRight), Math.abs(root.pushBottom)) < 0.5
+            Math.abs(root.pushRight), Math.abs(root.pushBottom),
+            Math.abs(wantLeft), Math.abs(wantTop), Math.abs(wantRight), Math.abs(wantBottom)) < 0.5
 
         if (root.phase === 2 && calm && (root.spent || root.slow >= 2)) root.rest()
-        // The island stopped, or the picture never came.
-        else if (root.phase === 1 && (root.spent || root.slow >= 6)) root.rest()
+        // The picture never came, or is no longer wanted.
+        else if (root.phase === 1 && (root.spent || root.age > root.patience)) root.rest()
 
         if (root.phase > 0) root.place(a, b, now)
         if (root.phase === 0 && root.still >= 3) {
             root.spent = false
+            root.kickLeft = 0
+            root.kickTop = 0
+            root.kickRight = 0
+            root.kickBottom = 0
             ticker.running = false
         }
     }
@@ -333,7 +408,11 @@ Item {
                 height: root.strip.height
                 visible: root.phase === 2 && status === ShaderEffect.Compiled
                 fragmentShader: root.shader
-                onStatusChanged: if (status === ShaderEffect.Error) root.spent = true
+                onStatusChanged: {
+                    if (status !== ShaderEffect.Error) return
+                    console.warn(root.notes, "the shader did not load:", log)
+                    root.spent = true
+                }
 
                 readonly property var source: picture
                 readonly property var mask: outline

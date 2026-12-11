@@ -315,7 +315,7 @@ Scope {
             id: panelWindow
             required property var modelData
             screen: modelData
-            visible: !root.hideAll || islandReveal.value > 0
+            visible: !root.hideAll || islandReveal.value > 0 || repel.busy
 
             anchors.top: true
             anchors.bottom: true
@@ -340,7 +340,7 @@ Scope {
             }
 
             // The windows around the island give way as it moves.
-            Repel { around: backgroundShape; screen: panelWindow.screen }
+            Repel { id: repel; around: backgroundShape; screen: panelWindow.screen }
 
             MouseArea {
                 anchors.fill: parent

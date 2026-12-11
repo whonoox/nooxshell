@@ -1703,7 +1703,7 @@ Scope {
         id: panel
         // Stays mounted through the slide-out so the card animates away
         // instead of vanishing the frame `opened` flips.
-        visible: root.opened || root.isDismissing
+        visible: root.opened || root.isDismissing || repel.busy
         screen: root.screen()
 
         anchors { top: true; bottom: true; left: true; right: true }
@@ -1724,7 +1724,7 @@ Scope {
 
         // The windows around the island give way as it comes and goes,
         // not each time the list under the search field changes length.
-        Repel { around: cardScoop; screen: panel.screen; live: islandReveal.moving }
+        Repel { id: repel; around: cardScoop; screen: panel.screen; live: islandReveal.moving }
 
         // No dimming scrim: like the other custom panels, the card floats on
         // its own and only the invisible backdrop swallows outside clicks.

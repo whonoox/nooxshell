@@ -693,7 +693,7 @@ Scope {
             // counts every read of an id outside this delegate.
             readonly property var island: root
             screen: modelData
-            visible: toastWindow.island.popups.count > 0 || toastWindow.island.isDismissing
+            visible: toastWindow.island.popups.count > 0 || toastWindow.island.isDismissing || repel.busy
 
             anchors { top: true; bottom: true; left: true; right: true }
 
@@ -714,7 +714,7 @@ Scope {
             }
 
             // The windows around the island give way as it moves.
-            Repel { around: trayScoop; screen: toastWindow.screen }
+            Repel { id: repel; around: trayScoop; screen: toastWindow.screen }
 
             // Behind the tray: a click anywhere off it closes the list.
             MouseArea {

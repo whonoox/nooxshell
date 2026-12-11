@@ -403,13 +403,14 @@ unless set, 0 for off; it applies when the file is saved).
 
 | # | Do | Expected |
 | --- | --- | --- |
-| 10.9.1 | With text right under the top edge (a terminal, a page), Super+Ctrl+T twice for the date | the lines just below and beside the island are squeezed away from its edge for a moment, a faint colour fringe on them, and ease back as it settles. Nothing black, nothing blank, no flash |
+| 10.9.1 | With text right under the top edge (a terminal, a page), Super+Ctrl+T twice for the date | as the island lands, the lines just below and beside it are squeezed away from its edge, a faint colour fringe on them, and ease back within half a second. Nothing black, nothing blank, no flash |
 | 10.9.2 | `./bin/nooxshell log -n 80` after that | no `ShaderEffect`, `repel.frag.qsb`, `ScreencopyView` or `Capture source` warning |
+| 10.9.2a | `qs -p ~/.config/quickshell log -r "nooxshell.repel.debug=true" \| grep repel \| tail` | for each motion, a `picture after N ms` line and a `drawn for … most shove P px` line. Note N: it is how late the compositor hands the picture over. `no picture after` means the capture is failing |
 | 10.9.3 | Watch the edge of the strip, about 90 px out from the island, and where the island was | no line or step where the bent strip meets the live screen; the island's frosted border looks as it does at rest |
-| 10.9.4 | Super+Alt+Space over two windows, then Esc | the menu shoves the windows above and beside it as it comes up (the most of any island) and draws them after it as it sinks |
+| 10.9.4 | Super+Alt+Space over two windows, then Esc | the menu shoves the windows above and beside it as it lands (the most of any island); once it has sunk, the windows around where it was lean in and come back |
 | 10.9.5 | With the menu open, type a few letters so the list changes length | the card resizes with no shove and no still strip: the menu only does it opening and closing |
 | 10.9.6 | The same look at Wi-Fi (Super+Ctrl+W, then the panel), the battery (Super+Ctrl+P), a notification, the toggles (Super+Ctrl+O) and a workspace switch | each shoves what is next to it, in proportion: a pill barely, a panel clearly. The L shoves along both its arms |
-| 10.9.7 | Play a video in a window next to an island and open the island | the part of the video inside the strip holds one frame for under half a second and carries on; the rest of the video never stops |
+| 10.9.7 | Play a video in a window next to an island and open the island | the part of the video inside the strip holds one frame for about half a second and carries on; the rest of the video never stops |
 | 10.9.8 | Open and close the time quickly, several times, and once more while it is still closing | it never shows a picture of an island that is no longer there, and never a strip that stays after the island is still |
 | 10.9.9 | If you use 1Password or Bitwarden: open an island over its window | known: the strip is black where it crosses that window while the island moves (Hyprland hides it from captures). Say if that is not acceptable |
 | 10.9.10 | `socat -U - UNIX-CONNECT:$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock \| grep screencast` in a terminal, then open one island | known: one `screencast>>1` and, half a second later, one `screencast>>0` per island motion and monitor. No indicator appears in the bar |
