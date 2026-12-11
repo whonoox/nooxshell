@@ -40,8 +40,8 @@ layout(std140, binding = 0) uniform buf {
     vec2 screenSize;
     // The island's body within the strip: x, y, width, height. A side
     // that lies on a screen edge is carried far past it, so only the
-    // free sides count. bodyB is the second arm of the island that is an
-    // L; no width, no arm.
+    // free sides count. No width: the island is not there. bodyB is the
+    // second arm of the island that is an L; no width, no arm.
     vec4 bodyA;
     vec4 bodyB;
     // Where the island was in the picture. No width: nowhere.
@@ -76,8 +76,14 @@ float box(vec2 p, vec4 rect, float r) {
 // was in the picture, whichever is nearer. An island on its way in leaves
 // the second behind, and it is the windows around that which it draws
 // after it; one coming out soon covers it.
+//
+// An island that has gone altogether has no box, and is then nowhere. A
+// box of no size is not nothing to box(): it is a point, at the strip's
+// corner, and the picture would be drawn in towards that.
 float body(vec2 p) {
-    float d = box(p, bodyA, radius);
+    float d = 1.0e6;
+    if (bodyA.z > 0.0)
+        d = box(p, bodyA, radius);
     if (bodyB.z > 0.0)
         d = min(d, box(p, bodyB, radius));
     if (held.z > 0.0)
