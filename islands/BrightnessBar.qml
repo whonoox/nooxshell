@@ -161,30 +161,38 @@ Scope {
             screen: modelData
             // Mapped until the pill is back in the edge. A window built for
             // another monitor while the HUD is up starts with it in place.
-            visible: !root.hideBar || islandReveal.value > 0
+            visible: !root.hideBar || islandReveal.value > 0 || repel.busy
 
+            // The whole screen, like the volume bar, though the pill is all
+            // there is in it: the windows beside the pill give way as it
+            // comes out, and that is drawn in the room around it (see
+            // Repel). The mask keeps all of it but the pill click-through.
+            anchors.top: true
+            anchors.bottom: true
             anchors.left: true
+            anchors.right: true
 
             WlrLayershell.namespace: "brightness-panel-main"
             WlrLayershell.layer: Theme.islandLayer
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
 
-            // The pill, and the room it needs to bounce in.
-            implicitWidth: Theme.sidePanelWidth + Theme.bounceRoom
-            // Same height as the other side panels; see Theme.sidePanelHeight.
-            implicitHeight: Theme.sidePanelHeight
             color: "transparent"
 
             mask: Region {
                 item: !root.hideBar ? pillContainer : null
             }
 
+            // The windows around the island give way as it moves.
+            Repel { id: repel; around: backgroundShape; screen: panelWindow.screen }
+
             Item {
                 id: pillContainer
                 width: Theme.sidePanelWidth
-                height: parent.height - 2 * Theme.scoopCapOverhang
-                y: Theme.scoopCapOverhang
+                // The height the other side panels share (see
+                // Theme.sidePanelHeight), centred on the left edge.
+                height: Theme.sidePanelHeight - 2 * Theme.scoopCapOverhang
+                y: Math.round((parent.height - height) / 2)
                 x: islandReveal.offset
 
                 // Out of the left edge and back; see Reveal and ScoopV2.
