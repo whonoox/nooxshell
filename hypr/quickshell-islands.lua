@@ -263,9 +263,7 @@ function M.apply()
   -- No layer animation of Hyprland's own: an island comes out of the screen
   -- edge by itself (components/Reveal.qml), and its window maps as it
   -- starts. Faded in by the compositor as well, the island is see-through
-  -- for its first tenth of a second, and so is the strip of screen that
-  -- components/Repel.qml redraws around it: the blur shows through that,
-  -- as a pale patch in the strip's shape.
+  -- for its first tenth of a second: frosted, where it should be solid.
   hl.layer_rule({
     match = { namespace = "^(" .. table.concat(namespaces, "|") .. ")$" },
     blur = true,
@@ -750,6 +748,82 @@ function QsCursor.restore()
   elseif os.time() - (QsCursor.swapped or 0) > 2 then
     hl.config({ cursor = { invisible = false } })
   end
+end
+
+-- The windows around an island giving way as it moves. The shell cannot
+-- move another window's pixels, but Hyprland can bend the whole frame: its
+-- screen shader runs over every finished frame, live. components/repel.frag
+-- is that shader. It reads where the island is and how hard it shoves out
+-- of the frame itself (components/Repel.qml writes it there, as a column of
+-- cells in the island's own window) and with nothing written it passes the
+-- frame through untouched.
+--
+-- It is on only while an island is moving: QsRepel.set(true) as the first
+-- one sets off, QsRepel.set(false) when the last has come to rest. The
+-- rest of the time Hyprland has no screen shader and does none of this.
+--
+-- While it is on, each frame is drawn whole (debug.damage_tracking = 1).
+-- Hyprland otherwise draws only what changed, into an empty frame, and a
+-- shader that reads a pixel from a little way off would read nothing there:
+-- black, around whatever had just changed. That is no more than an island's
+-- window asks for anyway, being the whole screen and redrawn as it moves.
+--
+-- A screen shader of the user's own is left alone, and then nothing is
+-- shoved: Hyprland has room for one.
+QsRepel = QsRepel or {}
+M.repel = QsRepel
+M.repel_shader = (home or "") .. "/.config/quickshell/components/repel.frag"
+
+-- Off a little after the last island has come to rest, so that one turning
+-- round does not put it off and on again; and off by itself in the end, for
+-- a shell that died mid-flight and will never say so.
+local REPEL_LINGER_MS = 150
+local REPEL_LONGEST_MS = 4000
+
+local function repel_off()
+  if not QsRepel.on then
+    return
+  end
+  QsRepel.on = false
+  hl.config({
+    decoration = { screen_shader = QsRepel.shader or "" },
+    debug = { damage_tracking = QsRepel.tracking or 2 },
+  })
+  QsRepel.shader = nil
+  QsRepel.tracking = nil
+end
+
+function QsRepel.set(on)
+  QsRepel.seq = (QsRepel.seq or 0) + 1
+  local seq = QsRepel.seq
+
+  if on and not QsRepel.on then
+    local shader = hl.get_config("decoration.screen_shader")
+    if type(shader) ~= "string" or shader == "[[EMPTY]]" or shader == M.repel_shader then
+      shader = ""
+    end
+    if shader ~= "" then
+      return
+    end
+    local tracking = hl.get_config("debug.damage_tracking")
+    QsRepel.on = true
+    QsRepel.shader = shader
+    QsRepel.tracking = type(tracking) == "number" and tracking or 2
+    hl.config({
+      decoration = { screen_shader = M.repel_shader },
+      debug = { damage_tracking = math.min(QsRepel.tracking, 1) },
+    })
+  end
+
+  if not QsRepel.on then
+    return
+  end
+  hl.timer(function()
+    -- Asked again meanwhile: that call's own timer sees to it.
+    if QsRepel.seq == seq then
+      repel_off()
+    end
+  end, { timeout = on and REPEL_LONGEST_MS or REPEL_LINGER_MS, type = "oneshot" })
 end
 
 M.decorations()

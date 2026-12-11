@@ -78,7 +78,7 @@
     { "src": "components/Spring.qml", "dest": "~/.config/quickshell/components/Spring.qml" },
     { "src": "components/Reveal.qml", "dest": "~/.config/quickshell/components/Reveal.qml" },
     { "src": "components/Repel.qml", "dest": "~/.config/quickshell/components/Repel.qml" },
-    { "src": "components/repel.frag.qsb", "dest": "~/.config/quickshell/components/repel.frag.qsb" },
+    { "src": "components/repel.frag", "dest": "~/.config/quickshell/components/repel.frag" },
     { "src": "services/Theme.qml", "dest": "~/.config/quickshell/services/Theme.qml" },
     { "src": "components/GridPicker.qml", "dest": "~/.config/quickshell/components/GridPicker.qml" },
     { "src": "islands/ThemePicker.qml", "dest": "~/.config/quickshell/islands/ThemePicker.qml" },
@@ -94,6 +94,7 @@
     { "src": "components/WifiGlyph.qml", "dest": "~/.config/quickshell/components/WifiGlyph.qml" },
     { "src": "models/WifiModel.js", "dest": "~/.config/quickshell/models/WifiModel.js" },
     { "src": "models/AgentsModel.js", "dest": "~/.config/quickshell/models/AgentsModel.js" },
+    { "src": "models/RepelSlots.js", "dest": "~/.config/quickshell/models/RepelSlots.js" },
     { "src": "islands/WorkspaceBar.qml", "dest": "~/.config/quickshell/islands/WorkspaceBar.qml" },
     { "src": "sounds/keys/LICENSE", "dest": "~/.config/quickshell/sounds/keys/LICENSE" },
     { "src": "sounds/keys/down-backspace.wav", "dest": "~/.config/quickshell/sounds/keys/down-backspace.wav" },
@@ -222,7 +223,8 @@
     "~/.config/quickshell/TileGroups.qml",
     "~/.config/quickshell/RoundedOverlay.qml",
     "~/.config/quickshell/KeySounds.qml",
-    "~/.config/quickshell/ScoopTestPanel.qml"
+    "~/.config/quickshell/ScoopTestPanel.qml",
+    "~/.config/quickshell/components/repel.frag.qsb"
   ],
 
   "hypr": {

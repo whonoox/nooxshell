@@ -714,7 +714,7 @@ Scope {
             }
 
             // The windows around the island give way as it moves.
-            Repel { id: repel; around: trayScoop; screen: toastWindow.screen }
+            Repel { id: repel; around: trayScoop }
 
             // Behind the tray: a click anywhere off it closes the list.
             MouseArea {

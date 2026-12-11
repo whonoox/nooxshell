@@ -822,7 +822,7 @@ Scope {
             }
 
             // The windows around the island give way as it moves.
-            Repel { id: repel; around: backgroundShape; screen: panelWindow.screen }
+            Repel { id: repel; around: backgroundShape }
 
             // ================================================================
             // Layer 0: Backdrop Click Dismissal Area (BEHIND the card, active when expanded)

@@ -1,135 +1,112 @@
 pragma ComponentBehavior: Bound
 import qs.services
-import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Wayland
 import QtQuick
+import "../models/RepelSlots.js" as Slots
 
 // What the windows do when an island moves through them. An island does
 // not push the windows it covers out of its way: they stay where they are
 // and it lies over them. This makes them look as if they had tried. The
-// strip of screen around the island is shoved away as it lands, gives way
-// almost at once and is back in place as the island settles; one that has
-// gone draws the strip in after it for a moment. The faster the edge was,
-// the further the shove, up to Theme.repelReach, so a pill opening stirs
-// what is next to it and a whole panel gives it a push.
+// screen around the island is shoved away as it lands, gives way almost
+// at once and is back in place as the island settles; one that has gone
+// draws it in after it for a moment. The faster the edge was, the further
+// the shove, up to Theme.repelReach, so a pill opening stirs what is next
+// to it and a whole panel gives it a push.
 //
-// The shell cannot move another window's pixels. What moves is a picture:
-// one frame of the screen, taken as the island sets off, drawn back bent
-// over the strip for as long as the motion lasts (src/repel.frag) and
-// then dropped, so the live screen is all there is again. The strip is
-// still for that time, about half a second; a video in it holds a frame.
-// The picture is here a frame or two after it is asked for (20 to 30 ms
-// on Hyprland), and nothing is drawn before it is.
+// The shell cannot move another window's pixels, and it does not try: the
+// compositor bends them. For as long as an island is moving, Hyprland
+// runs components/repel.frag over each finished frame (its
+// decoration:screen_shader, put on and taken off by QsRepel in
+// hypr/quickshell-islands.lua), so what is bent is the screen as it is
+// that frame. A video next to the island goes on playing while it is
+// shoved, and a workspace can change under it.
 //
-// A picture is only any good while the screen is still what it shows.
-// When the compositor says the windows themselves are on the move (see
-// stirs), the one in hand is dropped at once and none is taken until they
-// have settled: the strip would be a patch of the old screen, in the
-// strip's own shape, on the new one. An island that only ever moves at
-// such a time (the workspace bar) has no Repel at all.
+// Hyprland tells a screen shader nothing, so this tells it, in the frame
+// itself: where the island is and how hard each side shoves, written as a
+// column of small coloured cells at the left edge of the island's own
+// window (see repel.frag for what is in them). They are drawn with the
+// island and reach the compositor in the same frame as it does, which is
+// what keeps the bend on the island's edge. The shader paints over them.
 //
-// Put one first in an island's window, before anything it should lie
-// under, and give it the island's scoop and the window's screen:
+// Put one first in an island's window and give it the island's scoop:
 //
-//     Repel { around: cardScoop; screen: modelData }
+//     Repel { id: repel; around: cardScoop }
 //
-// It fills the window, and needs one much bigger than its island: in a
-// window that hugs its island there is no strip to bend. The window stays
-// mapped while it is `busy` (`visible: … || repel.busy`).
+// It fills the window, which has to be the whole screen: the cells are
+// looked for at the screen's left edge. The window stays mapped while it
+// is `busy` (`visible: … || repel.busy`), or the cells would go with an
+// island that leaves and the windows would snap back.
 //
 // What it costs, and when:
-//   - at rest, nothing: no frames asked for, no picture held, no texture;
+//   - at rest, nothing: no shader on the screen, no cells, nothing ticking;
 //   - while the island moves, a rectangle or two measured each frame;
 //   - once it moves fast enough to be worth it (wakeSpeed: a clock that
-//     grows a digit is not), one picture of the screen, and until the
-//     island is still again one pass of a small shader over the strip.
-// repel = 0 in config.toml turns it off, and then no picture is taken.
+//     grows a digit is not), the shader, until the island is still again:
+//     one more pass over the screen for each frame of that half second,
+//     and each of those frames drawn whole (see QsRepel).
+// repel = 0 in config.toml turns it off, and then the shader is never set.
 Item {
     id: root
 
     property ScoopV2 around: null
-    // The ShellScreen of the window this is in.
-    property var screen: null
-    // false keeps it out of a motion that happens too often to be worth a
-    // picture each time (the menu resizing at every key typed into it).
-    // It is asked as a motion starts; one under way is played out.
+    // false keeps it out of a motion that happens too often to be worth
+    // putting the shader on each time (the menu resizing at every key
+    // typed into it). It is asked as a motion starts; one under way is
+    // played out.
     property bool live: true
-    property url shader: "file://" + encodeURI(Quickshell.shellPath("components/repel.frag.qsb"))
 
     anchors.fill: parent
+    // All it draws is the cells, and they must not be under the island
+    // where the two meet: the shader reads them out of the finished frame.
+    z: 1
 
     // The furthest a side shoves, in pixels.
     readonly property real reach: Theme.repelReach
-    // How far from the outline the shove has dropped to a third, and
-    // where it has gone. The shove bunches the picture up by reach over
-    // spread at the most, and spread out by as much where it draws in, so
-    // spread stays well above reach.
+    // How far from the outline the shove has dropped to a third. It
+    // bunches the screen up by reach over spread at the most, and spreads
+    // it out by as much where it draws in, so spread stays well above
+    // reach. The shader has done with it 3.2 times as far out.
     readonly property real spread: 10 + 2.2 * root.reach
-    readonly property real margin: 3.2 * root.spread
-    // Over how far the shove fades towards where the island was when the
-    // picture was taken; see held. More than one and a half times the
-    // shove, fringe included, or the picture would be read from inside it.
-    readonly property real seal: Math.max(12, 1.75 * root.reach)
-    readonly property real fringe: 0.08
-    // Pixels a second. An edge slower than wakeSpeed is not worth a
-    // picture; one that got to fullSpeed shoves three quarters of its
+    // Pixels a second. An edge slower than wakeSpeed is not worth the
+    // shader; one that got to fullSpeed shoves three quarters of its
     // reach.
     readonly property real wakeSpeed: 120
     readonly property real fullSpeed: 600
     // An edge going back in draws less than one coming out shoves.
     readonly property real drawIn: 0.6
     // The shove does not follow the edge's speed as it is but the most
-    // it has been: kept while the picture is awaited, for `grip` seconds
-    // more once the strip is drawn, so that the shove gets there, and
+    // it has been: kept for `lead` while the shader is put on, for `grip`
+    // seconds more once it shoves, so that the shove gets there, and
     // wearing off over `hold` after that. An island's flight is over in
-    // an eighth of a second, most of it before there is a picture to
-    // bend; a shove that stopped with the edge would hardly be seen, and
-    // would depend on how prompt the compositor was with the picture.
-    // What is seen instead is the windows giving way as the island lands
-    // and coming back, the same whenever the picture comes.
+    // an eighth of a second; a shove that stopped with the edge would
+    // hardly be seen. What is seen instead is the windows giving way as
+    // the island lands and coming back.
+    readonly property real lead: 0.04
     readonly property real grip: 0.07
     readonly property real hold: 0.05
     // Seconds for the shove to get to what is asked of it, and to let go.
     readonly property real takeUp: 0.035
     readonly property real letGo: 0.08
-    // A picture is not waited for longer than `patience`, and not kept
-    // longer than `oldest`, however long the island keeps moving.
-    readonly property real patience: 0.6
-    readonly property real oldest: 1.4
-    // Hyprland's events for the windows moving of themselves: another
-    // workspace, a window opened, closed, moved, made full screen or
-    // floated. For `unsettled` seconds after one, which is as long as
-    // Omarchy's window animations run, the screen is not fit for a picture.
-    readonly property var stirs: ["workspace", "activespecial", "openwindow", "closewindow",
-        "movewindow", "fullscreen", "changefloatingmode"]
-    readonly property real unsettled: 0.45
-    // When the last of those was, in ms; a time, not a Timer, so nothing
-    // runs for it while the island is away.
-    property real stirredAt: 0
-    // The software renderer has no shaders.
-    readonly property bool able: root.reach > 0 && root.around !== null && root.screen !== null
-        && root.GraphicsInfo.api !== GraphicsInfo.Software
+    // The shader is not kept on longer than this for one motion, however
+    // long the island goes on moving. QsRepel takes it off by itself a
+    // while after (a shell that died mid-flight could not).
+    readonly property real longest: 2
+    readonly property bool able: root.reach > 0 && root.around !== null
 
-    // 0 at rest, 1 waiting for the picture, 2 drawing.
+    // 0 at rest, 1 while the shader is being put on, 2 shoving.
     property int phase: 0
-    // The picture got too old, or could not be drawn: nothing more until
-    // the island has come to rest.
+    // This motion has had its time, or there was no slot for it: nothing
+    // more until the island has come to rest.
     property bool spent: false
     property real age: 0
     // Frames in a row the outline has not changed at all, and frames in a
     // row it has barely moved: a spring creeps for a while before it
-    // settles, and the picture is not kept for that.
+    // settles, and the shader is not kept on for that.
     property int still: 0
     property int slow: 0
     property bool sampled: true
     // The outline's box a frame ago, in this item's coordinates.
     property rect last: Qt.rect(0, 0, 0, 0)
-    // Everywhere the island may be in the picture: its box from the frame
-    // before the picture was asked for until the frame it arrived. The
-    // picture shows the island there, not what is under it, so that part
-    // of the strip is left to the live screen.
-    property rect heldBox: Qt.rect(0, 0, 0, 0)
     property real pushLeft: 0
     property real pushTop: 0
     property real pushRight: 0
@@ -139,27 +116,27 @@ Item {
     property real kickTop: 0
     property real kickRight: 0
     property real kickBottom: 0
-    // true from the moment a picture is asked for until the windows are
-    // back in place. An island's window stays mapped for it, or one going
-    // away would take the strip with it before the windows had closed in.
+    // true from the moment the shader is asked for until the windows are
+    // back in place. An island's window stays mapped for it.
     readonly property bool busy: root.phase > 0
 
-    // What the shader is given; see place().
-    property rect strip: Qt.rect(0, 0, 0, 0)
-    property rect bodyA: Qt.rect(0, 0, 0, 0)
-    property rect bodyB: Qt.rect(0, 0, 0, 0)
-    property rect held: Qt.rect(0, 0, 0, 0)
-    property rect maskAt: Qt.rect(0, 0, 0, 0)
+    // The shader's slots this has, -1 for none, and the island's box in
+    // each: the second is the upright arm of the island that is an L. A
+    // box is kept when the island has gone, for the screen to be drawn in
+    // after it.
+    property int slotA: -1
+    property int slotB: -1
+    property rect boxA: Qt.rect(0, 0, 0, 0)
+    property rect boxB: Qt.rect(0, 0, 0, 0)
+    // What is written into each slot; see cells().
+    property var cellsA: []
+    property var cellsB: []
 
-    // The part of the scoop drawn into the mask: the scoop, the bounce
-    // past it and the ends of its border along the screen edge. Its size
-    // goes in steps, so an island that grows does not ask for a new
-    // texture every frame.
-    readonly property real maskPad: Theme.bounceRoom + Theme.scoopCapOverhang + 4
-    readonly property rect maskFrom: root.around === null ? Qt.rect(0, 0, 0, 0)
-        : Qt.rect(-root.maskPad, -root.maskPad,
-            Math.ceil((root.around.width + 2 * root.maskPad) / 64) * 64,
-            Math.ceil((root.around.height + 2 * root.maskPad) / 64) * 64)
+    // As in repel.frag.
+    readonly property int cellCount: 14
+    readonly property real cellFirst: 0.14
+    readonly property real cellStep: 1 / 270
+    readonly property real cellWidth: 2
 
     function empty(r) {
         return !(r.width > 0 && r.height > 0)
@@ -180,22 +157,6 @@ Item {
         return root.around.mapToItem(root, r.x, r.y, r.width, r.height)
     }
 
-    // The same box, relative to the strip and with each side that lies on
-    // a screen edge carried far past it: the island comes out of that
-    // edge, and has no side there for anything to be shoved away from.
-    function carried(r) {
-        if (root.empty(r)) return Qt.rect(0, 0, 0, 0)
-        let x1 = r.x - root.strip.x
-        let y1 = r.y - root.strip.y
-        let x2 = x1 + r.width
-        let y2 = y1 + r.height
-        if (root.around.onLeft) x1 -= 4096
-        if (root.around.onRight) x2 += 4096
-        if (root.around.onTop) y1 -= 4096
-        if (root.around.onBottom) y2 += 4096
-        return Qt.rect(x1, y1, x2 - x1, y2 - y1)
-    }
-
     // The most a side's speed has been, a frame on. It is not counted
     // past twice fullSpeed, where the shove is all but whole: a panel
     // would otherwise hold its windows off for as long as that took to
@@ -204,7 +165,7 @@ Item {
         const most = 2 * root.fullSpeed
         const now = Math.max(-most, Math.min(most, speed))
         if (Math.abs(now) >= Math.abs(kick)) return now
-        if (root.phase === 1 || (root.phase === 2 && root.age < root.grip)) return kick
+        if (root.phase === 1 || (root.phase === 2 && root.age < root.lead + root.grip)) return kick
         return kick * Math.exp(-dt / root.hold)
     }
 
@@ -220,7 +181,29 @@ Item {
         return now + (want - now) * (1 - Math.exp(-dt / (rising ? root.takeUp : root.letGo)))
     }
 
+    // Hyprland's Lua, over the socket Quickshell already has to it. An
+    // installed module without QsRepel (an older one) is left alone.
+    function shader(on) {
+        Hyprland.dispatch("function() if QsRepel then QsRepel.set(" + (on ? "true" : "false") + ") end end")
+    }
+
+    function wake() {
+        const slot = Slots.claim()
+        if (slot < 0) {
+            root.spent = true
+            return
+        }
+        root.slotA = slot
+        // The L is two boxes. With no slot left for the second it goes
+        // without: one arm shoves.
+        root.slotB = root.around.ell ? Slots.claim() : -1
+        root.age = 0
+        root.phase = 1
+        if (Slots.hold()) root.shader(true)
+    }
+
     function rest() {
+        const was = root.phase
         root.phase = 0
         root.age = 0
         root.pushLeft = 0
@@ -231,23 +214,30 @@ Item {
         root.kickTop = 0
         root.kickRight = 0
         root.kickBottom = 0
-        root.heldBox = Qt.rect(0, 0, 0, 0)
+        if (was === 0) return
+        Slots.release(root.slotA)
+        Slots.release(root.slotB)
+        root.slotA = -1
+        root.slotB = -1
+        if (Slots.drop()) root.shader(false)
     }
 
-    // The windows are moving of themselves; see stirs.
-    function hush() {
-        root.stirredAt = Date.now()
-        if (root.phase === 0) return
-        root.rest()
-        // The ticker is running, and clears this once the island is still.
-        root.spent = true
-    }
-
-    // The picture has come.
-    function arrived() {
-        if (root.phase !== 1) return
-        root.phase = 2
-        root.age = 0
+    // A slot's fourteen numbers for a box; see repel.frag.
+    function cells(box) {
+        const whole = function (v) { return Math.max(0, Math.min(4095, Math.round(v))) }
+        const side = function (v) { return whole(v * 16 + 2048) }
+        const edges = (root.around.onLeft ? 1 : 0) + (root.around.onTop ? 2 : 0)
+            + (root.around.onRight ? 4 : 0) + (root.around.onBottom ? 8 : 0)
+        const radius = Math.max(0, Math.min(255, Math.round(root.around.radius + root.around.cornerRadius)))
+        const out = [0xA5C, 0x3C9, whole(root.width),
+            whole(box.x), whole(box.y), whole(box.x + box.width), whole(box.y + box.height),
+            edges * 256 + radius,
+            side(root.pushLeft), side(root.pushTop), side(root.pushRight), side(root.pushBottom),
+            whole(root.spread * 4)]
+        let sum = 0
+        for (let i = 0; i < out.length; i++) sum += out[i]
+        out.push(sum % 4096)
+        return out
     }
 
     // Once a frame while the island moves, after everything that moves it
@@ -280,32 +270,22 @@ Item {
         const speed = Math.max(Math.abs(left), Math.abs(top), Math.abs(right), Math.abs(bottom))
         root.slow = speed < root.wakeSpeed / 4 ? root.slow + 1 : 0
 
-        if (root.phase === 0 && root.able && root.live && !root.spent && speed > root.wakeSpeed) {
-            if (Date.now() - root.stirredAt < root.unsettled * 1000) {
-                // Not this motion, not even its tail end.
-                root.spent = true
-            } else {
-                root.heldBox = root.union(was, now)
-                root.age = 0
-                root.phase = 1
-            }
-        } else if (root.phase === 1) {
-            root.heldBox = root.union(root.heldBox, now)
-        }
+        if (root.phase === 0 && root.able && root.live && !root.spent && speed > root.wakeSpeed) root.wake()
 
         if (root.phase > 0) {
             root.age += dt
-            if (!root.able || root.age > root.oldest) root.spent = true
+            if (root.phase === 1 && root.age >= root.lead) root.phase = 2
+            if (!root.able || root.age > root.longest) root.spent = true
         }
         root.kickLeft = root.kicked(root.kickLeft, left, dt)
         root.kickTop = root.kicked(root.kickTop, top, dt)
         root.kickRight = root.kicked(root.kickRight, right, dt)
         root.kickBottom = root.kicked(root.kickBottom, bottom, dt)
-        const live = root.phase === 2 && !root.spent
-        const wantLeft = live ? root.asked(root.kickLeft) : 0
-        const wantTop = live ? root.asked(root.kickTop) : 0
-        const wantRight = live ? root.asked(root.kickRight) : 0
-        const wantBottom = live ? root.asked(root.kickBottom) : 0
+        const shoving = root.phase === 2 && !root.spent
+        const wantLeft = shoving ? root.asked(root.kickLeft) : 0
+        const wantTop = shoving ? root.asked(root.kickTop) : 0
+        const wantRight = shoving ? root.asked(root.kickRight) : 0
+        const wantBottom = shoving ? root.asked(root.kickBottom) : 0
         root.pushLeft = root.followed(root.pushLeft, wantLeft, dt)
         root.pushTop = root.followed(root.pushTop, wantTop, dt)
         root.pushRight = root.followed(root.pushRight, wantRight, dt)
@@ -316,10 +296,15 @@ Item {
             Math.abs(wantLeft), Math.abs(wantTop), Math.abs(wantRight), Math.abs(wantBottom)) < 0.5
 
         if (root.phase === 2 && calm && (root.spent || root.slow >= 2)) root.rest()
-        // The picture never came, or is no longer wanted.
-        else if (root.phase === 1 && (root.spent || root.age > root.patience)) root.rest()
 
-        if (root.phase > 0) root.place(a, b, now)
+        if (root.phase > 0) {
+            // An island that has gone has no outline: the last it had,
+            // flat on its edge by then, is what the screen is drawn in to.
+            if (!root.empty(a)) root.boxA = a
+            if (!root.empty(b)) root.boxB = b
+            root.cellsA = root.cells(root.around.ell ? root.boxA : root.union(root.boxA, root.boxB))
+            root.cellsB = root.slotB >= 0 ? root.cells(root.boxB) : []
+        }
         if (root.phase === 0 && root.still >= 3) {
             root.spent = false
             root.kickLeft = 0
@@ -330,40 +315,13 @@ Item {
         }
     }
 
-    // Where the strip is this frame, and what is in it.
-    function place(a, b, now) {
-        const all = root.union(now, root.heldBox)
-        // Whole pixels at any scale the islands are shown at: the strip
-        // is the picture pixel for pixel where it is not bent.
-        const x1 = Math.max(0, Math.floor((all.x - root.margin) / 4) * 4)
-        const y1 = Math.max(0, Math.floor((all.y - root.margin) / 4) * 4)
-        const x2 = Math.min(root.width, Math.ceil((all.x + all.width + root.margin) / 4) * 4)
-        const y2 = Math.min(root.height, Math.ceil((all.y + all.height + root.margin) / 4) * 4)
-        root.strip = Qt.rect(x1, y1, Math.max(0, x2 - x1), Math.max(0, y2 - y1))
-        if (root.around.ell) {
-            root.bodyA = root.carried(a)
-            root.bodyB = root.carried(b)
-        } else {
-            root.bodyA = root.carried(now)
-            root.bodyB = Qt.rect(0, 0, 0, 0)
-        }
-        root.held = root.carried(root.heldBox)
-        const corner = root.around.mapToItem(root, root.maskFrom.x, root.maskFrom.y)
-        root.maskAt = Qt.rect(corner.x - root.strip.x, corner.y - root.strip.y,
-            root.maskFrom.width, root.maskFrom.height)
-    }
+    // A Repel that goes while it holds the shader gives it back.
+    Component.onDestruction: root.rest()
 
     Connections {
         target: root.around
         function onOutlineChanged() {
             if (!ticker.running) ticker.running = true
-        }
-    }
-    Connections {
-        target: Hyprland
-        enabled: root.able
-        function onRawEvent(event) {
-            if (root.stirs.indexOf(event.name) >= 0) root.hush()
         }
     }
 
@@ -388,67 +346,33 @@ Item {
         }
     }
 
+    // The cells, down the left edge: the first slot's fourteen and the
+    // second's. Their place and height are parts of the screen's height,
+    // which is how the shader finds them without being told the scale;
+    // their colours are whole steps of a fifteenth, which an 8-bit frame
+    // keeps exactly.
+    // Not before the shader has had `lead` to come on: without it they
+    // would show, a dotted line two pixels wide.
     Loader {
         anchors.fill: parent
-        active: root.phase > 0
+        active: root.phase === 2
         sourceComponent: Item {
-            ScreencopyView {
-                id: view
-                anchors.fill: parent
-                // One frame, taken as this is made.
-                captureSource: root.screen
-                onHasContentChanged: {
-                    if (!hasContent) return
-                    picture.scheduleUpdate()
-                    root.arrived()
-                }
-            }
-            ShaderEffectSource {
-                id: picture
-                anchors.fill: parent
-                sourceItem: view
-                live: false
-                hideSource: true
-                visible: false
-            }
-            ShaderEffectSource {
-                id: outline
-                sourceItem: root.around
-                sourceRect: root.maskFrom
-                visible: false
-            }
-            ShaderEffect {
-                x: root.strip.x
-                y: root.strip.y
-                width: root.strip.width
-                height: root.strip.height
-                // Not `status === ShaderEffect.Compiled`: under Quickshell
-                // the status stays Uncompiled while the shader is drawing,
-                // and waiting for it kept the strip hidden for good.
-                visible: root.phase === 2 && status !== ShaderEffect.Error
-                fragmentShader: root.shader
-                onStatusChanged: {
-                    if (status !== ShaderEffect.Error) return
-                    console.warn("Repel: the shader did not load:", log)
-                    root.spent = true
-                }
+            Repeater {
+                model: 2 * root.cellCount
 
-                readonly property var source: picture
-                readonly property var mask: outline
-                readonly property size stripSize: Qt.size(width, height)
-                readonly property point stripOrigin: Qt.point(x, y)
-                readonly property size screenSize: Qt.size(root.width, root.height)
-                readonly property rect bodyA: root.bodyA
-                readonly property rect bodyB: root.bodyB
-                readonly property rect held: root.held
-                readonly property rect maskRect: root.maskAt
-                readonly property vector4d amount: Qt.vector4d(root.pushLeft, root.pushTop, root.pushRight, root.pushBottom)
-                readonly property real radius: root.around ? root.around.radius + root.around.cornerRadius : 0
-                readonly property real heldRadius: root.around ? root.around.radius / 2 : 0
-                readonly property real spread: root.spread
-                readonly property real margin: root.margin
-                readonly property real seal: root.seal
-                readonly property real fringe: root.fringe
+                Rectangle {
+                    required property int index
+                    readonly property bool second: index >= root.cellCount
+                    readonly property int slot: second ? root.slotB : root.slotA
+                    readonly property var values: second ? root.cellsB : root.cellsA
+                    readonly property int value: values.length === root.cellCount ? values[index % root.cellCount] : 0
+                    visible: slot >= 0 && values.length === root.cellCount
+                    x: 0
+                    y: root.height * (root.cellFirst + (slot * root.cellCount + index % root.cellCount) * root.cellStep)
+                    width: root.cellWidth
+                    height: root.height * root.cellStep
+                    color: Qt.rgba(((value >> 8) & 15) / 15, ((value >> 4) & 15) / 15, (value & 15) / 15, 1)
+                }
             }
         }
     }

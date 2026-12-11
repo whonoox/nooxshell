@@ -184,7 +184,7 @@ Scope {
             }
 
             // The windows around the island give way as it moves.
-            Repel { id: repel; around: backgroundShape; screen: panelWindow.screen }
+            Repel { id: repel; around: backgroundShape }
 
             Item {
                 id: pillContainer

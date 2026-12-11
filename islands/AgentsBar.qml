@@ -206,7 +206,7 @@ Scope {
             }
 
             // The windows around the island give way as it moves.
-            Repel { around: scoop; screen: panel.screen }
+            Repel { around: scoop }
 
             Component.onCompleted: Qt.callLater(function () { panel.ready = true })
 

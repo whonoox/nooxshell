@@ -343,7 +343,7 @@ Scope{
             }
 
             // The windows around the island give way as it moves.
-            Repel { id: repel; around: backgroundShape; screen: panelWindow.screen }
+            Repel { id: repel; around: backgroundShape }
 
             // Held to the right edge, so expanding grows it leftwards. Its
             // right margin takes it in and out of the edge; see Reveal and
