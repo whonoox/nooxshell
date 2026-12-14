@@ -26,8 +26,17 @@ Item {
     // has to give past the flare.
     readonly property real armRise: Math.max(0.01, armTop - d - ry)
     readonly property real armLine: d + ry + armRise
-    readonly property real armCr: Math.min(crx, cry, armRise / 2, Math.max(0.005, armRight - rx))
     readonly property real armR: Math.min(armRadius, armRise / 2)
+    // The upright arm's right side as it is drawn: armRight, or less on
+    // an island too narrow for the arm and, beside it, the corner the
+    // lower arm ends in. That is the small island an L grows out of,
+    // where the arm does not stand above the lower one yet and its side
+    // is nowhere to be seen. The lower arm's top used to be drawn out to
+    // armRight all the same, and its corner squeezed into what was left
+    // of the island: an arc of the full radius across a few pixels, which
+    // is a kink.
+    readonly property real armEdge: Math.max(rx, Math.min(armRight, effectiveWidth - d - rx - crx - armR))
+    readonly property real armCr: Math.min(crx, cry, armRise / 2, Math.max(0.005, armEdge - rx))
 
     // Visual attributes
     property color fillColor: Theme.bgc
@@ -601,11 +610,11 @@ Item {
                 direction: PathArc.Counterclockwise
             }
             PathLine {
-                x: root.armRight - root.armCr
+                x: root.armEdge - root.armCr
                 y: root.d + root.ry
             }
             PathArc {
-                x: root.armRight
+                x: root.armEdge
                 y: root.d + root.ry + root.armCr
                 radiusX: root.armCr
                 radiusY: root.armCr
@@ -613,11 +622,11 @@ Item {
             }
             // Down the upright arm and round the inside corner.
             PathLine {
-                x: root.armRight
+                x: root.armEdge
                 y: root.armLine - root.armR
             }
             PathArc {
-                x: root.armRight + root.armR
+                x: root.armEdge + root.armR
                 y: root.armLine
                 radiusX: root.armR
                 radiusY: root.armR
@@ -626,7 +635,7 @@ Item {
             // Along the lower arm's top, then its end and the flare into
             // the bottom screen edge.
             PathLine {
-                x: Math.max(root.effectiveWidth - root.d - root.rx - root.crx, root.armRight + root.armR)
+                x: Math.max(root.effectiveWidth - root.d - root.rx - root.crx, root.armEdge + root.armR)
                 y: root.armLine
             }
             PathArc {
