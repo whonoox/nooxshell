@@ -176,30 +176,21 @@ Scope {
 
             Item {
                 id: card
-                // A button: as tall as a top island in the corner, as wide as
-                // the side islands' meters on the side.
-                readonly property int buttonSize: panel.side
-                    ? Theme.sidePanelWidth - Theme.spacing - 2 * Theme.borderWidth
-                    : Theme.topIslandHeight - Theme.borderWidth
-                readonly property real gap: panel.side ? Theme.spacing / 2 : Theme.spacing
-                // The plate under the pointer. In a row a button is the
-                // whole of the island's inside across, and its plate
-                // stands in from that (Theme.platePad, plateRadius); on
-                // the side a button is already a meter bar's width, and
-                // its plate is the bar, rounded as the meters' ends are.
-                readonly property real platePad: panel.side ? 0 : Theme.platePad
-                readonly property real plateRadius: panel.side
-                    ? Math.max(4, Theme.rounding - Theme.spacing) : Theme.plateRadius
+                // A button is its plate: as wide as the side islands'
+                // meters, in a column or in a row, and as far apart as
+                // the meters' bars are.
+                readonly property int buttonSize: Theme.plateSize
+                readonly property real gap: Theme.spacing / 2
                 // The side islands keep their content this far from the
                 // scoop's caps.
                 readonly property real capMargin: Theme.rounding + Theme.spacing * 2
 
                 // In the corner there is a flare on one side of the row, in
-                // the middle of an edge one on each. The row runs from one
-                // end of the island's inside to the other, so the plates at
-                // its ends are as far from the island's corners as from its
-                // sides.
-                readonly property real rowWidth: panel.count * card.buttonSize + Math.max(0, panel.count - 1) * card.gap
+                // the middle of an edge one on each. The row keeps
+                // Theme.platePad from each end of the island's inside, as it
+                // does across it.
+                readonly property real rowWidth: panel.count * card.buttonSize
+                    + Math.max(0, panel.count - 1) * card.gap + 2 * Theme.platePad
                 width: panel.side
                     ? Theme.sidePanelWidth
                     : panel.foot
@@ -246,16 +237,16 @@ Scope {
                 }
 
                 // In the corner the first button sits in the corner itself,
-                // where the first island draws its own glyph; on the side
-                // they run down from the top; at the bottom they run from
-                // the left, in the middle, under the border.
+                // around where the first island draws its own glyph; on the
+                // side they run down from the top; at the bottom they run
+                // from the left, in the middle, under the border.
                 Grid {
                     x: panel.side ? Theme.borderWidth
                         : panel.foot ? (card.width - width) / 2
-                        : card.width - width
+                        : card.width - width - Theme.platePad
                     y: panel.side ? card.capMargin
-                        : panel.foot ? Theme.borderWidth
-                        : 0
+                        : panel.foot ? Theme.borderWidth + Theme.platePad
+                        : Theme.platePad
                     columns: panel.side ? 1 : Math.max(1, panel.count)
                     spacing: card.gap
                     opacity: scoop.contentOpacity
@@ -265,8 +256,7 @@ Scope {
                         // Each entry carries the picker, so a button reaches
                         // it without reaching outside its delegate.
                         model: panel.owner.choices.map(function (c) {
-                            return Object.assign({ picker: panel.owner, size: card.buttonSize,
-                                pad: card.platePad, plateRadius: card.plateRadius }, c)
+                            return Object.assign({ picker: panel.owner, size: card.buttonSize }, c)
                         })
 
                         delegate: Item {
@@ -279,17 +269,20 @@ Scope {
 
                             SelectionHalo {
                                 active: buttonMouse.containsMouse
-                                pad: -button.modelData.pad
-                                radius: button.modelData.plateRadius
+                                pad: 0
+                                radius: Theme.plateRadius
                             }
 
-                            // The islands' corner glyphs are drawn for the
-                            // top-right corner, so they hang from the button's
-                            // top right; a font glyph is centred.
+                            // The islands' corner glyphs are drawn hanging
+                            // from the screen's top-right corner, with their
+                            // middle centerLine from both its edges; that
+                            // middle goes on the button's. A font glyph is
+                            // centred.
                             WifiGlyph {
+                                id: wifiShape
                                 visible: button.modelData.shape === "wifi"
-                                anchors.top: parent.top
-                                anchors.right: parent.right
+                                x: button.width / 2 - (wifiShape.width - wifiShape.centerLine)
+                                y: button.height / 2 - wifiShape.centerLine
                                 scale: buttonMouse.pressed ? 0.9 : 1
                                 dotColor: button.tone
                                 nearColor: button.tone
@@ -299,9 +292,10 @@ Scope {
                             }
 
                             BluetoothGlyph {
+                                id: bluetoothShape
                                 visible: button.modelData.shape === "bluetooth"
-                                anchors.top: parent.top
-                                anchors.right: parent.right
+                                x: button.width / 2 - (bluetoothShape.width - bluetoothShape.centerLine)
+                                y: button.height / 2 - bluetoothShape.centerLine
                                 scale: buttonMouse.pressed ? 0.9 : 1
                                 dotColor: button.tone
                                 nearColor: button.tone

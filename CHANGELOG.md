@@ -65,14 +65,19 @@ one in `manifest.json`.
   (`Super+Shift+Ctrl+Space`). A click does what that shortcut does, and
   the shortcuts are as they were. The picker stays away while any of the
   four is up.
-- One plate under the pointer, in every row of icons. The hover
-  pickers' plates filled their button to the island's edge and into its
-  curve; they now stand 3 px in from the island's inside on every side,
-  the screen's edge included, with corners that turn with the island's,
-  the way the ends of the battery and volume meters do. The toggles get
-  the same plate under the pointer, where they only grew a little.
+- Every bar is as deep as the side ones. The islands on the top and
+  bottom edges (time, workspaces, Wi-Fi, Bluetooth, agents, the toggles'
+  two arms, the corner and menu pickers) were 39 px deep and the volume,
+  brightness and battery islands 48 px wide; all are 48 now, at the
+  default gaps, and grow with the gaps together.
+- One plate under the pointer, in every bar. It is the one the volume
+  and brightness picker had: 34 px square, rounded as the meters' ends
+  are, 5 px clear of the island's inside on both sides and at its ends,
+  the screen's edge included. The corner and menu pickers' plates filled
+  their button to the island's edge and into its curve, and the toggles
+  had none.
 - The Wi-Fi and Bluetooth glyphs are the size of the shell's other
-  icons: 16 px across with a 2 px line, where they were 21 px with a
+  icons: 17 px across with a 2 px line, where they were 21 px with a
   3 px line and stood a third taller than the agents' robot beside them
   in the corner. They are that size in their own islands too.
 - The time island offers the reminder to a pointer. Brought out by

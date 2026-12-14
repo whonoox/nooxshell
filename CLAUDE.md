@@ -244,13 +244,14 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   desktop, log with `console.info` in a build that is not committed, and
   never gate a `ShaderEffect`'s `visible` on `status ===
   ShaderEffect.Compiled` (it stays `Uncompiled` under Quickshell).
-- The plate under an icon in a row island (a hover picker's buttons, the
-  toggles) is a `SelectionHalo` that keeps `Theme.platePad` from the
-  island's inside on every side and has `Theme.plateRadius`, which turns
-  with the island's corner. A button's slot may be the whole of the
-  island's inside across; its plate is not. Icons in those rows are 16 px
-  (`font.pixelSize: 16`, ToggleBar's `listIconSize`, the Wi-Fi and
-  Bluetooth glyphs' `span` + `stroke`).
+- Every bar is one depth off its edge: `Theme.topIslandHeight` (top and
+  bottom islands, the toggles' arms, the row pickers) is
+  `Theme.sidePanelWidth`. The plate under an icon in a bar (a hover
+  picker's buttons, the toggles) is a `SelectionHalo` `Theme.plateSize`
+  square with `Theme.plateRadius`, `Theme.platePad` from the island's
+  inside across the bar and at its ends; no button draws a plate of its
+  own size. Icons in bars are 16 px (`font.pixelSize: 16`, ToggleBar's
+  `listIconSize`, the Wi-Fi and Bluetooth glyphs' `span` + `stroke`).
 - Monitor targeting through `BarVariants`; no new hardcoded screen indices.
   A Variants whose entries need more than the screen maps over
   `BarVariants.targetScreens` (HotZone, HoverPicker) instead of choosing

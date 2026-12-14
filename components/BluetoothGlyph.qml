@@ -24,7 +24,7 @@ Item {
     // glyph (see there for the numbers). span is from the dot to the
     // tails' ends.
     readonly property real stroke: 2
-    readonly property real span: 13
+    readonly property real span: 14
     // A pixel wider than the line, as a round dot the line's own width
     // looks smaller than it.
     readonly property real dotRadius: (stroke + 1) / 2

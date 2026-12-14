@@ -26,12 +26,13 @@ Scope {
     readonly property real triggeredScale: 1.35
 
     // The plate a toggle gets under the pointer, as the buttons of the
-    // other islands do: across an arm it stands Theme.platePad in from
-    // the island's inside on both sides, whatever the toggle's own slot
-    // is. A toggle shrinks and grows with the pointer; its plate does not.
+    // other islands do: Theme.plateSize across an arm, whatever the
+    // toggle's own slot is, which leaves it Theme.platePad from the
+    // island's inside on both sides. A toggle shrinks and grows with the
+    // pointer; its plate does not.
     component HoverPlate: SelectionHalo {
         id: plate
-        pad: plate.host ? (Theme.topIslandHeight - Theme.borderWidth - 2 * Theme.platePad - plate.host.height) / 2 : 0
+        pad: plate.host ? (Theme.plateSize - plate.host.height) / 2 : 0
         radius: Theme.plateRadius
         scale: plate.host && plate.host.scale > 0 ? 1 / plate.host.scale : 1
     }
@@ -562,8 +563,14 @@ Scope {
                 // The arms are as thick as the islands on the top edge are
                 // tall, so the shell's islands share one size.
                 readonly property real band: Theme.topIslandHeight - Theme.borderWidth
-                readonly property real pad: (band - root.iconSize) / 2
-                readonly property real gap: Theme.spacing * 1.5
+                readonly property real slot: root.iconSize
+                readonly property real pad: (band - slot) / 2
+                // Slots as far apart as their plates need: a plate's
+                // width and the gap the side islands' bars keep.
+                readonly property real gap: Theme.plateSize + Theme.spacing / 2 - slot
+                // What a list keeps from its arm's end: its last plate is
+                // Theme.platePad from the island's inside there too.
+                readonly property real tail: Theme.platePad + (Theme.plateSize - slot) / 2
                 // The groups start one more gap out than the grid's next
                 // slot, leaving room around the large icon in the corner.
                 readonly property real cornerSlot: pad + root.iconSize + gap * 2
@@ -578,8 +585,8 @@ Scope {
                 readonly property real edge: Theme.rounding + Theme.borderWidth
                 // The L's inside: as wide and as tall as its two lists
                 // reach from the corner.
-                property real fullWidth: cornerSlot + inputGroup.implicitWidth + Theme.spacing * 2
-                readonly property real fullHeight: Theme.spacing * 2 + systemGroup.implicitHeight + cornerSlot
+                property real fullWidth: cornerSlot + inputGroup.implicitWidth + tail
+                readonly property real fullHeight: tail + systemGroup.implicitHeight + cornerSlot
 
                 // The island grows from the small one into the L and back:
                 // 0 is the small island, 1 the L. The outline is the L's all

@@ -69,14 +69,16 @@ QtObject {
     readonly property color selectedBorder: darkForeground
     readonly property real selectedBorderWidth: 1
     readonly property real selectedHaloPad: spacing / 2
-    // The plate under an icon in a row island (the hover pickers, the
-    // toggles). It keeps platePad from the island's fill on every side,
-    // the screen's edge included, and its corners turn with the island's:
-    // the fill's own corner (rounding - borderWidth) less that gap. So
-    // the plate at an island's end sits in its corner the way the ends of
-    // the side islands' meters do, and does not run into the curve.
-    readonly property real platePad: spacing / 2
-    readonly property real plateRadius: Math.max(4, rounding - borderWidth - platePad)
+    // The plate under an icon in a bar (the hover pickers, the toggles):
+    // plateSize square, the width of the side islands' meters, and rounded
+    // as the meters' ends are, a little rounder than the island's own
+    // corner seen from platePad inside it. Across a bar it keeps platePad
+    // from the island's inside on both sides, the screen's edge included,
+    // and the plate at a bar's end keeps as much from that. Every bar is
+    // deep enough for one (see topIslandHeight).
+    readonly property int plateSize: 34
+    readonly property real platePad: (topIslandHeight - borderWidth - plateSize) / 2
+    readonly property real plateRadius: Math.max(4, rounding - spacing)
 
     // Shades and tints that carry no theme colour of their own.
     //   hairline   the near-invisible scoop border Hyprland's X-Ray blur
@@ -261,20 +263,26 @@ QtObject {
     // figures, so it is given 0.9 em, which keeps the islands as compact
     // as the face they were first drawn around.
     readonly property real titleLineHeight: hasDisplayFont ? titleSize * 0.9 : titleCaps.height
-    // Body height shared by the islands on the top edge (time, workspaces,
-    // Wi-Fi, Bluetooth), so their bottom edges line up: one title line
-    // padded by unit, plus the border. It excludes the scoop flares, which
-    // the corner islands add below it along the screen edge.
-    readonly property int topIslandHeight: Math.ceil(titleLineHeight) + unit + borderWidth
+    // Body height shared by the islands on the top and bottom edges
+    // (time, workspaces, Wi-Fi, Bluetooth, agents, the toggles' arms, the
+    // row pickers), so their edges line up. It is the side islands'
+    // width: an island is as deep off whichever edge it comes out of, and
+    // a plateSize plate has the same room in all of them. One title line
+    // padded by unit, plus the border, was 9 px less, and a plate in it
+    // had 3 px to spare; it is still the least, for a face taller than
+    // the display font. It excludes the scoop flares, which the corner
+    // islands add below it along the screen edge.
+    readonly property int topIslandHeight: Math.max(Math.ceil(titleLineHeight) + unit + borderWidth, sidePanelWidth)
     // The battery, volume and brightness panels share one height: four
     // bars of sideSegmentHeight, each with a gap, and one readout line,
     // plus the flares above and below (rounding + 2 * spacing each) and
     // room for the scoop's edge caps.
     readonly property int sideSegmentHeight: 18
-    // Their width: a 34px column of bars, the spacing on the inner side and
-    // the border on both, 48 at the default gaps. The column keeps its width
-    // and the island grows with the border, as every other island does.
-    readonly property int sidePanelWidth: 34 + spacing + 2 * borderWidth
+    // Their width: a plateSize column of bars, the spacing on the inner
+    // side and the border on both, 48 at the default gaps. The column keeps
+    // its width and the island grows with the border, as every other
+    // island does.
+    readonly property int sidePanelWidth: plateSize + spacing + 2 * borderWidth
     readonly property int sidePanelHeight: 4 * (sideSegmentHeight + spacing / 2) + Math.ceil(titleLineHeight)
         + 2 * (rounding + spacing * 2) + 2 * scoopCapOverhang
     property TextMetrics titleCaps: TextMetrics {
