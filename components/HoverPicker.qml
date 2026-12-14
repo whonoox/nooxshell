@@ -193,8 +193,12 @@ Scope {
                     : panel.foot
                         ? panel.count * (card.buttonSize + card.gap) + 2 * (Theme.rounding + Theme.borderWidth)
                         : panel.count * (card.buttonSize + card.gap) + Theme.rounding + Theme.borderWidth
+                // A row is as tall as the time island, which is the same
+                // shape upside down; in the corner it has the flare under
+                // it, down the screen's edge, as well.
                 height: panel.side
                     ? 2 * card.capMargin + panel.count * card.buttonSize + (panel.count - 1) * card.gap
+                    : panel.foot ? Theme.topIslandHeight
                     : Theme.topIslandHeight + Theme.rounding
                 // In the corner, against the top and the right; on the
                 // side, half way down the left edge; at the bottom, in
@@ -232,15 +236,13 @@ Scope {
                 // In the corner the first button sits in the corner itself,
                 // where the first island draws its own glyph; on the side
                 // they run down from the top; at the bottom they run from
-                // the left, in the middle of what is under the border (the
-                // card is taller there than a button by the flares' height,
-                // and against the edge the row left all of that above it).
+                // the left, in the middle, under the border.
                 Grid {
                     x: panel.side ? Theme.borderWidth
                         : panel.foot ? (card.width - width) / 2
                         : card.width - width
                     y: panel.side ? card.capMargin
-                        : panel.foot ? Math.round((card.height + Theme.borderWidth - height) / 2)
+                        : panel.foot ? Theme.borderWidth
                         : 0
                     columns: panel.side ? 1 : Math.max(1, panel.count)
                     spacing: card.gap
