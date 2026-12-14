@@ -37,18 +37,27 @@ Scope {
     signal picked(string key)
 
     property bool open: false
-    // Still mounted while it slides away.
+    // Still mounted while it goes back into the edge, and after that for
+    // as long as the screen around it is still being let go (see Repel).
     property bool shown: false
+    // It has had the time it takes to go.
+    property bool left: false
+    property bool repelling: false
     // The pointer is on it, and has been since it opened.
     property bool hovered: false
     property bool entered: false
 
     function show() {
         picker.entered = false
+        picker.left = false
         picker.open = true
         picker.shown = true
         unmount.stop()
         leave.restart()
+    }
+
+    function unmountIfDone() {
+        if (!picker.open && picker.left && !picker.repelling) picker.shown = false
     }
 
     function close() {
@@ -94,7 +103,10 @@ Scope {
     Timer {
         id: unmount
         interval: Theme.leaveDuration
-        onTriggered: if (!picker.open) picker.shown = false
+        onTriggered: {
+            picker.left = true
+            picker.unmountIfDone()
+        }
     }
 
     HotZone {
@@ -128,14 +140,14 @@ Scope {
             readonly property bool out: panel.ready && panel.owner.open
 
             screen: panel.modelData.screen
-            // One edge alone centres the window along it.
-            anchors.top: !panel.side && !panel.foot
-            anchors.right: !panel.side && !panel.foot
-            anchors.left: panel.side
-            anchors.bottom: panel.foot
-            // The window is the card and the room it needs to bounce in.
-            implicitWidth: card.width + (panel.side ? Theme.bounceRoom : 0)
-            implicitHeight: card.height + (panel.side ? 2 * Theme.scoopCapOverhang : Theme.bounceRoom)
+            // The whole screen, for the card alone: the windows around it
+            // give way as it comes out, and what tells Hyprland where it
+            // is is drawn at the screen's left edge (see Repel). The mask
+            // keeps all of it but the card click-through.
+            anchors.top: true
+            anchors.bottom: true
+            anchors.left: true
+            anchors.right: true
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
 
@@ -146,6 +158,21 @@ Scope {
             mask: Region { item: card }
 
             Component.onCompleted: Qt.callLater(function () { panel.ready = true })
+
+            // The windows around the card give way as it moves. The owner
+            // keeps this window until they are back in place.
+            Repel {
+                id: repel
+                around: scoop
+                onBusyChanged: {
+                    panel.owner.repelling = repel.busy
+                    panel.owner.unmountIfDone()
+                }
+            }
+
+            // A window that goes while it is shoving (its monitor
+            // unplugged) never says it has stopped.
+            Component.onDestruction: if (repel.busy && panel.owner) panel.owner.repelling = false
 
             Item {
                 id: card
@@ -169,8 +196,13 @@ Scope {
                 height: panel.side
                     ? 2 * card.capMargin + panel.count * card.buttonSize + (panel.count - 1) * card.gap
                     : Theme.topIslandHeight + Theme.rounding
-                x: panel.side ? islandReveal.offset : 0
-                y: panel.side ? Theme.scoopCapOverhang
+                // In the corner, against the top and the right; on the
+                // side, half way down the left edge; at the bottom, in
+                // the middle of it.
+                x: panel.side ? islandReveal.offset
+                    : panel.foot ? Math.round((panel.width - card.width) / 2)
+                    : panel.width - card.width
+                y: panel.side ? Math.round((panel.height - card.height) / 2)
                     : panel.foot ? panel.height - card.height - islandReveal.offset
                     : islandReveal.offset
 

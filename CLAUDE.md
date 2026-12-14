@@ -216,8 +216,8 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   before the morph existed. Content must never show outside the outline:
   nothing may narrow it or round its corners once `contentOpacity` is
   above 0 (`ScoopV2.formedAt`), and a size must never dip below its
-  target, which is why a `Spring` only swings past upwards. A window no bigger than its island
-  (HoverPicker's) adds `Theme.bounceRoom` on the side the island bounces towards. Small
+  target, which is why a `Spring` only swings past upwards. An island's window is the whole
+  screen (HoverPicker's too), so nothing cuts the bounce off. Small
   fades and hover scales inside an island stay `Behavior`s.
 - An island in a full-screen window has a `Repel { id: repel; around:
   <its scoop> }` as the window's first child (the windows around it give

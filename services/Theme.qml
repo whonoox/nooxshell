@@ -97,9 +97,6 @@ QtObject {
     // however far the island travels; it grows with bounce.
     property real bounce: 0.45
     readonly property real bounceReach: 6 + 14 * bounce
-    // Room for that swing: a window no bigger than its island is made this
-    // much deeper, or the island would be cut off flat as it bounces.
-    readonly property int bounceRoom: Math.ceil(bounceReach) + 1
     // Seconds for one swing. An island on its way in or changing size
     // takes springResponse, which gets it to its place in about the 130 ms
     // the old ease did and leaves the rest for the bounce. One on its way

@@ -16,8 +16,7 @@ one in `manifest.json`.
   screen is drawn in after it for a moment. Every island in a
   full-screen window does it: time, workspaces, Wi-Fi, Bluetooth,
   agents, volume, brightness, battery, the toggles, the notifications,
-  and the menu as it opens and closes. The hover pickers, whose
-  windows are no bigger than they are, do not.
+  the menu as it opens and closes, and the three hover pickers.
 
   It is live. Hyprland bends the frame itself, with a screen shader
   (`components/repel.frag`) that the shell has it put on as an island
