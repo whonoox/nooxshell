@@ -55,6 +55,26 @@ one in `manifest.json`.
 
 ### Changed
 
+- The wallpaper and theme pickers open in about half the time. A grid
+  card used to load the whole picture behind it (a 5K background, a
+  full-screen preview), Qt decodes those one at a time, and the grid
+  waited for them: most of a second for 28 themes, every time. A card
+  now shows a card-size copy, kept in `~/.cache/nooxshell/thumbnails`
+  and made in the background the first time a picture is seen, so no
+  open waits for it; the shell also looks for missing ones shortly after
+  it starts and after a theme change. The grid loads the still it opens
+  out of first, then the cards in view, and the rest as it comes out.
+  Needs `vipsthumbnail` or ImageMagick, as the JPEG-XL support already
+  did; without either the cards load the pictures as before.
+- The pointer in the pickers' grid selects without scrolling. Selecting
+  a card used to scroll it to the middle, which slid the next card under
+  the pointer, which selected that one, and so on to the end of the
+  list. The card under the pointer is now selected where it is. The grid
+  scrolls for the pointer at the screen's left and right edges, slowly
+  where a card peeks in and faster towards the edge itself, and for the
+  wheel (a column a notch) or two fingers on a touchpad. The arrow keys
+  work as before, and bring the selection back to the middle; a pointer
+  resting on a card no longer takes it back from them.
 - Resting the pointer on the middle of the bottom edge no longer opens
   the whole Omarchy menu, which took the keyboard and a third of the
   screen for a pointer that had only stopped there. It opens a picker

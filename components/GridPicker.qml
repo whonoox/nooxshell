@@ -24,6 +24,11 @@ import QtQuick
 // runApply() the command that applies the choice. Each item is
 //   { name, label, thumbnail, still, openStill, path, isAnimated }
 // where only thumbnail is required.
+//
+// The pointer selects the card it is on and never scrolls by doing so:
+// scrolling to a hovered card slid the next one under the pointer, which
+// selected that one, and the grid ran to its end. The ribbon moves for the
+// pointer only at the screen's left and right edges, and for the wheel.
 Scope {
     id: root
 
@@ -31,6 +36,9 @@ Scope {
     // The picker's IPC target, "wallpaperPicker" or "themePicker". Both
     // answer the same functions, served by the handler below.
     required property string ipcTarget
+    // The command that lists the picker's items, which the picker runs on
+    // openRequested. The grid runs it as well, ahead of need (see Warming).
+    property var scanCommand: []
 
     signal openRequested()
     signal applyRequested(var item, int index)
@@ -94,27 +102,113 @@ Scope {
     property real targetTx: 0.0
     property real targetTy: 0.0
 
+    // scrollX is where the ribbon is and scrollGoal where it is going: a
+    // step (a key, a wheel notch) glides there, while the pointer's own
+    // scrolling (a touchpad, the screen's edges) sets both at once.
     property real scrollX: 0.0
+    property real scrollGoal: 0.0
+    property bool scrollGlides: true
+    readonly property real maxScroll: items.length > 0 ? scrollFor(items.length - 1) : 0
     Behavior on scrollX {
-        enabled: root.phase === "browsing"
+        enabled: root.phase === "browsing" && root.scrollGlides
         NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
     }
 
-    // Hover selects only once the pointer has moved since the grid opened.
-    // Cards slide under a cursor that is standing still as the grid
-    // reveals, and Qt reports that as the cursor entering them, which
-    // would steal the selection from the card the grid opened on.
+    // Where the pointer is in the window, x below 0 while it is elsewhere.
+    // It steers (selects, and scrolls at the edges) only once it has moved
+    // since the grid opened or a key was last used: the grid opens around a
+    // pointer that is standing still, and a key must not have its
+    // selection taken back by a pointer that happens to rest on a card.
+    property point pointer: Qt.point(-1, -1)
     property bool pointerArmed: false
     property point pointerOrigin: Qt.point(-1, -1)
 
-    function pointerMoved(scenePos) {
-        if (pointerArmed) return true
-        if (pointerOrigin.x < 0) {
-            pointerOrigin = scenePos
-            return false
+    // The strip at each side of the screen where the pointer pulls the
+    // ribbon along, as wide as the part of a card that shows there, and
+    // how hard it pulls: 0 at the strip's inner edge, 1 at the screen's.
+    readonly property real edgeZone: Math.min(240 * ui, monitorWidth / 4)
+    readonly property real edgeSpeed: 2200 * ui
+    readonly property real edgePull: {
+        if (phase !== "browsing" || !pointerArmed || pointer.x < 0 || edgeZone <= 0) return 0
+        if (pointer.x < edgeZone) return scrollX > 0 ? pointer.x / edgeZone - 1 : 0
+        if (pointer.x > monitorWidth - edgeZone) return scrollX < maxScroll ? 1 - (monitorWidth - pointer.x) / edgeZone : 0
+        return 0
+    }
+
+    function disarmPointer() {
+        pointerArmed = false
+        pointerOrigin = pointer
+    }
+
+    function pointerAt(x, y) {
+        pointer = Qt.point(x, y)
+        if (!pointerArmed) {
+            if (pointerOrigin.x < 0) {
+                pointerOrigin = pointer
+                return
+            }
+            if (Math.abs(x - pointerOrigin.x) + Math.abs(y - pointerOrigin.y) <= 4) return
+            pointerArmed = true
         }
-        if (Math.abs(scenePos.x - pointerOrigin.x) + Math.abs(scenePos.y - pointerOrigin.y) > 4) pointerArmed = true
-        return pointerArmed
+        selectUnderPointer(scrollX)
+    }
+
+    function pointerLeft() {
+        pointer = Qt.point(-1, -1)
+    }
+
+    // The card at a point of the window with the ribbon at the given
+    // scroll, or -1 between cards.
+    function cardAt(x, y, scroll) {
+        const rx = x + scroll - centerMargin
+        if (rx < 0) return -1
+        const col = Math.floor(rx / colStep)
+        if (rx - col * colStep > cardWidth) return -1
+        const ry = y - baseY - (col % 2 === 1 ? staggerY : 0)
+        if (ry < 0) return -1
+        const row = Math.floor(ry / rowStep)
+        if (row > 2 || ry - row * rowStep > cardHeight) return -1
+        const index = col * 3 + row
+        return index < items.length ? index : -1
+    }
+
+    function selectUnderPointer(scroll) {
+        if (phase !== "browsing" || pointer.x < 0) return
+        const index = cardAt(pointer.x, pointer.y, scroll)
+        if (index >= 0) selectedIndex = index
+    }
+
+    function scrollTo(x, glide) {
+        const goal = Math.max(0, Math.min(maxScroll, x))
+        scrollGlides = glide
+        scrollGoal = goal
+        scrollX = goal
+        scrollGlides = true
+    }
+
+    // A wheel notch is a column, glided to; a touchpad moves the ribbon by
+    // what the fingers moved. Either way the selection goes to the card
+    // that ends up under the pointer.
+    function wheelScrolled(pixel, angle) {
+        if (phase !== "browsing") return
+        const fine = pixel.x !== 0 || pixel.y !== 0
+        const delta = fine
+            ? (Math.abs(pixel.x) > Math.abs(pixel.y) ? pixel.x : pixel.y)
+            : (Math.abs(angle.x) > Math.abs(angle.y) ? angle.x : angle.y) / 120 * colStep
+        if (delta === 0) return
+        scrollTo((fine ? scrollX : scrollGoal) - delta, !fine)
+        pointerArmed = true
+        selectUnderPointer(scrollGoal)
+    }
+
+    FrameAnimation {
+        running: root.edgePull !== 0
+        onTriggered: {
+            const pull = root.edgePull
+            // Eased in, so the inner part of the strip only creeps.
+            root.scrollTo(root.scrollX + pull * Math.abs(pull) * root.edgeSpeed * Math.min(frameTime, 0.05), false)
+            root.selectUnderPointer(root.scrollX)
+        }
     }
 
     property bool focusReady: false
@@ -147,6 +241,20 @@ Scope {
         return col > 1 ? (col - 1) * colStep : 0
     }
 
+    // Whether any of a card shows at the current scroll.
+    function inView(index) {
+        const x = cardX(index) - scrollX
+        return x < monitorWidth && x + cardWidth > 0
+    }
+
+    // Whether a card loads its thumbnail yet. Qt decodes one picture at a
+    // time, so they go in the order the opening needs them: the still it
+    // opens out of, then the cards in view, and the rest once the grid is
+    // on its way.
+    function wants(index) {
+        return phase !== "preparing" || (focusReady && inView(index))
+    }
+
     // Points the camera at a card as it sits on screen at the current scroll.
     function aimCamera(index) {
         if (!items || index < 0 || index >= items.length) {
@@ -165,21 +273,25 @@ Scope {
     }
 
     // ---- Navigation ----
+    // A key takes the selection from the pointer and brings its card back
+    // to the middle, wherever the pointer had scrolled to.
     function moveVertical(dir) {
         if (phase !== "browsing" || !items.length) return
         var row = selectedIndex % 3 + dir
         var next = Math.floor(selectedIndex / 3) * 3 + row
         if (row >= 0 && row <= 2 && next < items.length) selectedIndex = next
+        disarmPointer()
+        scrollTo(scrollFor(selectedIndex), true)
     }
 
     function moveHorizontal(dir) {
         if (phase !== "browsing" || !items.length) return
         var col = Math.floor(selectedIndex / 3) + dir
-        if (col < 0 || col >= Math.ceil(items.length / 3)) return
-        selectedIndex = Math.min(col * 3 + selectedIndex % 3, items.length - 1)
+        if (col >= 0 && col < Math.ceil(items.length / 3))
+            selectedIndex = Math.min(col * 3 + selectedIndex % 3, items.length - 1)
+        disarmPointer()
+        scrollTo(scrollFor(selectedIndex), true)
     }
-
-    onSelectedIndexChanged: if (phase === "browsing") scrollX = scrollFor(selectedIndex)
 
     // ---- Flow ----
     function open() {
@@ -196,8 +308,9 @@ Scope {
 
     // Called by the picker with its list and the card for what is on
     // screen now. The grid appears once that card's still has decoded, so
-    // the first frame matches the desktop under it, and the thumbnails
-    // with it, so the cards do not pull back empty.
+    // the first frame matches the desktop under it, and the thumbnails of
+    // the cards in view with it, so they do not pull back empty. The cards
+    // out of view load once the grid is on its way, and hold nothing up.
     function present(list, currentIndex) {
         if (phase !== "loading") return
         loadTimeout.stop()
@@ -211,6 +324,7 @@ Scope {
         // thumbnail still in the image cache reports ready as it is created.
         phase = "preparing"
         pointerArmed = false
+        pointer = Qt.point(-1, -1)
         pointerOrigin = Qt.point(-1, -1)
         zoomProgress = 1.0
         selectedIndex = idx
@@ -218,8 +332,13 @@ Scope {
         focusIndex = idx
         focusStill = list[idx].openStill || list[idx].still || ""
         focusReady = !focusStill
-        thumbsPending = list.length
         scrollX = scrollFor(idx)
+        scrollGoal = scrollX
+        var inSight = 0
+        for (let i = 0; i < list.length; ++i) {
+            if (inView(i)) inSight++
+        }
+        thumbsPending = inSight
         items = list
         aimCamera(idx)
         prepareTimeout.restart()
@@ -344,9 +463,11 @@ Scope {
     }
 
     // An image that never decodes must not keep the picker from opening.
+    // The cards in view are card-size copies and the still is one picture,
+    // so this is only met by a scan that could not make the copies.
     Timer {
         id: prepareTimeout
-        interval: 600
+        interval: 400
         onTriggered: if (root.phase === "preparing") root.beginReveal()
     }
 
@@ -362,6 +483,38 @@ Scope {
         id: settleTimer
         interval: root.settleMs
         onTriggered: root.close()
+    }
+
+    // ---- Warming ----
+    // A scan leaves behind the card-size copies and intro frames it found
+    // missing, so one runs shortly after the shell starts and after each
+    // theme change, and an open has nothing to make. One shot each time:
+    // nothing here runs while the theme stays as it is.
+    Process {
+        id: warmProc
+        // Read and dropped: with nothing reading, the scan dies on its
+        // first line.
+        stdout: StdioCollector {}
+    }
+
+    Timer {
+        id: warmTimer
+        interval: 6000
+        running: true
+        onTriggered: {
+            // An open picker has just scanned; look again when it is gone.
+            if (root.phase !== "closed" || warmProc.running) {
+                warmTimer.restart()
+            } else if (root.scanCommand.length > 0) {
+                warmProc.command = root.scanCommand
+                warmProc.running = true
+            }
+        }
+    }
+
+    Connections {
+        target: Theme
+        function onRevisionChanged() { warmTimer.restart() }
     }
 
     // ---- Apply and IPC ----
@@ -428,9 +581,19 @@ Scope {
                 color: "#000000"
                 visible: root.shown
 
+                // The floor under the cards: a click on it cancels, and
+                // it is where the pointer and the wheel are read for the
+                // whole grid. The cards take neither, so nothing depends
+                // on which card Qt thinks the pointer has entered.
                 MouseArea {
+                    id: floor
+                    readonly property var grid: root
                     anchors.fill: parent
-                    onClicked: root.cancel()
+                    hoverEnabled: true
+                    onClicked: floor.grid.cancel()
+                    onPositionChanged: function(mouse) { floor.grid.pointerAt(mouse.x, mouse.y) }
+                    onContainsMouseChanged: if (!floor.containsMouse) floor.grid.pointerLeft()
+                    onWheel: function(wheel) { floor.grid.wheelScrolled(wheel.pixelDelta, wheel.angleDelta) }
                 }
             }
 
@@ -508,6 +671,7 @@ Scope {
                             // While zoomed, only the focus card is drawn at
                             // screen size; the rest fade out of the way.
                             readonly property bool zoomed: isFocus && root.zoomProgress > 0
+                            readonly property bool wanted: root.wants(index)
 
                             x: root.cardX(index)
                             y: root.cardY(index)
@@ -555,7 +719,7 @@ Scope {
                                 Image {
                                     anchors.fill: parent
                                     fillMode: Image.PreserveAspectCrop
-                                    source: card.modelData ? root.fileUrl(card.modelData.thumbnail || card.modelData.path) : ""
+                                    source: card.wanted && card.modelData ? root.fileUrl(card.modelData.thumbnail || card.modelData.path) : ""
                                     asynchronous: true
                                     sourceSize: Qt.size(880, 496)
                                     property bool counted: false
@@ -607,14 +771,10 @@ Scope {
                                 visible: border.width > 0.01
                             }
 
+                            // No hover here: the floor reads the pointer.
                             MouseArea {
                                 anchors.fill: parent
-                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onPositionChanged: function(mouse) {
-                                    if (root.pointerMoved(mapToItem(null, mouse.x, mouse.y)) && root.phase === "browsing")
-                                        root.selectedIndex = card.index
-                                }
                                 onClicked: {
                                     if (root.phase !== "browsing") return
                                     root.selectedIndex = card.index

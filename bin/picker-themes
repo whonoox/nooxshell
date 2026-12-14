@@ -7,7 +7,9 @@
 #   CURRENT <theme> <background-still>
 #   <theme> <thumbnail> <still> <landing>
 #
-# The thumbnail is the theme's preview, shown on its grid card. <landing>
+# The thumbnail is the theme's preview, shown on its grid card: a
+# card-size copy from the cache, or the preview itself until that copy is
+# made. <landing>
 # is the background `omarchy theme set` would pick for the theme, chosen
 # the way omarchy-theme-set chooses it, as the path the background link
 # will point at once the theme is applied. <still> is the image the
@@ -21,7 +23,6 @@ source "$(dirname "$(readlink -f "$0")")/picker-common.sh"
 shopt -s nullglob nocaseglob
 
 screen="${1:-1920x1080}"
-card="880x496"
 omarchy_path="${OMARCHY_PATH:-/usr/share/omarchy}"
 current_theme_bgs="$state_dir/current/theme/backgrounds"
 current_theme=$(<"$state_dir/current/theme.name")
@@ -132,7 +133,7 @@ for dir in "$HOME/.config/omarchy/themes" "$omarchy_path/themes"; do
 
     find_preview "$theme_path"
     [[ -n $REPLY ]] || continue
-    displayable "$REPLY" "$card"
+    card_image "$REPLY"
     thumb="$REPLY"
 
     choose_landing "$name"
@@ -153,3 +154,5 @@ for dir in "$HOME/.config/omarchy/themes" "$omarchy_path/themes"; do
     printf '%s\t%s\t%s\t%s\n' "$name" "$thumb" "$still" "$landing_link"
   done
 done
+
+build_cards

@@ -15,6 +15,10 @@ QtObject {
 
     // Theme Mode ("dark" | "light")
     property string mode: "dark"
+    // Goes up each time the theme's colours are read: what must redo work
+    // when the theme changes watches this, since a theme can keep any one
+    // colour of the last.
+    property int revision: 0
     readonly property bool isLight: mode === "light"
 
     // Primary Accents
@@ -335,6 +339,7 @@ QtObject {
         if (d.blue) root.blue = d.blue
         if (d.magenta) root.magenta = d.magenta
         if (d.brown) root.brown = d.brown
+        root.revision += 1
     }
 
     function loadConfig(text) {

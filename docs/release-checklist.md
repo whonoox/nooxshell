@@ -141,6 +141,13 @@ checks that no retired file is left).
 | --- | --- | --- | --- |
 | 6.1 | Super+Ctrl+Space and press Escape at once, before the grid appears | the picker never appears, and the keyboard works straight away | P0-20 |
 | 6.2 | Super+Ctrl+Space, arrows, Escape | it zooms back into the wallpaper it opened on, as before | P0-20 |
+| 6.2a | Open each picker twice (Super+Ctrl+Space, Esc; Super+Shift+Ctrl+Space, Esc; and again) | the second time each grid starts to pull back within about a quarter of a second of the key, cards already drawn, and is usable in about half a second. `ls ~/.cache/nooxshell/thumbnails \| grep -c '^card-'` is the number of themes plus the current theme's backgrounds, or more | |
+| 6.2b | Theme picker: move the pointer over the three whole columns, card to card | the card under the pointer is selected each time and the grid does not move at all; with the pointer between two cards the last one stays selected | |
+| 6.2c | Move the pointer onto the card that peeks in at the right, then on to the screen's edge; then back to the middle; then to the left edge | the grid slides along, slowly on the card and faster at the edge, the selection staying with the pointer, and stops the moment the pointer is back in the middle; it never jumps and stops by itself at either end | |
+| 6.2d | Turn the wheel over the grid; on a touchpad, two fingers sideways or up and down | a column a notch, gliding; the touchpad moves the grid with the fingers. The card under the pointer is selected | |
+| 6.2e | Rest the pointer on a card and press Right three times | the selection goes three columns on and the grid follows it; the pointer does not take the selection back until it is moved | |
+| 6.2f | Click a card that is not selected yet; and open again, click beside the cards | the first applies that card; the second cancels, as Esc does | |
+| 6.2g | Put a new picture in the current theme's backgrounds, open the wallpaper picker at once, close it, open it again | it has a card both times (the first shows the picture itself, the second its copy), and a `card-…` file for it is in the cache | |
 | 6.3 | Super+Shift+Ctrl+Space, pick a theme | it applies and every island changes colour, as before | P0-20 |
 | 6.4 | Laptops: Super+Ctrl+P | the pill looks as before at normal charge. Low and critical charge are gold and red in every theme (see 10.2.18–10.2.22, when you next run low) | P0-24 |
 

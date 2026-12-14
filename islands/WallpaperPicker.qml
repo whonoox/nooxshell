@@ -28,8 +28,10 @@ Scope {
         namespace: "quickshell-wallpaper-grid"
         ipcTarget: "wallpaperPicker"
 
+        scanCommand: [root.binDir + "/picker-wallpapers", Math.round(grid.monitorWidth) + "x" + Math.round(grid.monitorHeight)]
+
         onOpenRequested: {
-            scanProc.command = [root.binDir + "/picker-wallpapers", Math.round(grid.monitorWidth) + "x" + Math.round(grid.monitorHeight)]
+            scanProc.command = grid.scanCommand
             scanProc.running = true
         }
 

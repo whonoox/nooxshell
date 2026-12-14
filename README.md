@@ -202,8 +202,8 @@ line, restores `shell.json`, and brings the stock Omarchy shell back up.
 | `Super+Ctrl+P` | Battery; again for the power profile, a third time to close |
 | `Super+Ctrl+D` | Brightness |
 | `Super+Ctrl+A` | Volume, with every output device: `←`/`→` pick, `↑`/`↓` level, `Enter` switch to it, `Esc` or a click outside to close |
-| `Super+Ctrl+Space` | Wallpaper picker |
-| `Super+Shift+Ctrl+Space` | Theme picker |
+| `Super+Ctrl+Space` | Wallpaper picker: arrows or the pointer pick, the wheel and the screen's left and right edges scroll, `Enter` or a click applies, `Esc` or a click beside the cards cancels |
+| `Super+Shift+Ctrl+Space` | Theme picker, the same way |
 | Volume / Brightness keys | Island HUDs |
 | `Super+Shift+Arrows` | Swap the active window, or move the picked tile group |
 | `Super+Alt+N` | Do Not Disturb on or off |

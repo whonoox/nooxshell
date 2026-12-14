@@ -33,8 +33,10 @@ Scope {
         namespace: "quickshell-theme-grid"
         ipcTarget: "themePicker"
 
+        scanCommand: [root.binDir + "/picker-themes", Math.round(grid.monitorWidth) + "x" + Math.round(grid.monitorHeight)]
+
         onOpenRequested: {
-            scanProc.command = [root.binDir + "/picker-themes", Math.round(grid.monitorWidth) + "x" + Math.round(grid.monitorHeight)]
+            scanProc.command = grid.scanCommand
             scanProc.running = true
         }
 

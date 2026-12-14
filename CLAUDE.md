@@ -19,7 +19,7 @@ one-line installer ships. At 1.1.0 the two were the same commit, and
 release fast-forwards `master` to `nightly` and tags it; never commit to
 `master` directly. Branch blitz work from `nightly`.
 
-**Scale:** 41 QML files (~18.7k lines: `shell.qml` and 40 in `islands/`,
+**Scale:** 41 QML files (~19.1k lines: `shell.qml` and 40 in `islands/`,
 `components/`, `services/` and `dev/`), 9 JS modules in `models/` (~2.1k
 lines), a 756-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
 `uninstall.sh` (550 lines), Hyprland Lua (949 lines), 13 command shims, 9
@@ -85,7 +85,9 @@ components/               shared pieces; `import qs.components`
                           screen shader where the island is, in cells drawn at the screen's left edge
   repel.frag              that shader (GLSL ES for Hyprland, not Qt): bends each finished frame, live
   SelectionHalo.qml       shared selection plate (a Rectangle drawn behind a control)
-  GridPicker.qml          the pickers' zooming grid, apply process and IPC handler (ipcTarget)
+  GridPicker.qml          the pickers' zooming grid, apply process and IPC handler (ipcTarget); the pointer
+                          is read on its floor and the card under it worked out (cardAt), never by hover on
+                          a card, and selecting by pointer never scrolls
   ConfirmDialog  WifiGlyph  BluetoothGlyph
 islands/                  one file per island, all mounted in shell.qml; `import qs.islands`
   WorkspaceBar TimeBar BatteryBar AudioBar BrightnessBar WifiBar BluetoothBar
@@ -113,7 +115,8 @@ hypr/quickshell-islands.lua   bindings, layer rules (M.island_namespaces), autos
 shims/                    omarchy-* interceptors installed to ~/.local/bin
 bin/nooxshell             CLI (see below), installed to ~/.local/bin/nooxshell
 bin/*                     helpers installed to ~/.config/quickshell/bin: audio-outputs,
-                          notification-sounds, picker-*, cursor-tracker (ELF) + cursor-tracker.py fallback
+                          notification-sounds, picker-* (the scans also keep card-size copies of the
+                          pictures in ~/.cache/nooxshell/thumbnails), cursor-tracker (ELF) + cursor-tracker.py fallback
 install.sh / uninstall.sh timestamped backups + manifest-driven install/rollback
 manifest.json             version, dependencies, files/fonts/shims/hypr/cli install lists, retiredShims, retiredFiles, hooks
 docs/                     logo, screenshots, one-click install plan, release plan and checklist
