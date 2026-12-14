@@ -295,6 +295,7 @@ the new layer rule; if you skipped it, run it once.
 | 10.4.6 | Rest there again and click the speaker; then once more and click the sun | the speaker opens the volume island with every output device, as Super+Ctrl+A (arrows work, Esc closes it); the sun opens the brightness HUD, as Super+Ctrl+D |
 | 10.4.6a | Press a volume or brightness key, and rest on the left edge while that HUD shows; mute the output with the mute key, then open the column | nothing opens while a HUD shows; muted, the speaker is crossed out and grey |
 | 10.4.7 | Rest on the bottom-left corner | every toggle (the L), as Super+Ctrl+O |
+| 10.4.7a | Hover each toggle in both arms | a plate with a ring under it, the same as the hover pickers' and the same size for every toggle (the language's letters a little wider), standing clear of the island's edges; it does not grow with the icon. Caps Lock, which is not a button, gets none |
 | 10.4.8 | Rest on the bottom edge, centre | the menu picker (10.5a), not the menu itself |
 | 10.4.9 | Rest on the bottom-right corner with no toast showing | the notification history, as in 10.1.1 (or "No recent notifications") |
 | 10.4.10 | Slide the pointer quickly along each edge and across every corner | nothing opens |
@@ -315,7 +316,7 @@ islands closed.
 | # | Do | Expected |
 | --- | --- | --- |
 | 10.5.1 | Rest on the top-right corner, from the top edge and (after it goes) from the right edge | after about 0.2 s a small island slides down in the corner: the Wi-Fi glyph in the corner, the Bluetooth glyph beside it; each in the brand color if that radio is on, grey if off |
-| 10.5.2 | Move onto the island and hover each glyph | a hand cursor and a selection plate; the island stays while the pointer is on it |
+| 10.5.2 | Move onto the island and hover each glyph | a hand cursor and a selection plate; the island stays while the pointer is on it. The plate stands about 3 px clear of the screen's top and right edges and of the island's border, and the one at the island's rounded end follows its curve. The Wi-Fi and Bluetooth glyphs are the robot's size, and are that size again in their own islands (Super+Ctrl+W, Super+Ctrl+B), each still where the picker showed it |
 | 10.5.3 | Click the Wi-Fi glyph | the corner island slides away and the Wi-Fi controller expands, exactly as a second Super+Ctrl+W: arrows work, Esc closes it |
 | 10.5.4 | Rest on the corner again, click the Bluetooth glyph | the Bluetooth controller expands, as a second Super+Ctrl+B |
 | 10.5.5 | Open the corner island, then move the pointer away | it slides away about 0.2 s after the pointer leaves it |
@@ -335,7 +336,7 @@ with the menu and both grid pickers closed.
 | # | Do | Expected |
 | --- | --- | --- |
 | 10.5a.1 | Rest on the bottom edge, centre | after about 0.2 s a small island grows out of the edge, centred, with four glyphs in a row: Omarchy's mark, a grid, a picture, a palette, all in the brand color and all inside the outline. The menu does not open, and the keyboard stays with the window |
-| 10.5a.2 | Hover each glyph | a hand cursor and a selection plate; the island stays while the pointer is on it and goes about 0.2 s after it leaves |
+| 10.5a.2 | Hover each glyph | a hand cursor and a selection plate; the island stays while the pointer is on it and goes about 0.2 s after it leaves. The plate stands about 3 px clear of the border above and the screen's edge below, and the first and last follow the island's top corners |
 | 10.5a.3 | Click Omarchy's mark | the picker goes and the Omarchy menu opens at its root, as Super+Space: typing searches it, Esc closes it |
 | 10.5a.4 | Rest again, click the grid | the menu opens at Apps, as Super+Alt+Space |
 | 10.5a.5 | Rest again, click the picture; Esc; rest again, click the palette | the wallpaper picker, as Super+Ctrl+Space; then the theme picker, as Super+Shift+Ctrl+Space |

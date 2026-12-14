@@ -25,6 +25,17 @@ Scope {
     readonly property real listIconSize: 16
     readonly property real triggeredScale: 1.35
 
+    // The plate a toggle gets under the pointer, as the buttons of the
+    // other islands do: across an arm it stands Theme.platePad in from
+    // the island's inside on both sides, whatever the toggle's own slot
+    // is. A toggle shrinks and grows with the pointer; its plate does not.
+    component HoverPlate: SelectionHalo {
+        id: plate
+        pad: plate.host ? (Theme.topIslandHeight - Theme.borderWidth - 2 * Theme.platePad - plate.host.height) / 2 : 0
+        radius: Theme.plateRadius
+        scale: plate.host && plate.host.scale > 0 ? 1 / plate.host.scale : 1
+    }
+
     // The toggle shown large in the island's corner: the one that last
     // changed. Unlike lastTriggered it is kept while the island slides
     // away, and it is empty when the island was only opened to look.
@@ -741,6 +752,8 @@ Scope {
 
                             Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
+                            HoverPlate { active: notifButton.isHovered }
+
                             Image {
                                 id: notifRawIcon
                                 anchors.centerIn: parent
@@ -785,6 +798,8 @@ Scope {
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
                             Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
+
+                            HoverPlate { active: micButton.isHovered }
 
                             Image {
                                 id: micRawIcon
@@ -831,6 +846,8 @@ Scope {
 
                             Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
+                            HoverPlate { active: awakeButton.isHovered }
+
                             Image {
                                 id: awakeRawIcon
                                 anchors.centerIn: parent
@@ -876,6 +893,8 @@ Scope {
 
                             Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
+                            HoverPlate { active: airplaneButton.isHovered }
+
                             Image {
                                 id: airplaneRawIcon
                                 anchors.centerIn: parent
@@ -920,6 +939,8 @@ Scope {
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
                             Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
+
+                            HoverPlate { active: nightLightButton.isHovered }
 
                             Image {
                                 id: nightLightRawIcon
@@ -986,6 +1007,8 @@ Scope {
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
                             Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
+
+                            HoverPlate { active: fnLockButton.isHovered }
 
                             Image {
                                 id: fnLockRawIcon
@@ -1076,6 +1099,8 @@ Scope {
 
                             Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
 
+                            HoverPlate { active: inputButton.isHovered }
+
                             Text {
                                 id: inputText
                                 anchors.centerIn: parent
@@ -1108,6 +1133,8 @@ Scope {
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
                             Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
+
+                            HoverPlate { active: cursorButton.isHovered }
 
                             Image {
                                 id: cursorRawIcon
@@ -1153,6 +1180,8 @@ Scope {
                             scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
 
                             Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
+
+                            HoverPlate { active: keysButton.isHovered }
 
                             Image {
                                 id: keysRawIcon

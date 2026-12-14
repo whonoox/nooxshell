@@ -25,11 +25,15 @@ Item {
     property bool alert: false
     property color alertColor: Theme.yellow
 
-    // Phosphor's bold weight: waves two line widths apart. span is from
-    // the dot to the outer wave. The line is an odd number of pixels wide
-    // and centred on half pixels, so the straight runs stay sharp.
-    readonly property real stroke: 3
-    readonly property real span: Theme.unit - 2
+    // Phosphor's bold weight: waves about two line widths apart. span is
+    // from the dot to the outer wave: with the line and the dot that makes
+    // the glyph 16 px across, the size of the shell's other icons (the
+    // agents' robot, the toggles), which it used to stand a third taller
+    // than. The line is an even number of pixels wide and the span odd, so
+    // that in a top island's height, which is odd, the line is centred on
+    // whole pixels and the straight runs stay sharp.
+    readonly property real stroke: 2
+    readonly property real span: 13
     readonly property real step: span / 3
     // A pixel wider than the line, as a round dot the line's own width
     // looks smaller than it.

@@ -182,17 +182,29 @@ Scope {
                     ? Theme.sidePanelWidth - Theme.spacing - 2 * Theme.borderWidth
                     : Theme.topIslandHeight - Theme.borderWidth
                 readonly property real gap: panel.side ? Theme.spacing / 2 : Theme.spacing
+                // The plate under the pointer. In a row a button is the
+                // whole of the island's inside across, and its plate
+                // stands in from that (Theme.platePad, plateRadius); on
+                // the side a button is already a meter bar's width, and
+                // its plate is the bar, rounded as the meters' ends are.
+                readonly property real platePad: panel.side ? 0 : Theme.platePad
+                readonly property real plateRadius: panel.side
+                    ? Math.max(4, Theme.rounding - Theme.spacing) : Theme.plateRadius
                 // The side islands keep their content this far from the
                 // scoop's caps.
                 readonly property real capMargin: Theme.rounding + Theme.spacing * 2
 
                 // In the corner there is a flare on one side of the row, in
-                // the middle of an edge one on each.
+                // the middle of an edge one on each. The row runs from one
+                // end of the island's inside to the other, so the plates at
+                // its ends are as far from the island's corners as from its
+                // sides.
+                readonly property real rowWidth: panel.count * card.buttonSize + Math.max(0, panel.count - 1) * card.gap
                 width: panel.side
                     ? Theme.sidePanelWidth
                     : panel.foot
-                        ? panel.count * (card.buttonSize + card.gap) + 2 * (Theme.rounding + Theme.borderWidth)
-                        : panel.count * (card.buttonSize + card.gap) + Theme.rounding + Theme.borderWidth
+                        ? card.rowWidth + 2 * (Theme.rounding + Theme.borderWidth)
+                        : card.rowWidth + Theme.rounding + Theme.borderWidth
                 // A row is as tall as the time island, which is the same
                 // shape upside down; in the corner it has the flare under
                 // it, down the screen's edge, as well.
@@ -253,20 +265,23 @@ Scope {
                         // Each entry carries the picker, so a button reaches
                         // it without reaching outside its delegate.
                         model: panel.owner.choices.map(function (c) {
-                            return Object.assign({ picker: panel.owner, size: card.buttonSize }, c)
+                            return Object.assign({ picker: panel.owner, size: card.buttonSize,
+                                pad: card.platePad, plateRadius: card.plateRadius }, c)
                         })
 
-                        delegate: Rectangle {
+                        delegate: Item {
                             id: button
                             required property var modelData
                             readonly property color tone: button.modelData.on ? Theme.brand : Theme.muted
 
                             width: button.modelData.size
                             height: button.modelData.size
-                            radius: Theme.rounding / 2
-                            color: buttonMouse.containsMouse ? Theme.selectedFill : "transparent"
-                            border.width: Theme.selectedBorderWidth
-                            border.color: buttonMouse.containsMouse ? Theme.selectedBorder : "transparent"
+
+                            SelectionHalo {
+                                active: buttonMouse.containsMouse
+                                pad: -button.modelData.pad
+                                radius: button.modelData.plateRadius
+                            }
 
                             // The islands' corner glyphs are drawn for the
                             // top-right corner, so they hang from the button's

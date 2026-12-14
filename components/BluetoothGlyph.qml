@@ -21,11 +21,10 @@ Item {
     property color tailColor: Theme.brand
 
     // The same line, size and place in the corner as the Wi-Fi island's
-    // glyph. span is from the dot to the tails' ends. The line is an odd
-    // number of pixels wide and centred on half pixels, so the tails stay
-    // sharp.
-    readonly property real stroke: 3
-    readonly property real span: Theme.unit - 2
+    // glyph (see there for the numbers). span is from the dot to the
+    // tails' ends.
+    readonly property real stroke: 2
+    readonly property real span: 13
     // A pixel wider than the line, as a round dot the line's own width
     // looks smaller than it.
     readonly property real dotRadius: (stroke + 1) / 2

@@ -69,6 +69,14 @@ QtObject {
     readonly property color selectedBorder: darkForeground
     readonly property real selectedBorderWidth: 1
     readonly property real selectedHaloPad: spacing / 2
+    // The plate under an icon in a row island (the hover pickers, the
+    // toggles). It keeps platePad from the island's fill on every side,
+    // the screen's edge included, and its corners turn with the island's:
+    // the fill's own corner (rounding - borderWidth) less that gap. So
+    // the plate at an island's end sits in its corner the way the ends of
+    // the side islands' meters do, and does not run into the curve.
+    readonly property real platePad: spacing / 2
+    readonly property real plateRadius: Math.max(4, rounding - borderWidth - platePad)
 
     // Shades and tints that carry no theme colour of their own.
     //   hairline   the near-invisible scoop border Hyprland's X-Ray blur
