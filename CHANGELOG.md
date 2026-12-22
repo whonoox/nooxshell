@@ -133,12 +133,13 @@ one in `manifest.json`.
   the screen edge by itself; faded in by the compositor as well, it was
   see-through for its first tenth of a second.
 - Islands grow out of the screen edge instead of sliding in. The edge
-  swells where an island comes out, shallow and wide at first, then
-  deepens and tightens into the island, and the content fades in once
-  there is a body to hold it. Going away is the same in reverse. Every
-  island does it: time, workspaces, Wi-Fi, Bluetooth, agents, volume,
-  brightness, battery, the toggles, the menu, the notifications and the
-  hover pickers.
+  swells where an island comes out, shallow and at four fifths of the
+  island's width, then deepens into the island, and the content fades in
+  once there is a body to hold it. An island in a corner stays against
+  its corner; one in the middle of an edge narrows at both ends. Going
+  away is the same in reverse. Every island does it: time, workspaces,
+  Wi-Fi, Bluetooth, agents, volume, brightness, battery, the toggles,
+  the menu, the notifications and the hover pickers.
 - Islands bounce. Coming out, and growing (the Wi-Fi panel opening, the
   time island showing the date, the battery's profiles), an island
   swings a little past its size, once, and settles. Shrinking and going

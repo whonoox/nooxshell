@@ -25,8 +25,8 @@ Addis Ketema).
 An island comes out of the screen's edge only while it has something to
 show: the workspace bar, the clock, Wi-Fi and the battery here, and a
 notification in the bottom-right corner. It does not slide in: the edge
-itself swells, shallow and wide at first, then deepens into the island
-and settles with a small bounce (`bounce` in
+itself swells, most of the island's width from the start, then deepens
+into it and settles with a small bounce (`bounce` in
 [`config.toml`](#configuration)). The windows next to it give way as it
 comes: the screen around its edge is shoved away by a few pixels as it
 lands and springs back as it settles (`repel`), live, by Hyprland itself. Windows are see-through, so the

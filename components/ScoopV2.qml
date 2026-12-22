@@ -30,8 +30,8 @@ Item {
     // edge swells where it comes out. Its box still travels (the content,
     // the hover area and the input mask ride on it), but the outline stays
     // on the edge and reaches out to the box's far side, so what is seen is
-    // the edge dipping, shallow and wide at first, then deepening and
-    // tightening into the scoop.
+    // the edge giving way along nearly the island's whole breadth, shallow
+    // at first, then deepening into the scoop.
     //
     // offset is how far the island's far side is from its place, along
     // the normal of the edge it belongs to (the top for "top…", the bottom
@@ -79,12 +79,14 @@ Item {
     // past that point; it does not thin on the bounce either.
     readonly property real formedAt: 0.7
     readonly property real forming: Math.min(1, progress / formedAt)
-    // The swell starts narrow and spreads as it deepens.
+    // The swell is narrower than the island and spreads as it
+    // deepens. Only so much: one that closed towards a point read as
+    // another shape altogether and not as this island going away. What it
+    // loses comes off the ends that are free: both of a centred island, the
+    // far one of an island in a corner (see innerShape's x and y).
+    readonly property real leastBreadth: 0.8
     readonly property real breadth: ell || forming >= 1 ? fullBreadth
-        : fullBreadth * (0.45 + 0.55 * (1 - Math.pow(1 - forming, 3)))
-    // How much of a plain wave the outline still is: 1 on the edge, 0
-    // once it is formed.
-    readonly property real softness: forming >= 1 ? 0 : Math.pow(1 - forming, 1.5)
+        : fullBreadth * (leastBreadth + (1 - leastBreadth) * (1 - Math.pow(1 - forming, 3)))
     // The content is kept back until the outline is formed, and goes
     // first on the way out.
     readonly property real contentOpacity: {
@@ -104,12 +106,11 @@ Item {
     readonly property real alongNeed: Math.max(0.01, Math.min(centred ? 4 * radius : 2 * radius + cornerRadius,
         fullBreadth - (centred ? 2 * d : d)))
     // Short of room the radii shrink to fit, so the outline never crosses
-    // itself however little of the island is out. With room to spare they
-    // grow into it by `softness`: wholly soft, the flare and the corner
-    // meet halfway down and each side is one long S.
+    // itself however little of the island is out. They never grow into room
+    // to spare: along the edge that would take the flat of the far side, and
+    // the island its breadth with it.
     function curveScale(room, need) {
-        const most = room / need
-        return most < 1 ? most : 1 + (most - 1) * root.softness
+        return Math.min(1, room / need)
     }
     // The L keeps round corners, shrunk as its two arms thin.
     readonly property real ellScale: !ell ? 1 : Math.max(0, Math.min(1,
