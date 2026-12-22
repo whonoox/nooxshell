@@ -94,7 +94,7 @@ The system is constructed on top of several native Linux graphics and Wayland sp
 
 ### 2.3 Mathematical Vector Geometry (`QtQuick.Shapes`)
 - Panel backgrounds are not sliced bitmaps or rectangular CSS boxes with borders.
-- They are generated mathematically via `components/ScoopContour.qml` using `PathArc` and `PathLine` rendered by `Shape.CurveRenderer`.
+- They are generated mathematically via `components/ScoopContour.qml` as one `PathSvg` of lines and arcs, rendered by `Shape.CurveRenderer`. It is one string and not a list of path elements because an element rebuilds the whole path for each coordinate that changes, many times a frame while an island moves.
 - Concave curves transition smoothly out of physical screen bezels, and convex curves round the outer corners into a single continuous vector polygon.
 
 ### 2.4 Compositor-Level X-Ray Blur
@@ -119,7 +119,7 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
 │   │   ├── config.toml                       <- User settings (rounding, app grid, hide delays), shared with Hyprland
 │   │   ├── islands/                          <- One file per island (and KeySounds), `import qs.islands`
 │   │   ├── components/                       <- Shared pieces (BarVariants, scoops, GridPicker), `import qs.components`
-│   │   ├── services/                         <- The four singletons (Theme: live TOML theme), `import qs.services`
+│   │   ├── services/                         <- The five singletons (Theme: live TOML theme), `import qs.services`
 │   │   ├── models/                           <- Plain JS, imported as "../models/X.js" from an island
 │   │   ├── dev/                              <- ScoopTestPanel, `import qs.dev`
 │   │   ├── bin/                              <- Helpers the islands run (pickers, audio outputs, cursor tracker)
@@ -386,7 +386,7 @@ How they meet:
 Quickshell's native `Variants` component is wrapped to provide three monitor modes:
 1. **`primaryOnly: true`**: Restricts the panel to the primary monitor, `Theme.primaryScreen`: the one `primary_monitor` in `config.toml` names, else (unset, or not connected) the first screen Quickshell lists (e.g. `WifiBar`, `BluetoothBar`, `NotificationPanel`, `NetworkCorner`). It is also the fallback when Hyprland has not reported a focused monitor.
 2. **`allScreens: true`**: Replicates the component across every connected display (e.g. `RoundedOverlay`).
-3. **Dynamic Active Screen (Default)**: Tracks `Hyprland.focusedMonitor` to render HUDs (like `AudioBar` and `BrightnessBar`) on the monitor where the cursor and focus currently reside.
+3. **Dynamic Active Screen (Default)**: Tracks `Hyprland.focusedMonitor` to render HUDs (like `AudioBar` and `BrightnessBar`) on the monitor where the cursor and focus currently reside. There is one window, and the screen is a property of its entry (`modelData.screen`): a `Variants` destroys and rebuilds a delegate whose value changes, which cost each focus change eight windows. `modelData.leaving` holds an island on its screen while it goes out, and `pinnedScreen` while it is expanded.
 4. **Twin Dismissal** (`components/TwinDismiss.qml`): while a panel is open (Wi-Fi, Bluetooth, volume, battery, the notification history), a transparent full-screen window covers every monitor the panel is not on, and a click there emits `dismissed`, which closes the panel. Each island passes its `<island>-panel-twin-dismiss` namespace and the screens to leave out (its own BarVariants' `targetScreens`, or its pinned screen).
 
 ---

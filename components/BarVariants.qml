@@ -44,9 +44,9 @@ Variants {
         return Theme.primaryScreen
     }
 
-    // The screens the variants are for, which `model` is. A Variants that
-    // needs more than the screen in each entry (HotZone) maps over this
-    // instead of choosing screens itself.
+    // The screens the variants are for. A Variants that needs more than the
+    // screen in each entry (HotZone) maps over this instead of choosing
+    // screens itself.
     readonly property var targetScreens: {
         var screens = Quickshell.screens
         if (!screens || screens.length === 0) return []
@@ -60,5 +60,46 @@ Variants {
         return root.activeScreen ? [root.activeScreen] : [Theme.primaryScreen]
     }
 
-    model: root.targetScreens
+    // Keeps the island on one screen whichever is focused (an island that is
+    // expanded). null follows the focus again.
+    property var pinnedScreen: null
+
+    // ------------------------------------------------------------------
+    // One window that goes from screen to screen
+    // ------------------------------------------------------------------
+    // Variants makes a delegate for each value in its model and destroys it
+    // when the value goes. With the screen itself as the value, every step of
+    // the focus onto another monitor tore down each island that follows it
+    // and built it again there: eight windows, a frame or more of the shell
+    // standing still, just as the workspaces bar was to slide in. So an
+    // island on one screen at a time has one entry that stays the same, and
+    // the screen is a property of it. Quickshell gives a window that is not
+    // mapped another screen for nothing, and one that is mapped a new surface
+    // with the same content in it.
+    //
+    // Every entry has the screen as `screen`, here and with allScreens.
+    //
+    // leaving: set by the delegate while its island is on its way out. The
+    // window stays where it is until that is over, so an island does not go
+    // out through the edge of a screen it was not on.
+    readonly property var place: QtObject {
+        property var screen: null
+        property bool leaving: false
+        onLeavingChanged: root.follow()
+    }
+    readonly property var wantedScreen: root.pinnedScreen
+        || (root.targetScreens.length > 0 ? root.targetScreens[0] : null)
+    onWantedScreenChanged: root.follow()
+
+    function follow() {
+        if (root.place.screen === root.wantedScreen) return
+        // A screen that has been unplugged is not waited on.
+        if (root.place.leaving && Quickshell.screens.indexOf(root.place.screen) >= 0) return
+        root.place.screen = root.wantedScreen
+    }
+    Component.onCompleted: root.follow()
+
+    model: root.allScreens
+        ? root.targetScreens.map(function (s) { return { screen: s } })
+        : root.place.screen ? [root.place] : []
 }

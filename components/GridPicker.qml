@@ -559,7 +559,7 @@ Scope {
             id: panel
             required property var modelData
 
-            screen: modelData
+            screen: panel.modelData.screen
             visible: root.mapped
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"

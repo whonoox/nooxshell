@@ -553,7 +553,7 @@ Scope {
         PanelWindow {
             id: panelWindow
             required property var modelData
-            screen: modelData
+            screen: panelWindow.modelData.screen
             visible: !root.hideAll || islandReveal.value > 0 || repel.busy
 
             anchors.top: true

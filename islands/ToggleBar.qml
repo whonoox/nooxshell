@@ -490,10 +490,14 @@ Scope {
         PanelWindow {
             id: panelWindow
             required property var modelData
-            screen: modelData
+            screen: panelWindow.modelData.screen
 
             // Mapped until the island is back in the corner.
             visible: !root.hideBar || islandReveal.value > 0 || repel.busy
+
+            // Going out, it stays on the screen it is on; see BarVariants.
+            readonly property bool leaving: panelWindow.visible && !islandReveal.shown
+            onLeavingChanged: panelWindow.modelData.leaving = panelWindow.leaving
 
             anchors.top: true
             anchors.bottom: true
@@ -620,7 +624,8 @@ Scope {
                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                 }
 
-                HoverHandler {
+                IslandHover {
+                    around: panelWindow
                     onHoveredChanged: {
                         if (hovered) {
                             autoHideTimer.stop()

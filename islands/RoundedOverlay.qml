@@ -9,7 +9,7 @@ Scope {
         PanelWindow {
             required property var modelData
 
-            screen: modelData
+            screen: modelData.screen
             anchors {
                 top: true
                 bottom: true

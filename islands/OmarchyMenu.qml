@@ -89,8 +89,6 @@ Scope {
     // ---- app library ------------------------------------------------
     property var configuredHiddenEntryIds: ({})
     property var desktopHiddenEntryIds: ({})
-    property var iconIndex: ({})
-    property var pendingIconIndex: ({})
     property string hiddenEntryOutput: ""
     property int launchSerial: 0
     property int launchToplevelCount: 0
@@ -401,7 +399,7 @@ Scope {
         if (value.length === 0) return Quickshell.iconPath("application-x-executable", true)
         if (value.indexOf("file://") === 0 || value.indexOf("image://") === 0) return value
         if (value.charAt(0) === "/") return "file://" + String(value).split("/").map(encodeURIComponent).join("/")
-        var found = root.iconIndex[value]
+        var found = IconIndex.files[value]
         if (found) return "file://" + String(found).split("/").map(encodeURIComponent).join("/")
         var themed = Quickshell.iconPath(value, true)
         if (themed && themed.length > 0) return themed
@@ -409,14 +407,10 @@ Scope {
     }
 
     // An open rescans the icon themes only once the index is five minutes
-    // old. A change to the app list rescans by itself (DesktopEntries,
-    // below); this catches icons that arrive without one, and a find over
-    // every icon theme on each open was most of what opening cost.
-    property double iconIndexScannedAt: 0
-    function refreshIcons() {
-        if (Date.now() - root.iconIndexScannedAt < 300000) return
-        if (!iconIndexScan.running) iconIndexScan.running = true
-    }
+    // old. A change to the app list rescans by itself (IconIndex); this
+    // catches icons that arrive without one, and a find over every icon theme
+    // on each open was most of what opening cost.
+    function refreshIcons() { IconIndex.scanIfOlder(300000) }
 
     function launchApp(desktopId, name) {
         var id = String(desktopId || "")
@@ -1413,43 +1407,6 @@ Scope {
         onExited: root.loadDesktopHiddenEntries(root.hiddenEntryOutput)
     }
 
-    Process {
-        id: iconIndexScan
-        command: ["bash", "-c", root.iconIndexScanCommand()]
-        stdout: SplitParser {
-            onRead: function(line) { root.indexIconLine(line) }
-        }
-        onStarted: root.pendingIconIndex = ({})
-        onExited: {
-            root.iconIndex = root.pendingIconIndex
-            root.iconIndexScannedAt = Date.now()
-        }
-    }
-
-    function iconIndexScanCommand() {
-        return [
-            'dirs="$HOME/.icons $HOME/.local/share/icons";',
-            'IFS=":"; for d in ${XDG_DATA_DIRS:-/usr/local/share:/usr/share}; do dirs="$dirs $d/icons"; done; unset IFS;',
-            'for ext in svg png; do',
-            '  for base in $dirs; do',
-            '    [[ -d $base ]] && find "$base" \\( -path "*/apps/*" -o -path "*/devices/*" \\) -name "*.$ext" 2>/dev/null;',
-            '  done;',
-            '  find /usr/share/pixmaps -maxdepth 1 -name "*.$ext" 2>/dev/null;',
-            'done'
-        ].join(' ')
-    }
-
-    function indexIconLine(path) {
-        var value = String(path || "").trim()
-        if (value.length === 0) return
-        var slash = value.lastIndexOf("/")
-        var file = slash >= 0 ? value.slice(slash + 1) : value
-        var dot = file.lastIndexOf(".")
-        var name = dot > 0 ? file.slice(0, dot) : file
-        if (name.length > 0 && root.pendingIconIndex[name] === undefined)
-            root.pendingIconIndex[name] = value
-    }
-
     function hiddenEntryScanCommand() {
         var desktop = [Quickshell.env("XDG_CURRENT_DESKTOP"), Quickshell.env("XDG_SESSION_DESKTOP"), Quickshell.env("DESKTOP_SESSION")]
             .filter(function(v) { return String(v || "").length > 0 }).join(":")
@@ -1510,12 +1467,6 @@ Scope {
         id: launchTimeout
         interval: 15000
         onTriggered: root.closeLaunchFeedback(root.launchSerial)
-    }
-
-    Timer {
-        id: iconIndexDebounce
-        interval: 750
-        onTriggered: if (!iconIndexScan.running) iconIndexScan.running = true
     }
 
     Timer {
@@ -1581,7 +1532,6 @@ Scope {
         target: DesktopEntries.applications
         function onValuesChanged() {
             hiddenEntryScan.running = true
-            iconIndexDebounce.restart()
             if (root.providersLoaded["apps"]) root.mergeAppRows()
         }
     }
@@ -1607,7 +1557,6 @@ Scope {
 
     Component.onCompleted: {
         hiddenEntryScan.running = true
-        iconIndexScan.running = true
     }
 
     // ------------------------------------------------------------------

@@ -692,7 +692,7 @@ Scope {
             // The panel's state, read through this one property: qmllint
             // counts every read of an id outside this delegate.
             readonly property var island: root
-            screen: modelData
+            screen: toastWindow.modelData.screen
             visible: toastWindow.island.popups.count > 0 || toastWindow.island.isDismissing || repel.busy
 
             anchors { top: true; bottom: true; left: true; right: true }
@@ -773,11 +773,12 @@ Scope {
 
                 // Hovering anywhere on the tray holds every toast on screen,
                 // not just the row under the pointer, so nothing expires and
-                // reflows the list while it is being read. A HoverHandler is
+                // reflows the list while it is being read. It is
                 // passive, so it sees the pointer over the rows and their
                 // action buttons without taking events from them.
-                HoverHandler {
+                IslandHover {
                     id: trayHover
+                    around: toastWindow
                 }
 
                 ScoopV2 {

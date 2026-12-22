@@ -83,78 +83,161 @@ Item {
     // stroke off-screen too.
     readonly property real c: Math.max(capRadius, borderWidth)
 
-    // 1. TOP LEFT
-    Shape {
-        id: shapeTopLeft
-        visible: root.position === "topLeft"
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
+    // The outline, as one SVG path. There is one Shape with one path in it,
+    // whatever the position: a Shape per position, all but one of them
+    // hidden, still had all nine paths worked out again at every frame of an
+    // island's flight, and one path made of PathLine and PathArc elements is
+    // rebuilt whole for each coordinate that changes, some twenty times a
+    // frame. A string is one change. Its arcs go through the same Qt code as
+    // PathArc's, so what is drawn is the same to the pixel.
+    //
+    // Only the position's own case is read, so the binding follows only what
+    // that outline is made of (the arm… properties: the L's alone).
+    function line(x, y) { return "L" + x + " " + y }
+    // A quarter turn to x, y; cw is clockwise on screen.
+    function arc(radX, radY, cw, x, y) {
+        return "A" + radX + " " + radY + " 0 0 " + (cw ? 1 : 0) + " " + x + " " + y
+    }
+    function outlinePath() {
+        const w = root.effectiveWidth
+        const h = root.effectiveHeight
+        const rx = root.rx
+        const ry = root.ry
+        const d = root.d
+        const c = root.c
+        // Not laid out yet (a size read before its item has one).
+        if (!isFinite(w + h + rx + ry + d + c)) return ""
 
-        ShapePath {
-            strokeWidth: root.borderWidth * 2
-            strokeColor: root.borderWidth > 0 ? root.borderColor : "transparent"
-            fillColor: root.fillColor
-            startX: -root.c
-            startY: -root.c
-
-            PathLine {
-                x: root.effectiveWidth - root.d + root.c
-                y: -root.c
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d
-                y: 0
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Clockwise
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d - root.rx
-                y: root.ry
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.effectiveWidth - root.d - root.rx
-                y: root.effectiveHeight - root.d - root.ry - root.cry
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d - root.rx - root.crx
-                y: root.effectiveHeight - root.d - root.ry
-                radiusX: root.crx
-                radiusY: root.cry
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.rx
-                y: root.effectiveHeight - root.d - root.ry
-            }
-            PathArc {
-                x: 0
-                y: root.effectiveHeight - root.d
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathArc {
-                x: -root.c
-                y: root.effectiveHeight - root.d + root.c
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: -root.c
-                y: -root.c
-            }
+        switch (root.position) {
+        case "topCenter":
+            return "M" + (d - c) + " " + -c
+                + root.arc(c, c, false, d, 0)
+                + root.arc(rx, ry, true, rx + d, ry)
+                + root.line(rx + d, h - d - ry)
+                + root.arc(rx, ry, false, 2 * rx + d, h - d)
+                + root.line(w - 2 * rx - d, h - d)
+                + root.arc(rx, ry, false, w - rx - d, h - d - ry)
+                + root.line(w - rx - d, ry)
+                + root.arc(rx, ry, true, w - d, 0)
+                + root.arc(c, c, false, w - d + c, -c)
+                + root.line(d - c, -c)
+        case "bottomCenter":
+            return "M" + (d - c) + " " + (h + c)
+                + root.arc(c, c, true, d, h)
+                + root.arc(rx, ry, false, rx + d, h - ry)
+                + root.line(rx + d, d + ry)
+                + root.arc(rx, ry, true, 2 * rx + d, d)
+                + root.line(w - 2 * rx - d, d)
+                + root.arc(rx, ry, true, w - rx - d, d + ry)
+                + root.line(w - rx - d, h - ry)
+                + root.arc(rx, ry, false, w - d, h)
+                + root.arc(c, c, true, w - d + c, h + c)
+                + root.line(d - c, h + c)
+        case "centerLeft":
+            return "M" + -c + " " + (d - c)
+                + root.arc(c, c, true, 0, d)
+                + root.arc(rx, ry, false, rx, d + ry)
+                + root.line(w - d - rx, d + ry)
+                + root.arc(rx, ry, true, w - d, d + 2 * ry)
+                + root.line(w - d, h - d - 2 * ry)
+                + root.arc(rx, ry, true, w - d - rx, h - d - ry)
+                + root.line(rx, h - d - ry)
+                + root.arc(rx, ry, false, 0, h - d)
+                + root.arc(c, c, true, -c, h - d + c)
+                + root.line(-c, d - c)
+        case "centerRight":
+            return "M" + (w + c) + " " + (d - c)
+                + root.arc(c, c, false, w, d)
+                + root.arc(rx, ry, true, w - rx, ry + d)
+                + root.line(rx + d, ry + d)
+                + root.arc(rx, ry, false, d, 2 * ry + d)
+                + root.line(d, h - 2 * ry - d)
+                + root.arc(rx, ry, false, rx + d, h - ry - d)
+                + root.line(w - rx, h - ry - d)
+                + root.arc(rx, ry, true, w, h - d)
+                + root.arc(c, c, false, w + c, h - d + c)
+                + root.line(w + c, d - c)
         }
+
+        // The corner islands have a corner of their own.
+        const crx = root.crx
+        const cry = root.cry
+        if (!isFinite(crx + cry)) return ""
+        switch (root.position) {
+        case "topLeft":
+            return "M" + -c + " " + -c
+                + root.line(w - d + c, -c)
+                + root.arc(c, c, true, w - d, 0)
+                + root.arc(rx, ry, false, w - d - rx, ry)
+                + root.line(w - d - rx, h - d - ry - cry)
+                + root.arc(crx, cry, true, w - d - rx - crx, h - d - ry)
+                + root.line(rx, h - d - ry)
+                + root.arc(rx, ry, false, 0, h - d)
+                + root.arc(c, c, true, -c, h - d + c)
+                + root.line(-c, -c)
+        case "topRight":
+            return "M" + (d - c) + " " + -c
+                + root.arc(c, c, false, d, 0)
+                + root.arc(rx, ry, true, rx + d, ry)
+                + root.line(rx + d, h - d - ry - cry)
+                + root.arc(crx, cry, false, rx + d + crx, h - d - ry)
+                + root.line(w - rx, h - d - ry)
+                + root.arc(rx, ry, true, w, h - d)
+                + root.arc(c, c, false, w + c, h - d + c)
+                + root.line(w + c, -c)
+                + root.line(d - c, -c)
+        case "bottomRight":
+            return "M" + (w + c) + " " + (h + c)
+                + root.line(d - c, h + c)
+                + root.arc(c, c, true, d, h)
+                + root.arc(rx, ry, false, rx + d, h - ry)
+                + root.line(rx + d, d + ry + cry)
+                + root.arc(crx, cry, true, rx + d + crx, d + ry)
+                + root.line(w - rx, d + ry)
+                + root.arc(rx, ry, false, w, d)
+                + root.arc(c, c, true, w + c, d - c)
+                + root.line(w + c, h + c)
+        case "bottomLeft":
+            return "M" + -c + " " + (d - c)
+                + root.arc(c, c, true, 0, d)
+                + root.arc(rx, ry, false, rx, d + ry)
+                + root.line(w - d - rx - crx, d + ry)
+                + root.arc(crx, cry, true, w - d - rx, d + ry + cry)
+                + root.line(w - d - rx, h - ry)
+                + root.arc(rx, ry, false, w - d, h)
+                + root.arc(c, c, true, w - d + c, h + c)
+                + root.line(-c, h + c)
+                + root.line(-c, d - c)
+        case "bottomLeftCorner": {
+            const edge = root.armEdge
+            const line = root.armLine
+            const r = root.armR
+            const cr = root.armCr
+            if (!isFinite(edge + line + r + cr)) return ""
+            return "M" + -c + " " + (d - c)
+                + root.arc(c, c, true, 0, d)
+                // Flare into the left screen edge, then the upright arm's top.
+                + root.arc(rx, ry, false, rx, d + ry)
+                + root.line(edge - cr, d + ry)
+                + root.arc(cr, cr, true, edge, d + ry + cr)
+                // Down the upright arm and round the inside corner.
+                + root.line(edge, line - r)
+                + root.arc(r, r, false, edge + r, line)
+                // Along the lower arm's top, then its end and the flare into
+                // the bottom screen edge.
+                + root.line(Math.max(w - d - rx - crx, edge + r), line)
+                + root.arc(crx, cry, true, w - d - rx, line + cry)
+                + root.line(w - d - rx, h - ry)
+                + root.arc(rx, ry, false, w - d, h)
+                + root.arc(c, c, true, w - d + c, h + c)
+                + root.line(-c, h + c)
+                + root.line(-c, d - c)
+        }
+        }
+        return ""
     }
 
-    // 2. TOP CENTER
     Shape {
-        id: shapeTopCenter
-        visible: root.position === "topCenter"
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 
@@ -162,590 +245,10 @@ Item {
             strokeWidth: root.borderWidth * 2
             strokeColor: root.borderWidth > 0 ? root.borderColor : "transparent"
             fillColor: root.fillColor
-            startX: root.d - root.c
-            startY: -root.c
 
-            PathArc {
-                x: root.d
-                y: 0
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Counterclockwise
-            }
-            PathArc {
-                x: root.rx + root.d
-                y: root.ry
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.rx + root.d
-                y: root.effectiveHeight - root.d - root.ry
-            }
-            PathArc {
-                x: 2 * root.rx + root.d
-                y: root.effectiveHeight - root.d
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.effectiveWidth - 2 * root.rx - root.d
-                y: root.effectiveHeight - root.d
-            }
-            PathArc {
-                x: root.effectiveWidth - root.rx - root.d
-                y: root.effectiveHeight - root.d - root.ry
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.effectiveWidth - root.rx - root.d
-                y: root.ry
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d
-                y: 0
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Clockwise
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d + root.c
-                y: -root.c
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.d - root.c
-                y: -root.c
-            }
-        }
-    }
-
-    // 3. TOP RIGHT
-    Shape {
-        id: shapeTopRight
-        visible: root.position === "topRight"
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {
-            strokeWidth: root.borderWidth * 2
-            strokeColor: root.borderWidth > 0 ? root.borderColor : "transparent"
-            fillColor: root.fillColor
-            startX: root.d - root.c
-            startY: -root.c
-
-            PathArc {
-                x: root.d
-                y: 0
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Counterclockwise
-            }
-            PathArc {
-                x: root.rx + root.d
-                y: root.ry
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.rx + root.d
-                y: root.effectiveHeight - root.d - root.ry - root.cry
-            }
-            PathArc {
-                x: root.rx + root.d + root.crx
-                y: root.effectiveHeight - root.d - root.ry
-                radiusX: root.crx
-                radiusY: root.cry
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.effectiveWidth - root.rx
-                y: root.effectiveHeight - root.d - root.ry
-            }
-            PathArc {
-                x: root.effectiveWidth
-                y: root.effectiveHeight - root.d
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Clockwise
-            }
-            PathArc {
-                x: root.effectiveWidth + root.c
-                y: root.effectiveHeight - root.d + root.c
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.effectiveWidth + root.c
-                y: -root.c
-            }
-            PathLine {
-                x: root.d - root.c
-                y: -root.c
-            }
-        }
-    }
-
-    // 4. CENTER RIGHT
-    Shape {
-        id: shapeCenterRight
-        visible: root.position === "centerRight"
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {
-            strokeWidth: root.borderWidth * 2
-            strokeColor: root.borderWidth > 0 ? root.borderColor : "transparent"
-            fillColor: root.fillColor
-            startX: root.effectiveWidth + root.c
-            startY: root.d - root.c
-
-            PathArc {
-                x: root.effectiveWidth
-                y: root.d
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Counterclockwise
-            }
-            PathArc {
-                x: root.effectiveWidth - root.rx
-                y: root.ry + root.d
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.rx + root.d
-                y: root.ry + root.d
-            }
-            PathArc {
-                x: root.d
-                y: 2 * root.ry + root.d
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.d
-                y: root.effectiveHeight - 2 * root.ry - root.d
-            }
-            PathArc {
-                x: root.rx + root.d
-                y: root.effectiveHeight - root.ry - root.d
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.effectiveWidth - root.rx
-                y: root.effectiveHeight - root.ry - root.d
-            }
-            PathArc {
-                x: root.effectiveWidth
-                y: root.effectiveHeight - root.d
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Clockwise
-            }
-            PathArc {
-                x: root.effectiveWidth + root.c
-                y: root.effectiveHeight - root.d + root.c
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.effectiveWidth + root.c
-                y: root.d - root.c
-            }
-        }
-    }
-
-    // 5. BOTTOM RIGHT
-    Shape {
-        id: shapeBottomRight
-        visible: root.position === "bottomRight"
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {
-            strokeWidth: root.borderWidth * 2
-            strokeColor: root.borderWidth > 0 ? root.borderColor : "transparent"
-            fillColor: root.fillColor
-            startX: root.effectiveWidth + root.c
-            startY: root.effectiveHeight + root.c
-
-            PathLine {
-                x: root.d - root.c
-                y: root.effectiveHeight + root.c
-            }
-            PathArc {
-                x: root.d
-                y: root.effectiveHeight
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Clockwise
-            }
-            PathArc {
-                x: root.rx + root.d
-                y: root.effectiveHeight - root.ry
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.rx + root.d
-                y: root.d + root.ry + root.cry
-            }
-            PathArc {
-                x: root.rx + root.d + root.crx
-                y: root.d + root.ry
-                radiusX: root.crx
-                radiusY: root.cry
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.effectiveWidth - root.rx
-                y: root.d + root.ry
-            }
-            PathArc {
-                x: root.effectiveWidth
-                y: root.d
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathArc {
-                x: root.effectiveWidth + root.c
-                y: root.d - root.c
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.effectiveWidth + root.c
-                y: root.effectiveHeight + root.c
-            }
-        }
-    }
-
-    // 6. BOTTOM CENTER
-    Shape {
-        id: shapeBottomCenter
-        visible: root.position === "bottomCenter"
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {
-            strokeWidth: root.borderWidth * 2
-            strokeColor: root.borderWidth > 0 ? root.borderColor : "transparent"
-            fillColor: root.fillColor
-            startX: root.d - root.c
-            startY: root.effectiveHeight + root.c
-
-            PathArc {
-                x: root.d
-                y: root.effectiveHeight
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Clockwise
-            }
-            PathArc {
-                x: root.rx + root.d
-                y: root.effectiveHeight - root.ry
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.rx + root.d
-                y: root.d + root.ry
-            }
-            PathArc {
-                x: 2 * root.rx + root.d
-                y: root.d
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.effectiveWidth - 2 * root.rx - root.d
-                y: root.d
-            }
-            PathArc {
-                x: root.effectiveWidth - root.rx - root.d
-                y: root.d + root.ry
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.effectiveWidth - root.rx - root.d
-                y: root.effectiveHeight - root.ry
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d
-                y: root.effectiveHeight
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d + root.c
-                y: root.effectiveHeight + root.c
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.d - root.c
-                y: root.effectiveHeight + root.c
-            }
-        }
-    }
-
-    // 7. BOTTOM LEFT
-    Shape {
-        id: shapeBottomLeft
-        visible: root.position === "bottomLeft"
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {
-            strokeWidth: root.borderWidth * 2
-            strokeColor: root.borderWidth > 0 ? root.borderColor : "transparent"
-            fillColor: root.fillColor
-            startX: -root.c
-            startY: root.d - root.c
-
-            PathArc {
-                x: 0
-                y: root.d
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Clockwise
-            }
-            PathArc {
-                x: root.rx
-                y: root.d + root.ry
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.effectiveWidth - root.d - root.rx - root.crx
-                y: root.d + root.ry
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d - root.rx
-                y: root.d + root.ry + root.cry
-                radiusX: root.crx
-                radiusY: root.cry
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.effectiveWidth - root.d - root.rx
-                y: root.effectiveHeight - root.ry
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d
-                y: root.effectiveHeight
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d + root.c
-                y: root.effectiveHeight + root.c
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: -root.c
-                y: root.effectiveHeight + root.c
-            }
-            PathLine {
-                x: -root.c
-                y: root.d - root.c
-            }
-        }
-    }
-
-    // 9. BOTTOM LEFT CORNER (an L: up the left edge, along the bottom)
-    Shape {
-        id: shapeBottomLeftCorner
-        visible: root.position === "bottomLeftCorner"
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {
-            strokeWidth: root.borderWidth * 2
-            strokeColor: root.borderWidth > 0 ? root.borderColor : "transparent"
-            fillColor: root.fillColor
-            startX: -root.c
-            startY: root.d - root.c
-
-            PathArc {
-                x: 0
-                y: root.d
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Clockwise
-            }
-            // Flare into the left screen edge, then the upright arm's top.
-            PathArc {
-                x: root.rx
-                y: root.d + root.ry
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.armEdge - root.armCr
-                y: root.d + root.ry
-            }
-            PathArc {
-                x: root.armEdge
-                y: root.d + root.ry + root.armCr
-                radiusX: root.armCr
-                radiusY: root.armCr
-                direction: PathArc.Clockwise
-            }
-            // Down the upright arm and round the inside corner.
-            PathLine {
-                x: root.armEdge
-                y: root.armLine - root.armR
-            }
-            PathArc {
-                x: root.armEdge + root.armR
-                y: root.armLine
-                radiusX: root.armR
-                radiusY: root.armR
-                direction: PathArc.Counterclockwise
-            }
-            // Along the lower arm's top, then its end and the flare into
-            // the bottom screen edge.
-            PathLine {
-                x: Math.max(root.effectiveWidth - root.d - root.rx - root.crx, root.armEdge + root.armR)
-                y: root.armLine
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d - root.rx
-                y: root.armLine + root.cry
-                radiusX: root.crx
-                radiusY: root.cry
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.effectiveWidth - root.d - root.rx
-                y: root.effectiveHeight - root.ry
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d
-                y: root.effectiveHeight
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d + root.c
-                y: root.effectiveHeight + root.c
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: -root.c
-                y: root.effectiveHeight + root.c
-            }
-            PathLine {
-                x: -root.c
-                y: root.d - root.c
-            }
-        }
-    }
-
-    // 8. CENTER LEFT
-    Shape {
-        id: shapeCenterLeft
-        visible: root.position === "centerLeft"
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {
-            strokeWidth: root.borderWidth * 2
-            strokeColor: root.borderWidth > 0 ? root.borderColor : "transparent"
-            fillColor: root.fillColor
-            startX: -root.c
-            startY: root.d - root.c
-
-            PathArc {
-                x: 0
-                y: root.d
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Clockwise
-            }
-            PathArc {
-                x: root.rx
-                y: root.d + root.ry
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathLine {
-                x: root.effectiveWidth - root.d - root.rx
-                y: root.d + root.ry
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d
-                y: root.d + 2 * root.ry
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.effectiveWidth - root.d
-                y: root.effectiveHeight - root.d - 2 * root.ry
-            }
-            PathArc {
-                x: root.effectiveWidth - root.d - root.rx
-                y: root.effectiveHeight - root.d - root.ry
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.rx
-                y: root.effectiveHeight - root.d - root.ry
-            }
-            PathArc {
-                x: 0
-                y: root.effectiveHeight - root.d
-                radiusX: root.rx
-                radiusY: root.ry
-                direction: PathArc.Counterclockwise
-            }
-            PathArc {
-                x: -root.c
-                y: root.effectiveHeight - root.d + root.c
-                radiusX: root.c
-                radiusY: root.c
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: -root.c
-                y: root.d - root.c
-            }
+            // Not while hidden: an island that is away has no outline to
+            // keep up with.
+            PathSvg { path: root.visible ? root.outlinePath() : "" }
         }
     }
 }

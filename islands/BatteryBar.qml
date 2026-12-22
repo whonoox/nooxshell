@@ -285,7 +285,7 @@ Scope{
     BarVariants {
         id: batteryVariants
         // Pinned while expanded; otherwise the focused monitor, as before.
-        model: root.pinnedScreen ? [root.pinnedScreen] : batteryVariants.targetScreens
+        pinnedScreen: root.pinnedScreen
 
         PanelWindow {
             id: panelWindow
@@ -294,9 +294,13 @@ Scope{
             // counts every read of an id outside this delegate.
             readonly property var island: root
 
-            screen: modelData
+            screen: panelWindow.modelData.screen
             // Mapped until the pill is back in the edge.
             visible: !panelWindow.island.hideBar || islandReveal.value > 0 || repel.busy
+
+            // Going out, it stays on the screen it is on; see BarVariants.
+            readonly property bool leaving: panelWindow.visible && !islandReveal.shown
+            onLeavingChanged: panelWindow.modelData.leaving = panelWindow.leaving
 
             // The whole screen, like the volume island: collapsed, the mask
             // keeps all of it but the pill click-through; expanded, it takes
@@ -365,8 +369,6 @@ Scope{
                     target: panelWindow.island.isExpanded ? panelWindow.island.expandedWidth : Theme.sidePanelWidth
                 }
 
-                // A window built while the island is up (focus moved to
-                // another monitor) starts with it in place.
                 Reveal {
                     id: islandReveal
                     shown: !panelWindow.island.hideBar
@@ -374,16 +376,10 @@ Scope{
                     onSettled: if (panelWindow.island.hideBar) panelWindow.island.pinnedScreen = null
                 }
 
-                HoverHandler {
+                IslandHover {
                     id: pillHover
+                    around: panelWindow
                     onHoveredChanged: panelWindow.island.hovered = pillHover.hovered
-                }
-
-                // A window that goes while the pointer is on it (focus
-                // moved to another monitor) never reports the pointer
-                // leaving, and the island would wait on it for good.
-                Component.onDestruction: {
-                    if (pillHover.hovered && panelWindow.island) panelWindow.island.hovered = false
                 }
 
                 // Unified single-vector background contour (position: centerRight)

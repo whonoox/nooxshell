@@ -45,7 +45,7 @@ Scope {
 
     property bool hideBar: true
     property bool isExpanded: false
-    // Set by the island's HoverHandler: the pointer on it holds it open.
+    // Set by the island's IslandHover: the pointer on it holds it open.
     property bool hovered: false
 
     // Keyboard cursor over the expanded columns: Left and Right move it, Up
@@ -669,16 +669,18 @@ Scope {
     BarVariants {
         id: islandVariants
         // Pinned while expanded; otherwise the focused monitor, as before.
-        model: root.pinnedScreen
-            ? [root.pinnedScreen]
-            : (islandVariants.activeScreen ? [islandVariants.activeScreen] : [])
+        pinnedScreen: root.pinnedScreen
 
         PanelWindow {
             id: panelWindow
             required property var modelData
-            screen: modelData
+            screen: panelWindow.modelData.screen
             // Mapped until the pill is back in the edge.
             visible: !root.hideBar || islandReveal.value > 0 || repel.busy
+
+            // Going out, it stays on the screen it is on; see BarVariants.
+            readonly property bool leaving: panelWindow.visible && !islandReveal.shown
+            onLeavingChanged: panelWindow.modelData.leaving = panelWindow.leaving
 
             // The whole screen, like Wi-Fi: collapsed, the mask keeps all of it
             // but the pill click-through; expanded, it takes every click so one
@@ -763,7 +765,8 @@ Scope {
                 }
 
                 // Hover anywhere on the island holds it open.
-                HoverHandler {
+                IslandHover {
+                    around: panelWindow
                     onHoveredChanged: {
                         root.hovered = hovered
                         if (!hovered) autoHide.restart()

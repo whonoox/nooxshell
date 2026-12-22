@@ -54,12 +54,12 @@ Scope {
     }
 
     BarVariants {
-        model: root.opened && Theme.primaryScreen ? [Theme.primaryScreen] : []
+        model: root.opened && Theme.primaryScreen ? [{ screen: Theme.primaryScreen }] : []
 
         PanelWindow {
             id: panelWindow
             required property var modelData
-            screen: modelData
+            screen: panelWindow.modelData.screen
 
             anchors.top: true
             anchors.bottom: true

@@ -19,13 +19,13 @@ one-line installer ships. At 1.1.0 the two were the same commit, and
 release fast-forwards `master` to `nightly` and tags it; never commit to
 `master` directly. Branch blitz work from `nightly`.
 
-**Scale:** 41 QML files (~19.1k lines: `shell.qml` and 40 in `islands/`,
+**Scale:** 43 QML files (~18.7k lines: `shell.qml` and 42 in `islands/`,
 `components/`, `services/` and `dev/`), 9 JS modules in `models/` (~2.1k
 lines), a 756-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
 `uninstall.sh` (550 lines), Hyprland Lua (949 lines), 13 command shims, 9
 helpers in `bin/` (8 scripts and one binary), one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
 `bin/cursor-tracker`) and one shader for Hyprland (`components/repel.frag`, shipped as
-source). The manifest installs 121 files: 104 `files` entries
+source). The manifest installs 123 files: 106 `files` entries
 plus `fonts` (2), `shims` (13), `hypr.module`, and `cli`.
 
 **Do not touch:** `fonts/NooxFont-Regular.ttf` is modified in the working tree.
@@ -63,17 +63,21 @@ you edit here is live until the user reinstalls.
 shell.qml                 root Scope, the only QML file at the root: mounts every island;
                           shell IPC (applyTheme, ping); imports qs.services, qs.islands, qs.dev
 config.toml               user settings, applied live (manifest `preserve: true`: never overwritten)
-services/                 the four singletons (`pragma Singleton`), and only those; `import qs.services`
+services/                 the five singletons (`pragma Singleton`), and only those; `import qs.services`
   Theme.qml               live colours from Omarchy + IPC; reads config.toml via Quickshell.shellPath
   PopoutCoordinator.qml   mutual exclusion: claim/release (wifi, bluetooth, agents, menu, audio while
                           expanded), claimHud (audio, brightness)
   ToggleState.qml         shared toggle state for ToggleBar (11 `property Process` probes/subscribers)
   Reminders.qml           reminder service used by TimeBar, OmarchyMenu, NotificationPanel
+  IconIndex.qml           where the app icons are: the one scan of the icon themes, for OmarchyMenu
+                          and WorkspaceBar; rescans itself when the app list changes
 components/               shared pieces; `import qs.components`
-  BarVariants.qml         per-monitor targeting (a Variants over Quickshell.screens; targetScreens)
+  BarVariants.qml         per-monitor targeting (a Variants over Quickshell.screens; targetScreens);
+                          an entry has the screen as `modelData.screen`, never as itself
   HotZone.qml             hover to open: a 2 px edge strip that fires `triggered` (hover_open)
   HoverPicker.qml         a HotZone plus a small island of buttons, for an edge several islands share
                           (topRight, centerLeft, bottomCenter)
+  IslandHover.qml         the pointer on an island (a HoverHandler that lets go when its window does)
   TwinDismiss.qml         click-to-close overlays on the other monitors while a panel is open
                           (Wi-Fi, Bluetooth, volume, battery, notification history)
   ScoopV2 / ScoopContour / ScoopShape.qml   island geometry; ScoopV2.offset draws the screen edge
@@ -126,7 +130,7 @@ QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural change
 ## The install manifest is the source of truth
 
 `install.sh` installs the `{src, dest}` entries of five manifest sections:
-`files` (104; `config.toml` has `preserve: true`), `fonts`, `shims` (with
+`files` (106; `config.toml` has `preserve: true`), `fonts`, `shims` (with
 `mode`), `hypr.module`, and `cli`. It fails on a `src` that is not a regular
 file. It also removes `retiredShims` and `retiredFiles`, edits
 `~/.config/hypr/hyprland.lua` (`hypr.require`) and
@@ -263,6 +267,20 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   `config.toml`, else the first screen), which `primaryOnly` uses; never
   `Quickshell.screens[0]`. GridPicker still sizes itself from
   `screens[0]`; don't copy it.
+- An island on one screen at a time is one window that goes from screen
+  to screen, not one per screen: `screen: <window>.modelData.screen`, and
+  the window is not rebuilt when the focus moves, so nothing in it may
+  count on `Component.onCompleted` or `onDestruction` for that. An island
+  that follows the focus tells BarVariants when it is on its way out
+  (`modelData.leaving`, from `!islandReveal.shown`), so it stays where it
+  is until it is gone; one that must stay put while open sets
+  `pinnedScreen`.
+- The pointer on an island is read with an `IslandHover { around:
+  <window> }`, never a bare `HoverHandler`: that one stays `hovered` for
+  good when its window is unmapped or moved under the pointer.
+- `ScoopContour` is one `ShapePath` with one `PathSvg`. Do not go back to
+  `PathLine`/`PathArc` elements with bound coordinates: each coordinate
+  that changes rebuilds the whole path.
 - Layout: `shell.qml` alone at the root; singletons in `services/`, shared
   pieces in `components/`, islands in `islands/`, JS in `models/`, the test
   panel in `dev/` (see Map). A file sees the uppercase `.qml` files of its

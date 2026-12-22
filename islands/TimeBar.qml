@@ -345,8 +345,12 @@ Scope {
             // The island's state, read through this one property: qmllint
             // counts every read of an id outside this delegate.
             readonly property var island: root
-            screen: modelData
+            screen: panelWindow.modelData.screen
             visible: !panelWindow.island.hideAll || islandReveal.value > 0 || repel.busy
+
+            // Going out, it stays on the screen it is on; see BarVariants.
+            readonly property bool leaving: panelWindow.visible && !islandReveal.shown
+            onLeavingChanged: panelWindow.modelData.leaving = panelWindow.leaving
 
             anchors.top: true
             anchors.bottom: true
@@ -395,20 +399,14 @@ Scope {
                     travel: cardContainer.height
                 }
 
-                HoverHandler {
+                IslandHover {
                     id: cardHover
+                    around: panelWindow
                     onHoveredChanged: {
                         if (panelWindow.island.hideAll) return
                         panelWindow.island.pointerOn = cardHover.hovered
                         if (cardHover.hovered) panelWindow.island.reminderOffered = true
                     }
-                }
-
-                // A window that goes while the pointer is on it (focus
-                // moved to another monitor) never reports the pointer
-                // leaving, and the island would wait on it for good.
-                Component.onDestruction: {
-                    if (cardHover.hovered && panelWindow.island) panelWindow.island.pointerOn = false
                 }
 
                 // The content is padded by Theme.unit and keeps its size; the

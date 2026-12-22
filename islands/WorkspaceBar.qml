@@ -16,6 +16,8 @@ Scope {
     property bool hovered: false
     onHoveredChanged: if (!hovered && hudVisible) autoHideTimer.restart()
     property var workspacesData: []
+    // What the bar draws of it, to tell a list that is new from one that is not.
+    property string workspacesDrawn: ""
     property var windowClassByAddress: ({})
     property string currentActiveAddress: ""
     property int currentWorkspaceId: -1
@@ -42,96 +44,39 @@ Scope {
         return false
     }
 
-    // Icon Index & Resolution
-    property var iconIndex: ({})
-    property var pendingIconIndex: ({})
-    property var desktopMap: ({})
+    // The icons come from IconIndex, and a name's answer is kept until the next
+    // scan: each refresh asks again for every window, and a name with no icon
+    // costs a dozen lookups in the icon theme.
+    property var iconAnswers: ({})
     // Window classes that already had their one rescan for a missing icon.
     property var iconRescanTried: ({})
-    property var pendingDesktopMap: ({})
 
-    function iconIndexScanCommand() {
-        return [
-            'dirs="$HOME/.icons $HOME/.local/share/icons";',
-            'IFS=":"; for d in ${XDG_DATA_DIRS:-/usr/local/share:/usr/share}; do dirs="$dirs $d/icons"; done; unset IFS;',
-            'for ext in svg png; do',
-            '  for base in $dirs; do',
-            '    [[ -d $base ]] && find "$base" \\( -path "*/apps/*" -o -path "*/devices/*" \\) -name "*.$ext" 2>/dev/null;',
-            '  done;',
-            '  find /usr/share/pixmaps -maxdepth 1 -name "*.$ext" 2>/dev/null;',
-            'done;',
-            'awk -F= \'',
-            '  BEGINFILE { icon=""; wm="" }',
-            '  /^\\[Desktop Entry\\]/ { in_de=1; next }',
-            '  /^\\[/ { in_de=0 }',
-            '  in_de && /^Icon=/ { icon=$2 }',
-            '  in_de && /^StartupWMClass=/ { wm=$2 }',
-            '  ENDFILE {',
-            '    fn = FILENAME; sub(/.*\\//, "", fn); sub(/\\.desktop$/, "", fn);',
-            '    if (icon != "") {',
-            '      target = (icon ~ /^\\//) ? icon : tolower(icon);',
-            '      print "MAP:" tolower(fn) "\\t" target;',
-            '      if (wm != "") print "MAP:" tolower(wm) "\\t" target;',
-            '    }',
-            '    icon=""; wm="";',
-            '  }',
-            '\' /usr/share/applications/*.desktop ~/.local/share/applications/*.desktop 2>/dev/null'
-        ].join(' ')
-    }
-
-    function indexIconLine(path) {
-        var value = String(path || "").trim()
-        if (value.length === 0) return
-
-        if (value.indexOf("MAP:") === 0) {
-            var parts = value.slice(4).split("\t")
-            if (parts.length >= 2) {
-                var cls = parts[0].trim().toLowerCase()
-                var iconTarget = parts[1].trim()
-                if (cls.length > 0 && iconTarget.length > 0) {
-                    root.pendingDesktopMap[cls] = iconTarget
-                }
-            }
-            return
-        }
-
-        var slash = value.lastIndexOf("/")
-        var file = slash >= 0 ? value.slice(slash + 1) : value
-        var dot = file.lastIndexOf(".")
-        var name = dot > 0 ? file.slice(0, dot).toLowerCase() : file.toLowerCase()
-        if (name.length > 0 && root.pendingIconIndex[name] === undefined) {
-            root.pendingIconIndex[name] = value
-        }
-    }
-
-    Process {
-        id: iconIndexScan
-        command: ["bash", "-c", root.iconIndexScanCommand()]
-        stdout: SplitParser { onRead: function(line) { root.indexIconLine(line) } }
-        onStarted: {
-            root.pendingIconIndex = ({})
-            root.pendingDesktopMap = ({})
-        }
-        onExited: {
-            root.iconIndex = root.pendingIconIndex
-            root.desktopMap = root.pendingDesktopMap
+    Connections {
+        target: IconIndex
+        function onIndexed() {
+            root.iconAnswers = ({})
             root.updateWorkspaces()
         }
     }
 
-    // Auto-reindex timer for newly installed apps or missing icons
+    // A window with no icon: its app may have just been installed.
     Timer {
-        id: autoReindexTimer
+        id: missingIconTimer
         interval: 1000
-        repeat: false
-        onTriggered: {
-            if (!iconIndexScan.running) {
-                iconIndexScan.running = true
-            }
-        }
+        onTriggered: IconIndex.scan()
     }
 
     function lookupIcon(name) {
+        var asked = String(name || "")
+        var answer = root.iconAnswers[asked]
+        if (typeof answer !== "string") {
+            answer = root.findIcon(asked)
+            root.iconAnswers[asked] = answer
+        }
+        return answer
+    }
+
+    function findIcon(name) {
         var rawKey = String(name || "").trim()
         if (rawKey.length === 0) return ""
         if (rawKey.indexOf("file://") === 0 || rawKey.indexOf("image://") === 0) return rawKey
@@ -140,14 +85,14 @@ Scope {
         var key = rawKey.toLowerCase()
 
         // 1. Direct match in icon file index
-        if (root.iconIndex[key]) return "file://" + root.iconIndex[key]
+        if (IconIndex.foldedFiles[key]) return "file://" + IconIndex.foldedFiles[key]
 
         // 2. Desktop file mapping (e.g. helium -> helium-browser, zen -> /path/to/icon)
-        if (root.desktopMap[key]) {
-            var mapped = root.desktopMap[key]
+        if (IconIndex.entryIcons[key]) {
+            var mapped = IconIndex.entryIcons[key]
             if (mapped.charAt(0) === "/") return "file://" + mapped
             var mappedLower = mapped.toLowerCase()
-            if (root.iconIndex[mappedLower]) return "file://" + root.iconIndex[mappedLower]
+            if (IconIndex.foldedFiles[mappedLower]) return "file://" + IconIndex.foldedFiles[mappedLower]
             var themedMapped = Quickshell.iconPath(mapped, true)
             if (themedMapped && themedMapped.length > 0) return themedMapped
         }
@@ -161,11 +106,11 @@ Scope {
         for (var s = 0; s < suffixes.length; s++) {
             var suff = suffixes[s]
             var withSuff = key + suff
-            if (root.iconIndex[withSuff]) return "file://" + root.iconIndex[withSuff]
-            if (root.desktopMap[withSuff]) {
-                var mapSuff = root.desktopMap[withSuff]
+            if (IconIndex.foldedFiles[withSuff]) return "file://" + IconIndex.foldedFiles[withSuff]
+            if (IconIndex.entryIcons[withSuff]) {
+                var mapSuff = IconIndex.entryIcons[withSuff]
                 if (mapSuff.charAt(0) === "/") return "file://" + mapSuff
-                if (root.iconIndex[mapSuff.toLowerCase()]) return "file://" + root.iconIndex[mapSuff.toLowerCase()]
+                if (IconIndex.foldedFiles[mapSuff.toLowerCase()]) return "file://" + IconIndex.foldedFiles[mapSuff.toLowerCase()]
             }
             var themedSuff = Quickshell.iconPath(withSuff, true)
             if (themedSuff && themedSuff.length > 0) return themedSuff
@@ -173,11 +118,11 @@ Scope {
             // If key already ends with suffix, try stripping it
             if (key.length > suff.length && key.slice(-suff.length) === suff) {
                 var stripped = key.slice(0, -suff.length)
-                if (root.iconIndex[stripped]) return "file://" + root.iconIndex[stripped]
-                if (root.desktopMap[stripped]) {
-                    var mapStrip = root.desktopMap[stripped]
+                if (IconIndex.foldedFiles[stripped]) return "file://" + IconIndex.foldedFiles[stripped]
+                if (IconIndex.entryIcons[stripped]) {
+                    var mapStrip = IconIndex.entryIcons[stripped]
                     if (mapStrip.charAt(0) === "/") return "file://" + mapStrip
-                    if (root.iconIndex[mapStrip.toLowerCase()]) return "file://" + root.iconIndex[mapStrip.toLowerCase()]
+                    if (IconIndex.foldedFiles[mapStrip.toLowerCase()]) return "file://" + IconIndex.foldedFiles[mapStrip.toLowerCase()]
                 }
                 var themedStrip = Quickshell.iconPath(stripped, true)
                 if (themedStrip && themedStrip.length > 0) return themedStrip
@@ -372,14 +317,14 @@ Scope {
         var appInfo = root.resolveAppInfo(appClass, rt.title || "", initialTitle)
 
         // A class with no icon gets one rescan (it may have just been
-        // installed). One that still has none afterwards is not retried:
-        // every scan ends in updateWorkspaces(), so a window without an icon
-        // used to rescan every second for as long as it was open. Opening a
-        // window still rescans (handleEvent).
+        // installed). One that still has none afterwards is not retried until
+        // another window of it opens (handleEvent): every scan ends in
+        // updateWorkspaces(), so a window without an icon used to rescan
+        // every second for as long as it was open.
         var missKey = String(appClass || "")
         if ((!appInfo.iconUrl || appInfo.iconUrl.length === 0) && !root.iconRescanTried[missKey]) {
             root.iconRescanTried[missKey] = true
-            if (!iconIndexScan.running && !autoReindexTimer.running) autoReindexTimer.restart()
+            if (!IconIndex.scanning && !missingIconTimer.running) missingIconTimer.restart()
         }
 
         return {
@@ -430,16 +375,12 @@ Scope {
             if (id <= 0 || seen[id]) continue
             var tops = w.toplevels ? w.toplevels.values : []
             if (tops.length > 0) {
-                var otherTops = []
-                for (var m = 0; m < tops.length; m++) {
-                    var ot = root.formatToplevel(tops[m])
-                    if (ot) otherTops.push(ot)
-                }
+                // Its pill shows how many windows it has, not which.
                 list.push({
                     id: id,
                     isActive: false,
-                    toplevels: otherTops,
-                    count: otherTops.length
+                    toplevels: [],
+                    count: tops.length
                 })
                 seen[id] = true
             }
@@ -447,6 +388,17 @@ Scope {
 
         // Sort ascending by Workspace ID
         list.sort(function(a, b) { return a.id - b.id })
+
+        // A new list makes every pill and icon again. A workspace switch
+        // refreshes three times in its first 200 ms, as the bar slides in, and
+        // the later ones mostly find what the first did: the list is replaced
+        // only when the bar would draw something else.
+        var drawn = JSON.stringify(list.map(function (entry) {
+            return [entry.id, entry.isActive, entry.count,
+                entry.toplevels.map(function (t) { return [t.iconUrl, t.glyph] })]
+        }))
+        if (drawn === root.workspacesDrawn) return
+        root.workspacesDrawn = drawn
         root.workspacesData = list
     }
 
@@ -467,8 +419,11 @@ Scope {
                 if (addr.length > 0 && cls.length > 0) {
                     root.windowClassByAddress[addr] = cls
                 }
+                // Another window of a class with no icon: look again. One
+                // that has its icon needs no scan, and an app that was just
+                // installed brings one of its own (IconIndex).
+                delete root.iconRescanTried[cls]
             }
-            autoReindexTimer.restart()
         }
 
         // Hidden, the bar draws nothing, so a burst of events gets one
@@ -567,7 +522,6 @@ Scope {
     }
 
     Component.onCompleted: {
-        iconIndexScan.running = true
         Hyprland.refreshWorkspaces()
         Hyprland.refreshToplevels()
         root.updateWorkspaces()
@@ -581,8 +535,12 @@ Scope {
             // The bar's state, read through this one property: qmllint
             // counts every read of an id outside this delegate.
             readonly property var island: root
-            screen: modelData
+            screen: panelWindow.modelData.screen
             visible: panelWindow.island.hudVisible || islandReveal.value > 0 || repel.busy
+
+            // Going out, it stays on the screen it is on; see BarVariants.
+            readonly property bool leaving: panelWindow.visible && !islandReveal.shown
+            onLeavingChanged: panelWindow.modelData.leaving = panelWindow.leaving
 
             anchors.top: true
             anchors.bottom: true
@@ -628,8 +586,9 @@ Scope {
                     target: contentRow.implicitWidth + Theme.rounding + Theme.spacing * 4 + Theme.borderWidth
                 }
 
-                HoverHandler {
+                IslandHover {
                     id: cardHover
+                    around: panelWindow
                     onHoveredChanged: panelWindow.island.hovered = cardHover.hovered
                 }
 
@@ -697,7 +656,7 @@ Scope {
                                                     anchors.centerIn: parent
                                                     width: 18
                                                     height: 18
-                                                    source: modelData.iconUrl || root.resolveAppInfo(modelData.appClass, modelData.title, modelData.initialTitle).iconUrl
+                                                    source: modelData.iconUrl
                                                     visible: status === Image.Ready
                                                     sourceSize.width: 18
                                                     sourceSize.height: 18
@@ -707,7 +666,8 @@ Scope {
 
                                                 Text {
                                                     anchors.centerIn: parent
-                                                    visible: !appImg.visible
+                                                    // Not while the icon loads: it would flash.
+                                                    visible: appImg.status === Image.Null || appImg.status === Image.Error
                                                     text: modelData.glyph && modelData.glyph.length > 0 ? modelData.glyph : "󰀻"
                                                     color: Theme.brand
                                                     font.family: Theme.fontFamily

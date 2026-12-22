@@ -307,7 +307,7 @@ Scope {
             required property var modelData
 
             visible: root.active || settleTimer.running || hideAnim.running
-            screen: modelData
+            screen: panel.modelData.screen
 
             anchors {
                 top: true
@@ -325,10 +325,10 @@ Scope {
             // Completely empty input region ensures 100% click-through
             mask: Region {}
 
-            readonly property real screenX: modelData ? modelData.x : 0
-            readonly property real screenY: modelData ? modelData.y : 0
-            readonly property real screenW: modelData ? modelData.width : 1920
-            readonly property real screenH: modelData ? modelData.height : 1080
+            readonly property real screenX: panel.screen ? panel.screen.x : 0
+            readonly property real screenY: panel.screen ? panel.screen.y : 0
+            readonly property real screenW: panel.screen ? panel.screen.width : 1920
+            readonly property real screenH: panel.screen ? panel.screen.height : 1080
 
             readonly property real localX: root.cursorX - screenX
             readonly property real localY: root.cursorY - screenY

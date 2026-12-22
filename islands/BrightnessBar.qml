@@ -158,10 +158,13 @@ Scope {
         PanelWindow {
             id: panelWindow
             required property var modelData
-            screen: modelData
-            // Mapped until the pill is back in the edge. A window built for
-            // another monitor while the HUD is up starts with it in place.
+            screen: panelWindow.modelData.screen
+            // Mapped until the pill is back in the edge.
             visible: !root.hideBar || islandReveal.value > 0 || repel.busy
+
+            // Going out, it stays on the screen it is on; see BarVariants.
+            readonly property bool leaving: panelWindow.visible && !islandReveal.shown
+            onLeavingChanged: panelWindow.modelData.leaving = panelWindow.leaving
 
             // The whole screen, like the volume bar, though the pill is all
             // there is in it: the windows beside the pill give way as it

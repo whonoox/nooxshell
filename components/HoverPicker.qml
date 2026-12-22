@@ -220,8 +220,9 @@ Scope {
                     travel: panel.side ? card.width : card.height
                 }
 
-                HoverHandler {
+                IslandHover {
                     id: cardHover
+                    around: panel
                     onHoveredChanged: panel.owner.hovered = cardHover.hovered
                 }
 

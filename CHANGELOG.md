@@ -55,6 +55,25 @@ one in `manifest.json`.
 
 ### Changed
 
+- The shell does less work while something moves. An island's outline is
+  one path, made once a frame, where it was nine shapes (eight of them
+  hidden) and a rebuild for every point in them that moved. What is
+  drawn is the same, to the pixel.
+- Moving the focus to another monitor no longer stops the shell. The
+  eight islands that follow the focus were torn down and built again on
+  the monitor it went to, a good part of a frame just as the workspaces
+  bar was to slide in. Each is now one window that goes from screen to
+  screen. An island on its way out finishes on the screen it was on.
+- The menu and the workspaces bar share one scan of the app icons. Each
+  made its own, and the bar made one more a second after every window
+  that opened, reading some eight thousand lines on the thread that
+  draws. There is now one at the start, one when the app list changes,
+  and one when a window opens whose app has no icon; its list is about
+  a thousand lines, read in one piece.
+- The workspaces bar draws its pills and icons again only when they
+  change. A workspace switch did it three times in its first fifth of a
+  second. An icon that is still loading leaves its place empty rather
+  than showing the stand-in for a moment.
 - The wallpaper and theme pickers open in about half the time. A grid
   card used to load the whole picture behind it (a 5K background, a
   full-screen preview), Qt decodes those one at a time, and the grid
@@ -135,6 +154,13 @@ one in `manifest.json`.
 - An island closed while it is expanded (Wi-Fi, Bluetooth, volume) goes
   back into the edge in one motion. It used to shrink to its small size
   first and leave after that.
+
+### Fixed
+
+- An island no longer stays on screen for good after the focus goes to
+  another monitor with the pointer on it. The volume, workspaces and
+  toggles islands waited for a pointer that had left with their window;
+  time and battery had a guard of their own. All of them now share one.
 
 ## [1.1.0] — 2026-12-10
 
