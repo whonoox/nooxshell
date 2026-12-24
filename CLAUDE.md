@@ -1,7 +1,10 @@
 # nooxshell, Wolayta edition
 
-**This is a fork** (branch `wolayta`). It changes how the shell is drawn, not what it does, so keep the differences where they are and an
-upstream change merges:
+**This is a skin, on a branch of its own** (`wolayta`, begun from `nightly`
+at `18fe724`). It changes how the shell is drawn, not what it does. Features
+land on `nightly` and come here with `git merge nightly`; the look stays
+here and is never merged back. Keep the differences where they are, so that
+those merges stay easy:
 
 - `ScoopContour.outlinePath()` still describes arcs and lines as upstream
   does; `woven()` turns them into stairs. The border is `Theme.thread`,
@@ -14,9 +17,14 @@ upstream change merges:
   its content off the band with `scoop.hemRoom`.
 - `rounding` is the islands' only; Hyprland gets `window_rounding` and
   `window_border`, read in both `Theme.qml` and the Hyprland module.
+- Hoox stands on the thread: `base` in `islands/Hoox.qml` is its width, and
+  `Ground.spans` gets no rim, as an island's border is opaque here. His
+  bubble is a `Plate`.
+- `theme/wolayta` is the Omarchy theme that goes with it. It is not in the
+  manifest's file lists: `install.sh --theme` copies it (`theme.src`), and
+  `src/weave.py` draws its wallpapers.
 - Where the text below speaks of round corners, the near-invisible border or
   `ScoopShape`, this section wins.
-
 
 A floating-island desktop shell for **Omarchy**, built on **Quickshell**. It
 layers scoop-shaped islands over the stock Omarchy desktop, follows the live
@@ -37,13 +45,13 @@ one-line installer ships. At 1.1.0 the two were the same commit, and
 release fast-forwards `master` to `nightly` and tags it; never commit to
 `master` directly. Branch blitz work from `nightly`.
 
-**Scale:** 47 QML files (~20.4k lines: `shell.qml` and 46 in `islands/`,
-`components/`, `services/` and `dev/`), 12 JS modules in `models/` (~2.4k
-lines, one of them generated), a 783-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
-`uninstall.sh` (550 lines), Hyprland Lua (997 lines), 13 command shims, 10
+**Scale:** 49 QML files (~20.7k lines: `shell.qml` and 48 in `islands/`,
+`components/`, `services/` and `dev/`), 13 JS modules in `models/` (~2.5k
+lines, one of them generated), a 789-line `bin/nooxshell` CLI, `install.sh` (1536 lines) and
+`uninstall.sh` (550 lines), Hyprland Lua (1008 lines), 13 command shims, 10
 helpers in `bin/` (9 scripts and one binary), one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
 `bin/cursor-tracker`) and one shader for Hyprland (`components/repel.frag`, shipped as
-source). The manifest installs 172 files: 155 `files` entries
+source). The manifest installs 175 files: 158 `files` entries
 plus `fonts` (2), `shims` (13), `hypr.module`, and `cli`.
 
 **Do not touch:** `fonts/NooxFont-Regular.ttf` is modified in the working tree.
@@ -157,7 +165,7 @@ QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural change
 ## The install manifest is the source of truth
 
 `install.sh` installs the `{src, dest}` entries of five manifest sections:
-`files` (155; `config.toml` has `preserve: true`), `fonts`, `shims` (with
+`files` (158; `config.toml` has `preserve: true`), `fonts`, `shims` (with
 `mode`), `hypr.module`, and `cli`. It fails on a `src` that is not a regular
 file. It also removes `retiredShims` and `retiredFiles`, edits
 `~/.config/hypr/hyprland.lua` (`hypr.require`) and
@@ -474,7 +482,7 @@ lint_cats > /tmp/lint-after.txt && diff /tmp/lint-before.txt /tmp/lint-after.txt
 srcs() { jq -r '[.files[].src, .fonts[].src, .shims[].src, .hypr.module.src, .cli.src][]' manifest.json; }
 srcs | while read -r f; do [ -f "$f" ] || echo "manifest missing: $f"; done
 # tracked files that ship nowhere (expected: docs, src, system, scripts, top-level docs)
-comm -13 <(srcs | sort) <(git ls-files | sort) | grep -vE '^(docs/|src/|system/|shims/README\.md$|README\.md$|QUICKSHELL_ARCHITECTURE\.md$|CLAUDE\.md$|CHANGELOG\.md$|install\.sh$|uninstall\.sh$|manifest\.json$|\.gitignore$)' || echo unlisted-ok
+comm -13 <(srcs | sort) <(git ls-files | sort) | grep -vE '^(docs/|src/|system/|theme/|shims/README\.md$|README\.md$|QUICKSHELL_ARCHITECTURE\.md$|CLAUDE\.md$|CHANGELOG\.md$|install\.sh$|uninstall\.sh$|manifest\.json$|\.gitignore$)' || echo unlisted-ok
 # a retired path must never be a current dest (prints nothing)
 comm -12 <(jq -r '.retiredFiles[]' manifest.json | sort) \
   <(jq -r '[.files[].dest, .fonts[].dest, .shims[].dest, .hypr.module.dest, .cli.dest][]' manifest.json | sort)

@@ -22,7 +22,7 @@ Addis Ketema).
 
 ![The Wolayta edition: the clock and the menu over a woven dusk](docs/screenshots/wolayta.webp)
 
-This is a fork of nooxshell, drawn like a dunguza, the red, yellow and
+This is a skin of nooxshell, on a branch of its own (`wolayta`), drawn like a dunguza, the red, yellow and
 black cloth of Wolayta and the Gamo highlands. Everything below still
 holds: the same islands, keys, commands and settings.
 

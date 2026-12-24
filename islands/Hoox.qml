@@ -110,12 +110,13 @@ Scope {
         return is("fullscreen") || !is("maximized")
     }
     readonly property var edges: Ground.allowed(Theme.companionEdges)
-    // Something docked to the edge, such as Omarchy's bar: he walks on it.
+    // The thread round the screen (RoundedOverlay), and under it anything
+    // docked to the edge, such as Omarchy's bar: he walks on them.
     readonly property real base: {
         const all = monitor && monitor.lastIpcObject ? monitor.lastIpcObject.reserved : null
-        if (!all || all.length < 4) return 0
+        if (!all || all.length < 4) return Theme.borderWidth
         const own = { left: all[0], top: all[1], right: all[2], bottom: all[3] }[edge]
-        return own > 0 && own <= 64 ? own : 0
+        return (own > 0 && own <= 64 ? own : 0) + Theme.borderWidth
     }
 
     // ------------------------------------------------------------------
@@ -141,7 +142,9 @@ Scope {
             const ledge = Companion.ledges[i]
             if (ledge.last.width > 0 && ledge.screenName === name) boxes.push.apply(boxes, ledge.boxes())
         }
-        root.spans = Ground.spans(root.edge, boxes, root.wide, root.tall, Theme.borderWidth)
+        // No rim: an island's border is thread here, opaque and drawn over
+        // him, so he stands on the outside of it and not on the fill.
+        root.spans = Ground.spans(root.edge, boxes, root.wide, root.tall, 0)
     }
 
     Connections {

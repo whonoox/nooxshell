@@ -116,7 +116,7 @@ Item {
 
     // His bubble: over his head on the bottom edge, under it on the top
     // one, and on the sides past his nose, where there is room for a line.
-    Rectangle {
+    Plate {
         id: bubble
         readonly property bool upright: root.angle === 0 || root.angle === 180
         readonly property point head: root.spot(17, root.strip.h + 5)
