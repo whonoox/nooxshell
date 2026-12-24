@@ -87,7 +87,7 @@ Scope {
             // ================================================================
             // Simulated Display Frame (Matches user sketch perimeter)
             // ================================================================
-            Rectangle {
+            Plate {
                 id: displayFrame
                 anchors.centerIn: parent
                 width: 900
@@ -317,7 +317,7 @@ Scope {
                 // ============================================================
                 // CENTER CONTROL & VERIFICATION CARD
                 // ============================================================
-                Rectangle {
+                Plate {
                     anchors.centerIn: parent
                     width: 480
                     height: 310
@@ -356,7 +356,7 @@ Scope {
                             Item { Layout.fillWidth: true }
 
                             // Close Button
-                            Rectangle {
+                            Plate {
                                 width: 28
                                 height: 28
                                 radius: 14
@@ -382,10 +382,8 @@ Scope {
                             }
                         }
 
-                        Rectangle {
+                        Stitch {
                             Layout.fillWidth: true
-                            height: 1
-                            color: Theme.selection
                         }
 
                         // Panel Color Presets (White / Light Grey / Accent / Dark)
@@ -408,7 +406,7 @@ Scope {
                                     { label: "Dark", val: String(Theme.bgc) }
                                 ]
 
-                                Rectangle {
+                                Plate {
                                     required property var modelData
                                     width: 74
                                     height: 26
@@ -451,7 +449,7 @@ Scope {
                             Repeater {
                                 model: [16, 20, 24, 28]
 
-                                Rectangle {
+                                Plate {
                                     required property int modelData
                                     width: 44
                                     height: 26

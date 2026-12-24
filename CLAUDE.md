@@ -1,4 +1,22 @@
-# nooxshell
+# nooxshell, Wolayta edition
+
+**This is a fork** (branch `wolayta`). It changes how the shell is drawn, not what it does, so keep the differences where they are and an
+upstream change merges:
+
+- `ScoopContour.outlinePath()` still describes arcs and lines as upstream
+  does; `woven()` turns them into stairs. The border is `Theme.thread`,
+  opaque, and `RoundedOverlay` draws the frame it joins.
+- `Plate` stands in for a `Rectangle` with a `radius` (any radius above 0 is
+  a notched corner; `mark` is the bar on a chosen row), `Stitch` for a 1 px
+  divider. Use them for new controls. Small round dots stay `Rectangle`s.
+- `ScoopV2` draws the `Hem` by itself on any top or bottom island deep
+  enough. An island that opens adds `Theme.hemDepth` to its depth and keeps
+  its content off the band with `scoop.hemRoom`.
+- `rounding` is the islands' only; Hyprland gets `window_rounding` and
+  `window_border`, read in both `Theme.qml` and the Hyprland module.
+- Where the text below speaks of round corners, the near-invisible border or
+  `ScoopShape`, this section wins.
+
 
 A floating-island desktop shell for **Omarchy**, built on **Quickshell**. It
 layers scoop-shaped islands over the stock Omarchy desktop, follows the live
@@ -82,7 +100,7 @@ components/               shared pieces; `import qs.components`
   IslandHover.qml         the pointer on an island (a HoverHandler that lets go when its window does)
   TwinDismiss.qml         click-to-close overlays on the other monitors while a panel is open
                           (Wi-Fi, Bluetooth, volume, battery, notification history)
-  ScoopV2 / ScoopContour / ScoopShape.qml   island geometry; ScoopV2.offset draws the screen edge
+  ScoopV2 / ScoopContour.qml   island geometry; ScoopV2.offset draws the screen edge
                           swelling out to an island that is on its way in or out
   Spring.qml              a value on a damped spring (bind target, read value); frame-stepped,
                           keeps its velocity, runs only while it moves

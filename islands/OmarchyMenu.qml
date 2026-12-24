@@ -1725,10 +1725,10 @@ Scope {
                 held: !islandReveal.shown
                 target: {
                     if (root.dmenuActive && root.mode === "input")
-                        return root.contentMargin + root.bottomInset + root.headerHeight + 2
+                        return root.contentMargin + root.bottomInset + root.headerHeight + 2 + Theme.hemDepth
                     if (root.dmenuActive && root.dmenuMaxHeight > 0)
-                        return Math.min(root.cardHeight, root.dmenuMaxHeight)
-                    return root.cardHeight
+                        return Math.min(root.cardHeight, root.dmenuMaxHeight) + Theme.hemDepth
+                    return root.cardHeight + Theme.hemDepth
                 }
             }
 
@@ -1833,7 +1833,7 @@ Scope {
                 // Aligns to the painted card edge, not the oversized item box.
                 anchors.leftMargin: Theme.rounding + Theme.borderWidth + root.contentMargin
                 anchors.rightMargin: Theme.rounding + Theme.borderWidth + root.contentMargin
-                anchors.topMargin: root.contentMargin
+                anchors.topMargin: root.contentMargin + Theme.hemDepth
                 anchors.bottomMargin: root.bottomInset
                 spacing: root.contentSpacing
                 opacity: cardScoop.contentOpacity
@@ -1848,7 +1848,7 @@ Scope {
                         anchors.fill: parent
                         spacing: Theme.spacing
 
-                        Rectangle {
+                        Plate {
                             id: backButton
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 28
@@ -1873,7 +1873,7 @@ Scope {
                             }
                         }
 
-                        Rectangle {
+                        Plate {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 34
                             radius: 8
@@ -1928,10 +1928,8 @@ Scope {
                     }
                 }
 
-                Rectangle {
+                Stitch {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    color: Theme.selection
                     visible: !(root.dmenuActive && root.mode === "input")
                 }
 
@@ -1961,14 +1959,13 @@ Scope {
                             height: section === "drilldown" ? root.dividerHeight : 0
                             visible: section === "drilldown"
 
-                            Rectangle {
+                            Stitch {
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.leftMargin: 6
                                 anchors.rightMargin: 6
                                 anchors.verticalCenter: parent.verticalCenter
-                                height: 1
-                                color: Theme.selection
+                                height: 2
                             }
                         }
                     }
@@ -2014,7 +2011,7 @@ Scope {
                             width: emojiGrid.cellWidth
                             height: emojiGrid.cellHeight
 
-                            Rectangle {
+                            Plate {
                                 anchors.fill: parent
                                 anchors.margins: root.rowSpacing / 2
                                 radius: 6
@@ -2077,7 +2074,7 @@ Scope {
                     Component {
                         id: rowDelegate
 
-                        Rectangle {
+                        Plate {
                             id: rowItem
                             required property int index
                             required property string itemId
@@ -2100,8 +2097,7 @@ Scope {
                             height: root.gridMode ? root.baseRowHeight : root.rowHeightForDetail(rowItem.detail)
                             radius: 6
                             color: rowItem.hasCursor ? Theme.selectedFill : "transparent"
-                            border.color: Theme.selectedBorder
-                            border.width: rowItem.hasCursor ? Theme.selectedBorderWidth : 0
+                            mark: rowItem.hasCursor
 
                             RowLayout {
                                 anchors.fill: parent

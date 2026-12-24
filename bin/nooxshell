@@ -702,7 +702,13 @@ cmd_update() {
     if [[ -n $(git -C "$repo" status --porcelain) ]]; then
       warn "uncommitted changes in $repo; commit or stash them before updating"
     fi
-    git -C "$repo" pull --ff-only || fail "git pull failed in $repo"
+    # A branch that follows nothing (a fork kept on this machine) has
+    # nothing to pull: what is in the tree is the newest there is.
+    if git -C "$repo" rev-parse --abbrev-ref '@{upstream}' >/dev/null 2>&1; then
+      git -C "$repo" pull --ff-only || fail "git pull failed in $repo"
+    else
+      echo "nooxshell: this branch of $repo follows no remote; installing it as it is"
+    fi
   else
     echo "nooxshell: $repo is not a git checkout; skipping pull"
   fi

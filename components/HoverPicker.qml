@@ -183,14 +183,16 @@ Scope {
                 readonly property real gap: Theme.spacing / 2
                 // The side islands keep their content this far from the
                 // scoop's caps.
-                readonly property real capMargin: Theme.rounding + Theme.spacing * 2
+                readonly property real capMargin: Theme.sidePanelPad
 
                 // In the corner there is a flare on one side of the row, in
                 // the middle of an edge one on each. The row keeps
-                // Theme.platePad from each end of the island's inside, as it
-                // does across it.
+                // Theme.plateEndPad from an end of the island's inside, more than
+                // across it: the corner steps in there. In the corner of the
+                // screen its other end has none.
                 readonly property real rowWidth: panel.count * card.buttonSize
-                    + Math.max(0, panel.count - 1) * card.gap + 2 * Theme.platePad
+                    + Math.max(0, panel.count - 1) * card.gap
+                    + Theme.plateEndPad + (panel.foot ? Theme.plateEndPad : Theme.platePad)
                 width: panel.side
                     ? Theme.sidePanelWidth
                     : panel.foot

@@ -24,7 +24,11 @@ QtObject {
     // Primary Accents
     property color accent: "#82FB9C"
     property color brand: accent
-    readonly property color brandBgc: Qt.rgba(accent.r, accent.g, accent.b, isLight ? 0.2 : 0.25)
+    // What a meter's empty bar is filled with: the orange that red and
+    // yellow yarn make side by side, thinned to the brown of the hide a
+    // shield is cut from. A quarter of the accent, as nooxshell has it, is
+    // a sour olive when the accent is this yellow.
+    readonly property color brandBgc: mix(bgc, orange, isLight ? 0.25 : 0.32)
 
     // Full Palette Colors
     property color red: "#50f872"
@@ -70,19 +74,42 @@ QtObject {
     // switch that is on, a Connect button) keeps that fill, and the plate
     // shows as a halo around it instead; see components/SelectionHalo.qml.
     readonly property color selectedFill: selection
-    readonly property color selectedBorder: darkForeground
-    readonly property real selectedBorderWidth: 1
+    readonly property color selectedBorder: thread
+    readonly property real selectedBorderWidth: 2
     readonly property real selectedHaloPad: spacing / 2
     // The plate under an icon in a bar (the hover pickers, the toggles):
     // plateSize square, the width of the side islands' meters, and rounded
     // as the meters' ends are, a little rounder than the island's own
     // corner seen from platePad inside it. Across a bar it keeps platePad
     // from the island's inside on both sides, the screen's edge included,
-    // and the plate at a bar's end keeps as much from that. Every bar is
+    // and the plate at a bar's end plateEndPad from that. Every bar is
     // deep enough for one (see topIslandHeight).
     readonly property int plateSize: 34
     readonly property real platePad: (topIslandHeight - borderWidth - plateSize) / 2
+    // At a bar's ends it stands off by the depth of the corner's step more.
+    readonly property real plateEndPad: platePad + 2 * check
     readonly property real plateRadius: Math.max(4, rounding - spacing)
+
+    // The cloth (Wolayta edition). A dunguza is woven from three yarns, red
+    // and yellow on black, and the shell is drawn with the same three:
+    //   thread     the yellow: the line that runs round the screen and steps
+    //              around every island, the bar beside a chosen row
+    //   weft       the red: the checks of a hem
+    //   stitch     the red held back: the dashed seam between two parts of a
+    //              panel, where nooxshell has a hairline
+    // They come from the theme, so another Omarchy theme is another cloth.
+    readonly property color thread: accent
+    readonly property color weft: red
+    readonly property color stitch: mix(red, bgc, 0.5)
+    function mix(a, b, t) {
+        return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1)
+    }
+    // A check of the hem, and the notch cut out of each corner of a control
+    // (components/Plate.qml): one size, so the small steps answer each other
+    // and the big ones of the islands' corners, which are twice that.
+    readonly property int check: 4
+    // The hem is three checks deep, with one more left clear above it.
+    readonly property int hemDepth: 4 * check
 
     // Shades and tints that carry no theme colour of their own.
     //   hairline   the near-invisible scoop border Hyprland's X-Ray blur
@@ -147,11 +174,14 @@ QtObject {
     // rhythm. It is kept even (gaps_in has to be a whole pixel) and within
     // minGaps-maxGaps; see clampGaps.
     //
-    // rounding comes from config.toml and is pushed to Hyprland's
-    // decoration:rounding, so window corners follow the islands. It is
-    // capped at unit: the panels are laid out so their scoops fit at any
+    // rounding comes from config.toml: how far in the stepped corners of the
+    // islands cut. It is capped at unit: the panels are laid out so their scoops fit at any
     // radius up to it, and a wider curve would outgrow the content.
     property int rounding: 20
+    // window_rounding in config.toml: the windows' own corners, which do not
+    // step and so do not follow the islands'. Square by default, as cloth is
+    // cut.
+    property int windowRounding: 0
     // two_column_app_grid in config.toml: the apps menu two to a line, or
     // the single list every other menu uses.
     property bool twoColumnAppGrid: true
@@ -164,6 +194,12 @@ QtObject {
     // of hideDelay (1.5s of the default 3.5s).
     property real workspaceHideFactor: 1500 / 3500
     readonly property int workspaceHideDelay: Math.max(100, Math.round(hideDelay * workspaceHideFactor))
+
+    // day_names in config.toml: "wolaytta", or "system" for the day in the
+    // system's language. ethiopian_date: the date in the Ethiopian calendar
+    // under the other one. Both on the opened time island.
+    property string dayNames: "wolaytta"
+    property bool ethiopianDate: true
 
     // Hover to open: the strips on the screen edges that open an island
     // when the pointer rests on them (components/HotZone.qml). hover_open
@@ -287,7 +323,7 @@ QtObject {
     readonly property int topIslandHeight: Math.max(Math.ceil(titleLineHeight) + unit + borderWidth, sidePanelWidth)
     // The battery, volume and brightness panels share one height: four
     // bars of sideSegmentHeight, each with a gap, and one readout line,
-    // plus the flares above and below (rounding + 2 * spacing each) and
+    // plus the flares above and below (sidePanelPad each) and
     // room for the scoop's edge caps.
     readonly property int sideSegmentHeight: 18
     // Their width: a plateSize column of bars, the spacing on the inner
@@ -296,7 +332,10 @@ QtObject {
     // island does.
     readonly property int sidePanelWidth: plateSize + spacing + 2 * borderWidth
     readonly property int sidePanelHeight: 4 * (sideSegmentHeight + spacing / 2) + Math.ceil(titleLineHeight)
-        + 2 * (rounding + spacing * 2) + 2 * scoopCapOverhang
+        + 2 * sidePanelPad + 2 * scoopCapOverhang
+    // From the panel's end to its column: past the flare, and two checks
+    // more than a round corner needed, which a stepped one cuts deeper into.
+    readonly property real sidePanelPad: rounding + spacing * 2 + 2 * check
     property TextMetrics titleCaps: TextMetrics {
         font.family: root.displayFont
         font.pixelSize: root.titleSize
@@ -366,6 +405,9 @@ QtObject {
         // A missing or unreadable value keeps the default (true).
         root.hoverOpen = String(d.hover_open || "").toLowerCase() !== "false"
 
+        root.dayNames = String(d.day_names || "").toLowerCase() === "system" ? "system" : "wolaytta"
+        root.ethiopianDate = String(d.ethiopian_date || "").toLowerCase() !== "false"
+
         // 0-1. Missing or unreadable keeps 0.45.
         var bounce = parseFloat(d.bounce)
         root.bounce = isFinite(bounce) ? Math.min(1, Math.max(0, bounce)) : 0.45
@@ -407,8 +449,11 @@ QtObject {
         if (isFinite(r) && r >= 0) {
             r = Math.min(r, root.unit)
             root.rounding = r
-            decoration.push("rounding = " + r)
         }
+        // Missing or unreadable is 0, as in the Hyprland module.
+        var wr = parseInt(d.window_rounding, 10)
+        root.windowRounding = isFinite(wr) && wr >= 0 ? Math.min(wr, root.unit) : 0
+        decoration.push("rounding = " + root.windowRounding)
 
         // How see-through windows are, focused and not: 0.3-1, 1 for solid.
         // Missing or unreadable is 0.87.
@@ -419,8 +464,12 @@ QtObject {
         var g = clampGaps(parseInt(d.gaps, 10)) || 4
         root.borderWidth = g
 
+        // Missing or unreadable is the default 2, as in the Hyprland module.
+        var wb = parseInt(d.window_border, 10)
+        wb = isFinite(wb) && wb >= 0 ? Math.min(6, wb) : 2
+
         Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { " + decoration.join(", ")
-            + " }, general = { gaps_in = " + (g / 2) + ", gaps_out = " + g + " } })"])
+            + " }, general = { gaps_in = " + (g / 2) + ", gaps_out = " + g + ", border_size = " + wb + " } })"])
 
         // The windows' own motion is Hyprland's: its spring takes bounce,
         // and its wobble takes wobble (0-1; missing or unreadable is 0.5).

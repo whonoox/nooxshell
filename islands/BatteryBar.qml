@@ -399,8 +399,8 @@ Scope{
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
                     anchors.right: parent.right
-                    anchors.topMargin: Theme.rounding + Theme.spacing * 2
-                    anchors.bottomMargin: Theme.rounding + Theme.spacing * 2
+                    anchors.topMargin: Theme.sidePanelPad
+                    anchors.bottomMargin: Theme.sidePanelPad
                     anchors.rightMargin: Theme.borderWidth
                     width: Theme.sidePanelWidth - Theme.spacing - 2 * Theme.borderWidth
                     direction: FlexboxLayout.Column
@@ -408,17 +408,14 @@ Scope{
                     gap: Theme.spacing / 2
                     opacity: backgroundShape.contentOpacity
 
-                    Rectangle {
-                        topLeftRadius: Theme.rounding
-                        topRightRadius: Theme.rounding
-                        bottomLeftRadius: 4
-                        bottomRightRadius: 4
+                    Plate {
+                        radius: 4
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.highBattery ? Theme.brandBgc : Theme.brand
                         Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                     }
-                    Rectangle {
+                    Plate {
                         radius: 4
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -433,19 +430,16 @@ Scope{
                         font.weight: Theme.titleWeight
                         font.capitalization: Font.AllUppercase
                     }
-                    Rectangle {
+                    Plate {
                         radius: 4
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.lowBattery ? Theme.brandBgc : Theme.brand
                         Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                     }
-                    Rectangle {
+                    Plate {
                         id: batteryBottom
-                        topLeftRadius: 4
-                        topRightRadius: 4
-                        bottomLeftRadius: Theme.rounding
-                        bottomRightRadius: Theme.rounding
+                        radius: 4
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.criticalBattery ? Theme.danger : root.lowBattery ? Theme.caution : Theme.brand
@@ -517,26 +511,21 @@ Scope{
 
                         Repeater {
                             model: panelWindow.island.profiles
-                            delegate: Rectangle {
+                            delegate: Plate {
                                 id: profileButton
                                 required property var modelData
                                 required property int index
                                 readonly property bool current: PowerProfiles.profile === modelData.profile
-                                readonly property bool first: index === 0
-                                readonly property bool last: index === modelData.count - 1
 
                                 width: parent.width
                                 // The column's spacing: qmllint takes parent for the Repeater.
                                 height: (parent.height - Theme.spacing / 2 * (modelData.count - 1)) / modelData.count
-                                topLeftRadius: first ? Theme.rounding : 4
-                                topRightRadius: first ? Theme.rounding : 4
-                                bottomLeftRadius: last ? Theme.rounding : 4
-                                bottomRightRadius: last ? Theme.rounding : 4
+                                radius: 4
                                 readonly property bool selected: profileButton.modelData.island.selectedIndex === profileButton.index
 
                                 color: current ? Theme.brand : "transparent"
                                 border.width: current ? 0 : Theme.selectedBorderWidth
-                                border.color: Theme.tint(Theme.muted, 0.6)
+                                border.color: Theme.muted
                                 Behavior on color { ColorAnimation { duration: Theme.durationXs } }
 
                                 // The selection, for the arrow keys and the
@@ -545,12 +534,6 @@ Scope{
                                 SelectionHalo {
                                     id: halo
                                     active: profileButton.selected
-                                    // Concentric with each of the button's own
-                                    // corners, which differ top to bottom.
-                                    topLeftRadius: profileButton.topLeftRadius + halo.pad
-                                    topRightRadius: profileButton.topRightRadius + halo.pad
-                                    bottomLeftRadius: profileButton.bottomLeftRadius + halo.pad
-                                    bottomRightRadius: profileButton.bottomRightRadius + halo.pad
                                 }
 
                                 Text {

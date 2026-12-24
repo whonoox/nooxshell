@@ -19,9 +19,20 @@ Item {
     property real cornerRadius: Theme.rounding
     property real capRadius: Theme.scoopCapRadius
 
-    // Border attributes (X-Ray native compositor border: near-zero alpha for 0-blur see-through)
+    // The thread that edges the island.
     property real borderWidth: Theme.borderWidth
-    property color borderColor: Theme.hairline
+    property color borderColor: Theme.thread
+
+    // The hem: the checked band a dunguza cloth is finished with, along the
+    // island's far side, inside the thread. An open panel has one, a bar is
+    // too shallow for it, and which of the two this is follows from its
+    // depth alone: so it stays on a panel that is leaving, whose size is
+    // held, and comes and goes as a bar opens into a panel and back. An
+    // island that opens adds Theme.hemDepth to its depth, and keeps its
+    // content off the band with hemRoom.
+    readonly property bool hemmed: upright && !ell
+        && fullDepth - d - (centred ? 0 : radius) > Theme.topIslandHeight + Theme.hemDepth
+    readonly property real hemRoom: hemmed ? Theme.hemDepth : 0
 
     // ------------------------------------------------------------------
     // Coming out of the screen edge
@@ -215,5 +226,22 @@ Item {
         fillColor: root.color
         borderColor: root.borderColor
         borderWidth: root.d
+    }
+
+    Hem {
+        id: hemBand
+        readonly property bool cornered: !root.centred
+        // Past the flare and the corner: where the far side is flat.
+        readonly property real inset: root.d + 2 * root.radius
+        visible: root.hemmed && opacity > 0
+        opacity: root.contentOpacity
+        atBottom: root.onTop
+        stepLeft: root.onLeft ? 0 : root.radius / 2
+        stepRight: root.onRight ? 0 : root.radius / 2
+        x: Math.round(innerShape.x + (root.onLeft ? 0 : hemBand.inset))
+        width: Math.round(innerShape.width - (root.onLeft ? 0 : hemBand.inset) - (root.onRight ? 0 : hemBand.inset))
+        y: Math.round(root.onTop
+            ? innerShape.y + innerShape.height - root.d - (hemBand.cornered ? root.radius : 0) - height
+            : innerShape.y + root.d + (hemBand.cornered ? root.radius : 0))
     }
 }

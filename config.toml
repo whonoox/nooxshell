@@ -4,11 +4,19 @@
 # saved, and pushes the new values to Hyprland at the same time. Hyprland
 # also reads this file on every `hyprctl reload`, so the two never drift.
 
-# Corner radius in pixels. Drives the island scoops and their inner
-# corners, the screen bezel corners, and Hyprland's window rounding, so
-# the islands and the windows keep the same curve. Range 0-20; larger
-# values are treated as 20, the most the islands are laid out for.
+# How far in the islands' stepped corners cut, in pixels: each corner is two
+# steps of half this. A multiple of 8 keeps the steps on the same grid as
+# the checks of the hems. Range 0-20; larger values are treated as 20, the
+# most the islands are laid out for.
 rounding = 16
+
+# The windows' own corner radius, 0-20. Square by default: cloth is cut
+# square, and the thread round the screen has square corners.
+window_rounding = 0
+
+# The line round each window, in pixels, 0-6. Hyprland draws it in the
+# theme's border colours: red round the focused window in the wolayta theme.
+window_border = 2
 
 # Gap in pixels between a window and the screen edge, and between two
 # windows. The islands draw their border at the same width, so they keep
@@ -28,6 +36,12 @@ inactive_opacity = 0.87
 # The apps menu (Super + Alt + Space, or Apps in the main menu) as a grid
 # two apps to a line. false gives the single list every other menu uses.
 two_column_app_grid = true
+
+# The opened time island: the day by its name in Wolaytta ("wolaytta"), or
+# in the system's language ("system"), and the date in the Ethiopian
+# calendar under the Gregorian one.
+day_names = "wolaytta"
+ethiopian_date = true
 
 # Seconds an island that popped up on its own (time, Wi-Fi, Bluetooth,
 # audio, brightness, battery) stays before it slides away. Decimals are

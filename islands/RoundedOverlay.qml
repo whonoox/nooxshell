@@ -1,15 +1,21 @@
 import qs.components
+import qs.services
 import Quickshell
 import QtQuick
 
+// The selvedge: the yellow thread that runs round every screen, in the gap
+// the windows leave at its edges. The islands pick it up where they come out
+// and lead it round themselves (components/ScoopContour.qml), so what is seen
+// is one thread that steps aside for each of them.
 Scope {
     BarVariants {
         allScreens: true
 
         PanelWindow {
+            id: selvedge
             required property var modelData
 
-            screen: modelData.screen
+            screen: selvedge.modelData.screen
             anchors {
                 top: true
                 bottom: true
@@ -19,30 +25,19 @@ Scope {
             color: 'transparent'
             aboveWindows: false
             exclusionMode: ExclusionMode.Normal
+            // Nothing here to click: the wallpaper below keeps the pointer.
+            mask: Region {}
 
-            ScoopShape{
-                anchors.top: parent.top
-                anchors.left: parent.left
-                cornerPosition: scoopPosition.bottomRight
+            component Thread: Rectangle {
+                color: Theme.thread
+                implicitWidth: Theme.borderWidth
+                implicitHeight: Theme.borderWidth
             }
 
-            ScoopShape{
-                anchors.top: parent.top
-                anchors.right: parent.right
-                cornerPosition: scoopPosition.bottomLeft
-            }
-
-            ScoopShape{
-                anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                cornerPosition: scoopPosition.topRight
-            }
-
-            ScoopShape{
-                anchors.bottom: parent.bottom
-                anchors.right: parent.right
-                cornerPosition: scoopPosition.topLeft
-            }
+            Thread { anchors { left: parent.left; right: parent.right; top: parent.top } }
+            Thread { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } }
+            Thread { anchors { left: parent.left; top: parent.top; bottom: parent.bottom } }
+            Thread { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } }
         }
     }
 }

@@ -163,14 +163,24 @@ end
 
 M.config = read_config()
 
--- rounding in config.toml, as services/Theme.qml reads it: whole pixels, capped at
--- 20, the most the islands are laid out for. Missing or negative gives 20.
-function M.rounding()
-  local r = M.config.rounding
-  if not r or r < 0 then
-    return 20
+-- window_rounding and window_border in config.toml, as services/Theme.qml
+-- reads them: whole pixels within 0-20 and 0-6. Missing or negative gives
+-- square corners and a border of 2. (`rounding` there is the islands' own:
+-- their corners step, which a window's cannot.)
+local function whole(key, most, default)
+  local value = M.config[key]
+  if not value or value < 0 then
+    return default
   end
-  return math.floor(math.min(r, 20))
+  return math.floor(math.min(value, most))
+end
+
+function M.rounding()
+  return whole("window_rounding", 20, 0)
+end
+
+function M.border()
+  return whole("window_border", 6, 2)
 end
 
 -- active_opacity and inactive_opacity in config.toml, as services/Theme.qml reads
@@ -207,9 +217,10 @@ end
 -- single most visible difference between the shell working and not.
 --
 -- The values match the ones this desktop was tuned with, so on a machine
--- that already has them the result is identical. The rounding and the gaps
--- come from the same config.toml as Theme.rounding and Theme.borderWidth,
--- so the island corners and borders line up with the windows.
+-- that already has them the result is identical. The rounding, the border
+-- and the gaps come from the same config.toml the shell reads, and the gaps
+-- are the width of the thread round the screen and the islands
+-- (Theme.borderWidth), so it fills them.
 function M.decorations()
   local gaps = M.gaps()
   hl.config({
@@ -220,7 +231,7 @@ function M.decorations()
       -- so the islands and the windows sit in one rhythm.
       gaps_in = math.floor(gaps / 2),
       gaps_out = gaps,
-      border_size = 0,
+      border_size = M.border(),
     },
     decoration = {
       rounding = M.rounding(),

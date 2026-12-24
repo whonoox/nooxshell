@@ -541,7 +541,7 @@ Scope {
         // follow the end bars' as drawn -- Qt clamps a corner to half the
         // bar's shorter side -- plus that reach, so the curves stay
         // concentric.
-        Rectangle {
+        Plate {
             anchors.fill: parent
             anchors.margins: -root.ringPad
             radius: Math.min(root.barRadius, topBar.width / 2, topBar.height / 2) + root.ringPad
@@ -579,12 +579,9 @@ Scope {
             Behavior on gap { NumberAnimation { duration: Theme.durationXl; easing.type: Easing.OutCubic } }
 
             // Bar 4 (top)
-            Rectangle {
+            Plate {
                 id: topBar
-                topLeftRadius: root.barRadius
-                topRightRadius: root.barRadius
-                bottomLeftRadius: 4
-                bottomRightRadius: 4
+                radius: 4
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 color: root.barColor(meter.device, 4)
@@ -592,7 +589,7 @@ Scope {
             }
 
             // Bar 3
-            Rectangle {
+            Plate {
                 radius: 4
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -612,7 +609,7 @@ Scope {
             }
 
             // Bar 2
-            Rectangle {
+            Plate {
                 radius: 4
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -621,11 +618,8 @@ Scope {
             }
 
             // Bar 1 (bottom): the output's kind, and its mute switch.
-            Rectangle {
-                topLeftRadius: 4
-                topRightRadius: 4
-                bottomLeftRadius: root.barRadius
-                bottomRightRadius: root.barRadius
+            Plate {
+                radius: 4
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 color: root.barColor(meter.device, 1)
@@ -805,8 +799,8 @@ Scope {
                     anchors.fill: parent
                     // Pulled out by ringPad so the focus ring is not clipped;
                     // the Row puts the columns back where they were.
-                    anchors.topMargin: Theme.rounding + Theme.spacing * 2 - root.ringPad
-                    anchors.bottomMargin: Theme.rounding + Theme.spacing * 2 - root.ringPad
+                    anchors.topMargin: Theme.sidePanelPad - root.ringPad
+                    anchors.bottomMargin: Theme.sidePanelPad - root.ringPad
                     anchors.leftMargin: Theme.borderWidth - root.ringPad
                     anchors.rightMargin: Theme.spacing + Theme.borderWidth - root.ringPad
                     clip: true

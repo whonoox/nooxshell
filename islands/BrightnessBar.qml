@@ -220,8 +220,8 @@ Scope {
                 FlexboxLayout {
                     id: brightnessFlex
                     anchors.fill: parent
-                    anchors.topMargin: Theme.rounding + Theme.spacing * 2
-                    anchors.bottomMargin: Theme.rounding + Theme.spacing * 2
+                    anchors.topMargin: Theme.sidePanelPad
+                    anchors.bottomMargin: Theme.sidePanelPad
                     anchors.leftMargin: Theme.borderWidth
                     anchors.rightMargin: Theme.spacing + Theme.borderWidth
                     direction: FlexboxLayout.Column
@@ -230,11 +230,8 @@ Scope {
                     opacity: backgroundShape.contentOpacity
 
                     // Bar 4 (top)
-                    Rectangle {
-                        topLeftRadius: Theme.rounding
-                        topRightRadius: Theme.rounding
-                        bottomLeftRadius: 4
-                        bottomRightRadius: 4
+                    Plate {
+                        radius: 4
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.barColor(4)
@@ -242,7 +239,7 @@ Scope {
                     }
 
                     // Bar 3
-                    Rectangle {
+                    Plate {
                         radius: 4
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -260,7 +257,7 @@ Scope {
                     }
 
                     // Bar 2
-                    Rectangle {
+                    Plate {
                         radius: 4
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -269,12 +266,9 @@ Scope {
                     }
 
                     // Bar 1 (bottom)
-                    Rectangle {
+                    Plate {
                         id: bottomBar
-                        topLeftRadius: 4
-                        topRightRadius: 4
-                        bottomLeftRadius: Theme.rounding
-                        bottomRightRadius: Theme.rounding
+                        radius: 4
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.barColor(1)

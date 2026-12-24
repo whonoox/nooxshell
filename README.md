@@ -18,6 +18,31 @@ Managed with the `nooxshell` command.
 The launch video, from the install to every island (2:58, music: Nerliv —
 Addis Ketema).
 
+## The Wolayta edition
+
+![The Wolayta edition: the clock and the menu over a woven dusk](docs/screenshots/wolayta.webp)
+
+This is a fork of nooxshell, drawn like a dunguza, the red, yellow and
+black cloth of Wolayta and the Gamo highlands. Everything below still
+holds: the same islands, keys, commands and settings.
+
+- One yellow thread runs round the screen, in the gap the windows leave,
+  and steps aside for each island. A loom has no curves, so the scoops'
+  corners are stairs.
+- An open panel ends in a checked hem, its parts are sewn together with
+  red stitches, and its controls have notched corners. The workspaces are
+  shields.
+- The opened clock names the day in Wolaytta and gives the date in the
+  Ethiopian calendar too (`day_names`, `ethiopian_date`). The day names are
+  from the Wolaytta phrasebook on Wikivoyage and have not been checked by a
+  speaker.
+- Windows are square, with a line round the focused one
+  (`window_rounding`, `window_border`).
+- `theme/wolayta` is the Omarchy theme that goes with it, with nine woven
+  wallpapers drawn by `src/weave.py`. `./install.sh --theme`
+  installs it with the shell. The drawing takes its colours from the current
+  theme, so any other theme is another cloth.
+
 ## A tour
 
 ![Workspace bar, clock, Wi-Fi and battery islands over three terminals, with a notification in the corner](docs/screenshots/hero.webp)
@@ -511,7 +536,11 @@ identifies it and `nooxshell doctor --fix` stops it.
 live as soon as the file is saved.
 
 ```toml
-rounding = 20                # corner radius in px for the islands, their scoops and the windows (0-20)
+rounding = 16                # how far in the islands' stepped corners cut, in px (0-20)
+window_rounding = 0          # the windows' own corner radius (0-20)
+window_border = 2            # the line round each window, in px (0-6)
+day_names = "wolaytta"       # the opened clock's day: "wolaytta", or "system"
+ethiopian_date = true        # and the date in the Ethiopian calendar
 gaps = 4                     # px between windows and to the screen edge, and the islands' border (2-12, even)
 active_opacity = 0.87        # how see-through the focused window is (0.3-1, 1 is solid)
 inactive_opacity = 0.87      # the same for the other windows

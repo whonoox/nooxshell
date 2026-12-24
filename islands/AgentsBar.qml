@@ -249,7 +249,7 @@ Scope {
                     id: heightSpring
                     animated: islandReveal.value > 0
                     held: !islandReveal.shown
-                    target: body.implicitHeight + Theme.rounding + Theme.borderWidth
+                    target: body.implicitHeight + Theme.rounding + Theme.borderWidth + Theme.hemDepth
                 }
 
                 ScoopV2 {
@@ -265,7 +265,7 @@ Scope {
                 Item {
                     anchors.fill: parent
                     anchors.leftMargin: Theme.rounding + Theme.borderWidth
-                    anchors.bottomMargin: Theme.rounding + Theme.borderWidth
+                    anchors.bottomMargin: Theme.rounding + Theme.borderWidth + scoop.hemRoom
                     clip: true
                     opacity: scoop.contentOpacity
 
@@ -329,11 +329,10 @@ Scope {
                                 width: parent ? parent.width : 0
                                 spacing: Theme.spacing / 2
 
-                                Rectangle {
+                                Stitch {
                                     visible: !agentLine.modelData.first
                                     width: agentLine.width
-                                    height: 1
-                                    color: Theme.selection
+                                    height: 2
                                 }
 
                                 Item {
@@ -424,7 +423,7 @@ Scope {
                                             font.pixelSize: 11
                                         }
 
-                                        Rectangle {
+                                        Plate {
                                             id: track
                                             anchors.left: windowName.right
                                             anchors.right: percentLabel.left
@@ -432,9 +431,9 @@ Scope {
                                             anchors.verticalCenter: parent.verticalCenter
                                             height: 4
                                             radius: 2
-                                            color: Theme.selection
+                                            color: Theme.brandBgc
 
-                                            Rectangle {
+                                            Plate {
                                                 width: Math.max(meterRow.percent > 0 ? 2 : 0, track.width * meterRow.percent)
                                                 height: parent.height
                                                 radius: parent.radius

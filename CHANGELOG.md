@@ -4,6 +4,34 @@ Notable changes to nooxshell. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the version is the
 one in `manifest.json`.
 
+## [1.1.0-wolayta.1] - 2026-12-24
+
+A fork, drawn like a dunguza. It has everything under Unreleased below, and:
+
+### Added
+
+- `theme/wolayta`, an Omarchy theme with nine woven wallpapers, which
+  `install.sh --theme` installs (`theme.src` in the manifest).
+- The opened time island names the day in Wolaytta and gives the date in
+  the Ethiopian calendar (`day_names`, `ethiopian_date`).
+- `window_rounding` (0) and `window_border` (2) in `config.toml`.
+- `Plate`, `Hem` and `Stitch` in `components/`, and the tokens they are
+  drawn with in `Theme` (`thread`, `weft`, `stitch`, `check`, `hemDepth`).
+
+### Changed
+
+- The islands' corners and flares are stairs, and their border is an opaque
+  thread that joins the one `RoundedOverlay` draws round every screen. It
+  was a near-invisible aperture for the compositor's blur.
+- Open panels end in a hem, dividers are stitches, controls are notched.
+- `rounding` is the islands' alone; the windows have `window_rounding`.
+- `nooxshell update` installs the tree as it is when its branch follows no
+  remote.
+
+### Removed
+
+- `ScoopShape`, the round corner of the screen.
+
 ## [Unreleased]
 
 ### Added

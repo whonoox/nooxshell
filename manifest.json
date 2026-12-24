@@ -1,7 +1,7 @@
 {
   "name": "nooxshell",
-  "version": "1.1.0",
-  "description": "Floating island desktop shell for Omarchy, built on Quickshell.",
+  "version": "1.1.0-wolayta.1",
+  "description": "Floating island desktop shell for Omarchy, built on Quickshell. Wolayta edition: woven like a dunguza.",
 
   "shell": {
     "configPath": "~/.config/quickshell",
@@ -68,7 +68,9 @@
     { "src": "services/PopoutCoordinator.qml", "dest": "~/.config/quickshell/services/PopoutCoordinator.qml" },
     { "src": "islands/RoundedOverlay.qml", "dest": "~/.config/quickshell/islands/RoundedOverlay.qml" },
     { "src": "components/ScoopContour.qml", "dest": "~/.config/quickshell/components/ScoopContour.qml" },
-    { "src": "components/ScoopShape.qml", "dest": "~/.config/quickshell/components/ScoopShape.qml" },
+    { "src": "components/Hem.qml", "dest": "~/.config/quickshell/components/Hem.qml" },
+    { "src": "components/Plate.qml", "dest": "~/.config/quickshell/components/Plate.qml" },
+    { "src": "components/Stitch.qml", "dest": "~/.config/quickshell/components/Stitch.qml" },
     { "src": "dev/ScoopTestPanel.qml", "dest": "~/.config/quickshell/dev/ScoopTestPanel.qml" },
     { "src": "components/ScoopV2.qml", "dest": "~/.config/quickshell/components/ScoopV2.qml" },
     { "src": "components/SelectionHalo.qml", "dest": "~/.config/quickshell/components/SelectionHalo.qml" },
@@ -96,6 +98,7 @@
     { "src": "islands/WifiBar.qml", "dest": "~/.config/quickshell/islands/WifiBar.qml" },
     { "src": "components/WifiGlyph.qml", "dest": "~/.config/quickshell/components/WifiGlyph.qml" },
     { "src": "models/WifiModel.js", "dest": "~/.config/quickshell/models/WifiModel.js" },
+    { "src": "models/Calendar.js", "dest": "~/.config/quickshell/models/Calendar.js" },
     { "src": "models/AgentsModel.js", "dest": "~/.config/quickshell/models/AgentsModel.js" },
     { "src": "models/RepelSlots.js", "dest": "~/.config/quickshell/models/RepelSlots.js" },
     { "src": "islands/WorkspaceBar.qml", "dest": "~/.config/quickshell/islands/WorkspaceBar.qml" },
@@ -276,7 +279,8 @@
     "~/.config/quickshell/RoundedOverlay.qml",
     "~/.config/quickshell/KeySounds.qml",
     "~/.config/quickshell/ScoopTestPanel.qml",
-    "~/.config/quickshell/components/repel.frag.qsb"
+    "~/.config/quickshell/components/repel.frag.qsb",
+    "~/.config/quickshell/components/ScoopShape.qml"
   ],
 
   "hypr": {
@@ -310,9 +314,9 @@
   },
 
   "theme": {
-    "name": "nooxnpaints",
-    "label": "Nooxnpaints",
-    "repo": "https://github.com/whonoox/omarchy-nooxnpaints-theme.git"
+    "name": "wolayta",
+    "label": "Wolayta",
+    "src": "theme/wolayta"
   },
 
   "hooks": {

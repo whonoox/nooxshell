@@ -683,10 +683,12 @@ Scope {
 
                             readonly property real radius: root.cardRadius * (1.0 - (isFocus ? root.zoomProgress : 0))
 
-                            Rectangle {
+                            Plate {
                                 id: mask
                                 anchors.fill: parent
                                 radius: card.radius
+                                notch: Math.round(card.radius * 0.6)
+                                steps: 2
                                 color: "black"
                                 visible: false
                                 layer.enabled: true
@@ -762,11 +764,13 @@ Scope {
                                 }
                             }
 
-                            Rectangle {
+                            Plate {
                                 anchors.fill: parent
                                 radius: card.radius
+                                notch: Math.round(card.radius * 0.6)
+                                steps: 2
                                 color: "transparent"
-                                border.width: (card.isSelected ? 3 : 1) * root.ui * (card.isFocus ? 1.0 - root.zoomProgress : 1.0)
+                                border.width: (card.isSelected ? 4 : 1) * root.ui * (card.isFocus ? 1.0 - root.zoomProgress : 1.0)
                                 border.color: card.isSelected ? Theme.accent : Theme.cardEdge
                                 visible: border.width > 0.01
                             }

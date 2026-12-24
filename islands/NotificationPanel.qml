@@ -757,7 +757,7 @@ Scope {
                     id: heightSpring
                     animated: islandReveal.value > 0
                     held: !islandReveal.shown
-                    target: list.height + (Theme.rounding + Theme.spacing) + (Theme.borderWidth + Theme.spacing)
+                    target: list.height + (Theme.rounding + Theme.spacing) + (Theme.borderWidth + Theme.spacing) + Theme.hemDepth
                 }
 
                 anchors.right: parent.right
@@ -797,7 +797,7 @@ Scope {
                 // pointer, shown above it. Drawn here rather than as a
                 // Controls ToolTip, which a layer-shell overlay never shows,
                 // and outside the list so its clip cannot cut it off.
-                Rectangle {
+                Plate {
                     id: actionTip
                     property Item target: null
                     property string label: ""
@@ -855,7 +855,7 @@ Scope {
                     anchors.top: parent.top
                     anchors.leftMargin: Theme.rounding + Theme.spacing * 2
                     anchors.rightMargin: Theme.borderWidth + Theme.spacing * 2
-                    anchors.topMargin: Theme.rounding + Theme.spacing
+                    anchors.topMargin: Theme.rounding + Theme.spacing + Theme.hemDepth
                     height: Math.min(contentHeight, 460)
                     clip: true
                     opacity: trayScoop.contentOpacity
@@ -932,16 +932,15 @@ Scope {
 
                         // Hairline between entries so the list reads as one
                         // surface rather than a pile of cards.
-                        Rectangle {
+                        Stitch {
                             visible: row.index > 0
                             anchors.top: parent.top
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            height: 1
-                            color: Theme.tint(Theme.muted, 0.6)
+                            height: 2
                         }
 
-                        Rectangle {
+                        Plate {
                             visible: row.urgency !== NotificationUrgency.Low
                             width: 3
                             height: row.height - Theme.spacing * 3
@@ -967,7 +966,7 @@ Scope {
                             // omarchy-notification-send passes its glyph through
                             // a custom hint rather than app_icon, so the glyph is
                             // the slot that actually gets used in practice.
-                            Rectangle {
+                            Plate {
                                 width: 28
                                 height: 28
                                 visible: rowColumn.showIcon
@@ -1045,7 +1044,7 @@ Scope {
 
                                     Repeater {
                                         model: row.actionList
-                                        delegate: Rectangle {
+                                        delegate: Plate {
                                             id: actionBtn
                                             required property var modelData
                                             // An icon-only action (action-icons hint)
@@ -1123,7 +1122,7 @@ Scope {
 
                         // Dismisses this toast. Drawn from two bars rather than
                         // a glyph so it looks the same in every theme font.
-                        Rectangle {
+                        Plate {
                             id: closeBtn
                             width: 18
                             height: 18
@@ -1137,7 +1136,7 @@ Scope {
 
                             Repeater {
                                 model: [45, -45]
-                                delegate: Rectangle {
+                                delegate: Plate {
                                     required property var modelData
                                     anchors.centerIn: parent
                                     width: 10

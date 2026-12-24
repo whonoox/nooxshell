@@ -1120,13 +1120,13 @@ Scope {
                         id: widthSpring
                         animated: islandReveal.value > 0
                         held: !islandReveal.shown
-                        target: root.isExpanded ? 390 + Theme.borderWidth : wifiName.implicitWidth + wifiGlyph.width + Theme.spacing * 2.5 + Theme.rounding + Theme.borderWidth
+                        target: root.isExpanded ? 390 + Theme.borderWidth : wifiName.implicitWidth + wifiGlyph.width + Theme.spacing * 3.5 + Theme.rounding + Theme.borderWidth
                     }
                     Spring {
                         id: heightSpring
                         animated: islandReveal.value > 0
                         held: !islandReveal.shown
-                        target: root.isExpanded ? Math.min(520, summaryHeader.height + detailsColumn.implicitHeight + Theme.rounding + Theme.spacing * 2) + Theme.borderWidth : Theme.topIslandHeight + Theme.rounding
+                        target: root.isExpanded ? Math.min(520, summaryHeader.height + detailsColumn.implicitHeight + Theme.rounding + Theme.spacing * 2) + Theme.hemDepth + Theme.borderWidth : Theme.topIslandHeight + Theme.rounding
                     }
 
                     // Unified single-vector background contour (position: topRight)
@@ -1145,7 +1145,7 @@ Scope {
                         id: background
                         anchors.fill: parent
                         anchors.leftMargin: Theme.rounding + Theme.borderWidth
-                        anchors.bottomMargin: Theme.rounding + Theme.borderWidth
+                        anchors.bottomMargin: Theme.rounding + Theme.borderWidth + backgroundShape.hemRoom
                         clip: true
                         opacity: backgroundShape.contentOpacity
 
@@ -1185,7 +1185,7 @@ Scope {
                             Text {
                                 id: wifiName
                                 anchors.left: parent.left
-                                anchors.leftMargin: Theme.spacing
+                                anchors.leftMargin: Theme.spacing * 2
                                 anchors.baseline: parent.top
                                 anchors.baselineOffset: wifiGlyph.centerLine + Theme.titleCapHeight / 2
                                 // Just the network name. The colour and the
@@ -1277,10 +1277,8 @@ Scope {
                                 NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic }
                             }
 
-                            Rectangle {
+                            Stitch {
                                 Layout.fillWidth: true
-                                height: 1
-                                color: Theme.selection
                             }
 
                             // --- Quick Actions / Controls Bar (Status on Left, Actions on Right) ---
@@ -1292,7 +1290,7 @@ Scope {
                                     spacing: 6
                                     Layout.alignment: Qt.AlignVCenter
 
-                                    Rectangle {
+                                    Plate {
                                         width: 6
                                         height: 6
                                         radius: 3
@@ -1343,7 +1341,7 @@ Scope {
                                 }
 
                                 // Phosphor QR Code Button
-                                Rectangle {
+                                Plate {
                                     width: 26
                                     height: 26
                                     radius: 6
@@ -1372,7 +1370,7 @@ Scope {
                                 }
 
                                 // Phosphor Gauge Speed Test Button
-                                Rectangle {
+                                Plate {
                                     width: 26
                                     height: 26
                                     radius: 6
@@ -1400,7 +1398,7 @@ Scope {
                                 }
 
                                 // Master Wi-Fi Power Switch
-                                Rectangle {
+                                Plate {
                                     width: 40
                                     height: 22
                                     radius: 11
@@ -1412,7 +1410,7 @@ Scope {
                                         active: root.focusSection === "header" && root.headerIndex === 2
                                     }
 
-                                    Rectangle {
+                                    Plate {
                                         width: 16
                                         height: 16
                                         radius: 8
@@ -1468,7 +1466,7 @@ Scope {
 
                                 Repeater {
                                     model: ["DHCP", "Cloudflare", "Google"]
-                                    Rectangle {
+                                    Plate {
                                         required property var modelData
                                         required property int index
                                         Layout.fillWidth: true
@@ -1504,10 +1502,8 @@ Scope {
                                 }
                             }
 
-                            Rectangle {
+                            Stitch {
                                 Layout.fillWidth: true
-                                height: 1
-                                color: Theme.selection
                             }
 
                             // --- Available Networks ---
@@ -1612,14 +1608,13 @@ Scope {
                                             height: delegateRoot.isFirstOther ? 12 : 0
                                             visible: delegateRoot.isFirstOther
 
-                                            Rectangle {
+                                            Stitch {
                                                 anchors.left: parent.left
                                                 anchors.right: parent.right
                                                 anchors.leftMargin: 6
                                                 anchors.rightMargin: 6
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                height: 1
-                                                color: Theme.selection
+                                                height: 2
                                             }
                                         }
 
@@ -1634,7 +1629,7 @@ Scope {
                                             font.bold: true
                                         }
 
-                                        Rectangle {
+                                        Plate {
                                             id: rowCard
                                             width: parent.width
                                             height: passwordBox.visible ? 60 : 30
@@ -1644,12 +1639,13 @@ Scope {
                                             // selected row sits on the selection plate. The
                                             // connected network is told by its green icon and name.
                                             color: isSelected ? Theme.selectedFill : "transparent"
-                                            border.color: Theme.selectedBorder
-                                            border.width: isSelected ? Theme.selectedBorderWidth : 0
+                                            mark: isSelected
 
                                             ColumnLayout {
                                                 anchors.fill: parent
                                                 anchors.margins: 5
+                                                // Clear of the mark on the chosen row.
+                                                anchors.leftMargin: 10
                                                 spacing: 4
 
                                                 Item {
@@ -1659,7 +1655,7 @@ Scope {
                                                     Text {
                                                         id: signalIcon
                                                         text: Model.wifiIconFor(delegateRoot.modelData.signal)
-                                                        color: delegateRoot.isItemConnecting ? Theme.yellow : (delegateRoot.isItemDisconnecting ? Theme.red : (delegateRoot.modelData.connected ? Theme.green : Theme.blue))
+                                                        color: delegateRoot.isItemConnecting ? Theme.yellow : (delegateRoot.isItemDisconnecting ? Theme.red : (rowCard.isSelected ? Theme.foreground : delegateRoot.modelData.connected ? Theme.green : Theme.blue))
                                                         font.family: Theme.fontFamily
                                                         font.pixelSize: 12
                                                         anchors.left: parent.left
@@ -1744,7 +1740,7 @@ Scope {
                                                     visible: root.activePasswordSsid !== "" && root.activePasswordSsid === (delegateRoot.modelData.ssid || "")
                                                     spacing: 4
 
-                                                    Rectangle {
+                                                    Plate {
                                                         Layout.fillWidth: true
                                                         height: 22
                                                         radius: 4
@@ -1853,7 +1849,7 @@ Scope {
                                                         }
                                                     }
 
-                                                    Rectangle {
+                                                    Plate {
                                                         id: okBtn
                                                         width: 40
                                                         height: 22
@@ -1885,7 +1881,7 @@ Scope {
                                                         }
                                                     }
 
-                                                    Rectangle {
+                                                    Plate {
                                                         id: cancelBtn
                                                         width: 40
                                                         height: 22

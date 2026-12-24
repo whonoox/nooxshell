@@ -40,7 +40,7 @@ Item {
 
     // Visual attributes
     property color fillColor: Theme.bgc
-    property color borderColor: Theme.hairline
+    property color borderColor: Theme.thread
     property real borderWidth: Theme.borderWidth
     property real radius: Theme.rounding
     property real cornerRadius: Theme.rounding
@@ -98,6 +98,67 @@ Item {
     function arc(radX, radY, cw, x, y) {
         return "A" + radX + " " + radY + " 0 0 " + (cw ? 1 : 0) + " " + x + " " + y
     }
+    // Where the outline leaves the screen, or comes back onto it, at the end
+    // of a flare. across: along the screen edge first, then square to it.
+    function cap(across, x, y) {
+        return "K" + (across ? 1 : 0) + " " + x + " " + y
+    }
+    // The outline as it is woven. A loom has no curves: warp and weft cross
+    // at right angles, so a slanting line in the cloth is a flight of steps,
+    // and the round corners above become stairs of `stairs` treads each.
+    // Every quarter turn goes out along the axis it would have ended on, a
+    // tread at a time, which cuts the same corner the arc would round off;
+    // a flare is the same flight the other way round. The points are kept on
+    // whole pixels, or the treads blur as a spring settles.
+    //
+    // The outline is still described with arcs and lines above, as in
+    // nooxshell, and turned into steps here in one place.
+    readonly property int stairs: 2
+    function woven(path) {
+        const at = Math.round
+        const parts = path.match(/[MLAK][^MLAK]*/g)
+        if (!parts) return ""
+        let out = ""
+        let px = 0
+        let py = 0
+        for (let i = 0; i < parts.length; i++) {
+            const n = parts[i].substring(1).split(" ").map(Number)
+            const x = n[n.length - 2]
+            const y = n[n.length - 1]
+            switch (parts[i][0]) {
+            case "M":
+                out += "M" + at(x) + " " + at(y)
+                break
+            case "L":
+                out += "L" + at(x) + " " + at(y)
+                break
+            case "K":
+                out += n[0] ? "L" + at(x) + " " + at(py) : "L" + at(px) + " " + at(y)
+                out += "L" + at(x) + " " + at(y)
+                break
+            case "A": {
+                const dx = x - px
+                const dy = y - py
+                // Clockwise with both going the same way sets off level, so
+                // it ends upright, and the first tread is an upright one.
+                const upright = (n[4] === 1) === (dx * dy > 0)
+                const steps = Math.min(Math.abs(dx), Math.abs(dy)) < 2 * root.stairs ? 1 : root.stairs
+                for (let k = 1; k <= steps; k++) {
+                    const x0 = at(px + dx * (k - 1) / steps)
+                    const y0 = at(py + dy * (k - 1) / steps)
+                    const x1 = at(px + dx * k / steps)
+                    const y1 = at(py + dy * k / steps)
+                    out += upright ? "L" + x0 + " " + y1 : "L" + x1 + " " + y0
+                    out += "L" + x1 + " " + y1
+                }
+                break
+            }
+            }
+            px = x
+            py = y
+        }
+        return out + "Z"
+    }
     function outlinePath() {
         const w = root.effectiveWidth
         const h = root.effectiveHeight
@@ -111,7 +172,7 @@ Item {
         switch (root.position) {
         case "topCenter":
             return "M" + (d - c) + " " + -c
-                + root.arc(c, c, false, d, 0)
+                + root.cap(true, d, 0)
                 + root.arc(rx, ry, true, rx + d, ry)
                 + root.line(rx + d, h - d - ry)
                 + root.arc(rx, ry, false, 2 * rx + d, h - d)
@@ -119,11 +180,11 @@ Item {
                 + root.arc(rx, ry, false, w - rx - d, h - d - ry)
                 + root.line(w - rx - d, ry)
                 + root.arc(rx, ry, true, w - d, 0)
-                + root.arc(c, c, false, w - d + c, -c)
+                + root.cap(false, w - d + c, -c)
                 + root.line(d - c, -c)
         case "bottomCenter":
             return "M" + (d - c) + " " + (h + c)
-                + root.arc(c, c, true, d, h)
+                + root.cap(true, d, h)
                 + root.arc(rx, ry, false, rx + d, h - ry)
                 + root.line(rx + d, d + ry)
                 + root.arc(rx, ry, true, 2 * rx + d, d)
@@ -131,11 +192,11 @@ Item {
                 + root.arc(rx, ry, true, w - rx - d, d + ry)
                 + root.line(w - rx - d, h - ry)
                 + root.arc(rx, ry, false, w - d, h)
-                + root.arc(c, c, true, w - d + c, h + c)
+                + root.cap(false, w - d + c, h + c)
                 + root.line(d - c, h + c)
         case "centerLeft":
             return "M" + -c + " " + (d - c)
-                + root.arc(c, c, true, 0, d)
+                + root.cap(false, 0, d)
                 + root.arc(rx, ry, false, rx, d + ry)
                 + root.line(w - d - rx, d + ry)
                 + root.arc(rx, ry, true, w - d, d + 2 * ry)
@@ -143,11 +204,11 @@ Item {
                 + root.arc(rx, ry, true, w - d - rx, h - d - ry)
                 + root.line(rx, h - d - ry)
                 + root.arc(rx, ry, false, 0, h - d)
-                + root.arc(c, c, true, -c, h - d + c)
+                + root.cap(true, -c, h - d + c)
                 + root.line(-c, d - c)
         case "centerRight":
             return "M" + (w + c) + " " + (d - c)
-                + root.arc(c, c, false, w, d)
+                + root.cap(false, w, d)
                 + root.arc(rx, ry, true, w - rx, ry + d)
                 + root.line(rx + d, ry + d)
                 + root.arc(rx, ry, false, d, 2 * ry + d)
@@ -155,7 +216,7 @@ Item {
                 + root.arc(rx, ry, false, rx + d, h - ry - d)
                 + root.line(w - rx, h - ry - d)
                 + root.arc(rx, ry, true, w, h - d)
-                + root.arc(c, c, false, w + c, h - d + c)
+                + root.cap(true, w + c, h - d + c)
                 + root.line(w + c, d - c)
         }
 
@@ -167,45 +228,45 @@ Item {
         case "topLeft":
             return "M" + -c + " " + -c
                 + root.line(w - d + c, -c)
-                + root.arc(c, c, true, w - d, 0)
+                + root.cap(true, w - d, 0)
                 + root.arc(rx, ry, false, w - d - rx, ry)
                 + root.line(w - d - rx, h - d - ry - cry)
                 + root.arc(crx, cry, true, w - d - rx - crx, h - d - ry)
                 + root.line(rx, h - d - ry)
                 + root.arc(rx, ry, false, 0, h - d)
-                + root.arc(c, c, true, -c, h - d + c)
+                + root.cap(true, -c, h - d + c)
                 + root.line(-c, -c)
         case "topRight":
             return "M" + (d - c) + " " + -c
-                + root.arc(c, c, false, d, 0)
+                + root.cap(true, d, 0)
                 + root.arc(rx, ry, true, rx + d, ry)
                 + root.line(rx + d, h - d - ry - cry)
                 + root.arc(crx, cry, false, rx + d + crx, h - d - ry)
                 + root.line(w - rx, h - d - ry)
                 + root.arc(rx, ry, true, w, h - d)
-                + root.arc(c, c, false, w + c, h - d + c)
+                + root.cap(true, w + c, h - d + c)
                 + root.line(w + c, -c)
                 + root.line(d - c, -c)
         case "bottomRight":
             return "M" + (w + c) + " " + (h + c)
                 + root.line(d - c, h + c)
-                + root.arc(c, c, true, d, h)
+                + root.cap(true, d, h)
                 + root.arc(rx, ry, false, rx + d, h - ry)
                 + root.line(rx + d, d + ry + cry)
                 + root.arc(crx, cry, true, rx + d + crx, d + ry)
                 + root.line(w - rx, d + ry)
                 + root.arc(rx, ry, false, w, d)
-                + root.arc(c, c, true, w + c, d - c)
+                + root.cap(true, w + c, d - c)
                 + root.line(w + c, h + c)
         case "bottomLeft":
             return "M" + -c + " " + (d - c)
-                + root.arc(c, c, true, 0, d)
+                + root.cap(false, 0, d)
                 + root.arc(rx, ry, false, rx, d + ry)
                 + root.line(w - d - rx - crx, d + ry)
                 + root.arc(crx, cry, true, w - d - rx, d + ry + cry)
                 + root.line(w - d - rx, h - ry)
                 + root.arc(rx, ry, false, w - d, h)
-                + root.arc(c, c, true, w - d + c, h + c)
+                + root.cap(false, w - d + c, h + c)
                 + root.line(-c, h + c)
                 + root.line(-c, d - c)
         case "bottomLeftCorner": {
@@ -215,7 +276,7 @@ Item {
             const cr = root.armCr
             if (!isFinite(edge + line + r + cr)) return ""
             return "M" + -c + " " + (d - c)
-                + root.arc(c, c, true, 0, d)
+                + root.cap(false, 0, d)
                 // Flare into the left screen edge, then the upright arm's top.
                 + root.arc(rx, ry, false, rx, d + ry)
                 + root.line(edge - cr, d + ry)
@@ -229,7 +290,7 @@ Item {
                 + root.arc(crx, cry, true, w - d - rx, line + cry)
                 + root.line(w - d - rx, h - ry)
                 + root.arc(rx, ry, false, w - d, h)
-                + root.arc(c, c, true, w - d + c, h + c)
+                + root.cap(false, w - d + c, h + c)
                 + root.line(-c, h + c)
                 + root.line(-c, d - c)
         }
@@ -237,18 +298,30 @@ Item {
         return ""
     }
 
+    // Not while hidden: an island that is away has no outline to keep up with.
+    readonly property string wovenPath: root.visible ? root.woven(root.outlinePath()) : ""
+
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 
+        // The thread first, then the cloth over its inner half, so it is
+        // borderWidth wide and lies wholly outside the fill, in the gap the
+        // windows leave: the frame round the screen (RoundedOverlay) runs
+        // into it at either end of the island.
         ShapePath {
             strokeWidth: root.borderWidth * 2
             strokeColor: root.borderWidth > 0 ? root.borderColor : "transparent"
+            joinStyle: ShapePath.MiterJoin
+            capStyle: ShapePath.FlatCap
+            fillColor: "transparent"
+            PathSvg { path: root.wovenPath }
+        }
+        ShapePath {
+            strokeWidth: 0
+            strokeColor: "transparent"
             fillColor: root.fillColor
-
-            // Not while hidden: an island that is away has no outline to
-            // keep up with.
-            PathSvg { path: root.visible ? root.outlinePath() : "" }
+            PathSvg { path: root.wovenPath }
         }
     }
 }

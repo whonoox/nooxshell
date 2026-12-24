@@ -8,6 +8,7 @@ import QtQuick.Effects
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Io
+import "../models/Calendar.js" as Calendar
 
 Scope {
     id: root
@@ -229,8 +230,14 @@ Scope {
     }
 
     readonly property string time: Qt.formatDateTime(clock.date, "hh:mm:ss AP")
-    readonly property string day: Qt.formatDateTime(clock.date, "dddd").toUpperCase()
-    readonly property string date: Qt.formatDateTime(clock.date, "MMM dd, yyyy")
+    // The day by its name in Wolaytta, or in the system's language; the date
+    // line gives the other calendar's (day_names and ethiopian_date in
+    // config.toml).
+    readonly property bool localDay: Theme.dayNames === "wolaytta"
+    readonly property string day: (localDay ? Calendar.wolayttaDay(clock.date)
+        : Qt.formatDateTime(clock.date, "dddd")).toUpperCase()
+    readonly property string ethiopianDate: Calendar.ethiopianText(clock.date)
+    readonly property string date: Qt.formatDateTime(clock.date, localDay ? "ddd, MMM dd, yyyy" : "MMM dd, yyyy")
 
     onHideAllChanged: {
         if (hideAll) {
@@ -427,11 +434,11 @@ Scope {
                     id: widthSpring
                     animated: islandReveal.value > 0
                     held: !islandReveal.shown
-                    target: Math.max(cardContainer.headerWidth + Theme.unit,
+                    target: Math.max(cardContainer.headerWidth + Theme.unit + 2 * Theme.check,
                             root.showNotice ? cardContainer.noticeWidth + Theme.unit * 2 : 0,
                             root.inputOpen ? root.inputWidth + Theme.unit * 2 : 0,
                             root.isExpanded
-                                ? Math.max(cardContainer.headerWidth, dayText.implicitWidth, dateText.implicitWidth, upcomingColumn.implicitWidth) + Theme.unit * 2
+                                ? Math.max(cardContainer.headerWidth, dayText.implicitWidth, dateText.implicitWidth, ethiopianText.implicitWidth, upcomingColumn.implicitWidth) + Theme.unit * 2
                                 : 0)
                         + 2 * (Theme.rounding + Theme.borderWidth)
                 }
@@ -457,6 +464,7 @@ Scope {
                         + cardContainer.noticeHeight
                         + cardContainer.inputHeight
                         + (root.isExpanded ? detailsColumn.implicitHeight + Theme.spacing * 2 : 0)
+                        + (root.isExpanded || root.inputOpen || root.showNotice ? Theme.hemDepth : 0)
                         + Theme.borderWidth
                 }
 
@@ -476,7 +484,7 @@ Scope {
                     anchors.fill: parent
                     anchors.leftMargin: Theme.rounding + Theme.borderWidth
                     anchors.rightMargin: Theme.rounding + Theme.borderWidth
-                    anchors.bottomMargin: Theme.borderWidth
+                    anchors.bottomMargin: Theme.borderWidth + backgroundShape.hemRoom
                     clip: true
                     opacity: backgroundShape.contentOpacity
 
@@ -708,10 +716,8 @@ Scope {
                             NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic }
                         }
 
-                        Rectangle {
+                        Stitch {
                             Layout.fillWidth: true
-                            height: 1
-                            color: Theme.selection
                         }
 
                         Text {
@@ -765,10 +771,8 @@ Scope {
                             NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic }
                         }
 
-                        Rectangle {
+                        Stitch {
                             Layout.fillWidth: true
-                            height: 1
-                            color: Theme.selection
                         }
 
                         // What was wrong with the last try, or on the message
@@ -856,18 +860,16 @@ Scope {
                             NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic }
                         }
 
-                        Rectangle {
+                        Stitch {
                             Layout.fillWidth: true
-                            height: 1
-                            color: Theme.selection
                         }
 
-                        // Day of the Week (Prominent in grey / lightForeground)
+                        // Day of the Week (Prominent, in the undyed cotton of the foreground)
                         Text {
                             id: dayText
                             Layout.alignment: Qt.AlignHCenter
                             text: root.day
-                            color: Theme.lightForeground
+                            color: Theme.foreground
                             font.family: Theme.displayFont
                             font.pixelSize: Theme.headlineSize
                             font.weight: Theme.titleWeight
@@ -886,11 +888,22 @@ Scope {
                             font.capitalization: Font.AllUppercase
                         }
 
+                        // The same day in the Ethiopian calendar.
+                        Text {
+                            id: ethiopianText
+                            Layout.alignment: Qt.AlignHCenter
+                            visible: Theme.ethiopianDate
+                            text: root.ethiopianDate
+                            color: Theme.orange
+                            font.family: Theme.displayFont
+                            font.pixelSize: Theme.readoutSize
+                            font.weight: Theme.titleWeight
+                            font.capitalization: Font.AllUppercase
+                        }
+
                         // Pending reminders, soonest first.
-                        Rectangle {
+                        Stitch {
                             Layout.fillWidth: true
-                            height: 1
-                            color: Theme.selection
                             visible: Reminders.count > 0
                         }
 

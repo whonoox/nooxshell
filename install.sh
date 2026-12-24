@@ -1199,21 +1199,27 @@ check_decoration_blur() {
   warn "  check with: hyprctl getoption decoration:blur:enabled"
 }
 
-# Offers the companion theme named in the manifest. It lives in its own
-# repository and is opt-in: the prompt defaults to no, and --yes does not
+# Offers the companion theme named in the manifest. It is a directory of
+# this repository (theme.src) or a repository of its own (theme.repo), and
+# is opt-in: the prompt defaults to no, and --yes does not
 # count as a yes here, only --theme or an answer at the prompt does.
 #
-# A theme that is not installed yet goes through `omarchy theme install`,
+# One that ships here is copied into ~/.config/omarchy/themes and made
+# current. One with a repository goes through `omarchy theme install`,
 # which clones it into ~/.config/omarchy/themes and makes it current. One
 # that is already there is only made current: `omarchy theme install`
 # deletes the theme directory before cloning, which would throw away any
 # local work in it.
 offer_theme() {
-  local name label repo
+  local name label repo src hint
   name="$(manifest_get '.theme.name')"
   label="$(manifest_get '.theme.label // .theme.name')"
   repo="$(manifest_get '.theme.repo')"
-  [[ -n $name && -n $repo ]] || return 0
+  src="$(manifest_get '.theme.src')"
+  [[ -z $src || -d $REPO_DIR/$src ]] || src=""
+  [[ -n $name && ( -n $repo || -n $src ) ]] || return 0
+  hint="omarchy theme install $repo"
+  [[ -z $src ]] || hint="$REPO_DIR/install.sh --theme"
 
   if [[ $THEME_CHOICE == "no" ]]; then
     info "Skipping the $label theme (--no-theme)"
@@ -1242,7 +1248,7 @@ offer_theme() {
   if [[ $THEME_CHOICE != "yes" ]]; then
     if (( ASSUME_YES )) || ! [[ -t 0 ]]; then
       info "Skipping the $label theme; install it later with:"
-      info "  omarchy theme install $repo"
+      info "  $hint"
       return 0
     fi
     if (( ! DRY_RUN )); then
@@ -1250,7 +1256,7 @@ offer_theme() {
       read -r -p "Also install the $label theme and make it the current theme? [y/N] " reply
       if [[ $reply != "y" && $reply != "Y" ]]; then
         info "Skipping the $label theme; install it later with:"
-        info "  omarchy theme install $repo"
+        info "  $hint"
         return 0
       fi
     fi
@@ -1258,6 +1264,14 @@ offer_theme() {
 
   if [[ -d $HOME_DIR/.config/omarchy/themes/$name ]]; then
     info "The $label theme is already installed; making it the current theme"
+    run omarchy theme set "$name" || {
+      warn "omarchy theme set $name failed"
+      return 0
+    }
+  elif [[ -n $src ]]; then
+    info "Installing the $label theme"
+    run mkdir -p "$HOME_DIR/.config/omarchy/themes"
+    run cp -r "$REPO_DIR/$src" "$HOME_DIR/.config/omarchy/themes/$name"
     run omarchy theme set "$name" || {
       warn "omarchy theme set $name failed"
       return 0
