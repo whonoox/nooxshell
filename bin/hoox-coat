@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Dyes Hoox, the companion: writes his pictures again in another coat.
+
+    hoox-coat <pictures> <coat>
+
+<coat> is one of the names below or a colour, "#rrggbb". Prints the folder
+the dyed pictures are in, ~/.cache/nooxshell/hoox/<coat>, or <pictures>
+itself for the coat they are drawn in. Only the first call for a coat
+writes anything, and only the folder asked for is kept.
+
+The pictures are indexed PNGs whose first seven colours are the coat's
+(src/hoox/build.js), so dyeing is writing over those entries: no picture is
+decoded, and nothing outside Python is needed.
+"""
+import binascii
+import math
+import os
+import re
+import shutil
+import struct
+import sys
+
+# Coat, its light, its two shades, then the mane, its two lights.
+COATS = {
+    "emerald": "0aa870 24be80 04805c 0c4f42 25141a 43262b 673a3b",
+    "midnight": "4468c4 6388e0 334c98 253468 1b1a2e 303054 51528a",
+    "grape": "8d58c0 a974da 6a3f98 472a69 211530 3c2752 654484",
+    "palomino": "d99f43 eebb62 ad7630 7a4f25 6d4a35 a67c56 e2c296",
+    "dapple": "a3a3b0 c0c0cc 7a7a8a 555565 24222c 3f3c4a 66627a",
+}
+MANE = "271720 44262e 6d4046"
+
+
+def shades(colour):
+    """A whole coat from one colour, with the mane he was drawn with.
+
+    The colour itself is what most of him is, so that he matches whatever
+    else wears it. Its shades are taken in OKLCh: darker is then as much
+    darker to the eye for a yellow as for a blue, and they turn towards
+    violet as shadows do, which keeps a yellow's from going to mud.
+    """
+    r, g, b = (((v + 0.055) / 1.055) ** 2.4 if v > 0.04045 else v / 12.92
+               for v in (int(colour[k:k + 2], 16) / 255 for k in (0, 2, 4)))
+    l, m, s = (v ** (1 / 3) for v in (
+        0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
+        0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
+        0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b))
+    light = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s
+    a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+    b = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    much, hue = math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
+    # The short way round to violet.
+    turn = 1 if (300 - hue) % 360 < 180 else -1
+
+    def at(light, much, hue):
+        a, b = much * math.cos(math.radians(hue)), much * math.sin(math.radians(hue))
+        l, m, s = ((light + x * a + y * b) ** 3 for x, y in (
+            (0.3963377774, 0.2158037573), (-0.1055613458, -0.0638541728), (-0.0894841775, -1.2914855480)))
+        out = (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+               -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+               -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+        return bytes(round(255 * min(1, max(0, 12.92 * v if v < 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055)))
+                     for v in out)
+
+    # One as dark as his mane would be a horse without a shape.
+    base = max(light, 0.45)
+    return at(base, much, hue) + at(base + (1 - base) * 0.38, much * 0.8, hue - 6 * turn) \
+        + at(base * 0.8, much * 0.92, hue + 16 * turn) + at(base * 0.62, much * 0.75, hue + 28 * turn) \
+        + bytes.fromhex(MANE)
+
+
+def dyed(png, coat):
+    """The file with the coat's entries of its palette written over."""
+    at = 8
+    while at < len(png):
+        size, = struct.unpack(">I", png[at:at + 4])
+        if png[at + 4:at + 8] == b"PLTE":
+            body = b"PLTE" + png[at + 8:at + 11] + coat + png[at + 11 + len(coat):at + 8 + size]
+            return png[:at + 4] + body + struct.pack(">I", binascii.crc32(body)) + png[at + 12 + size:]
+        at += 12 + size
+    raise ValueError("no palette")
+
+
+def main():
+    if len(sys.argv) != 3:
+        sys.exit("usage: hoox-coat <pictures> <coat>")
+    source, coat = sys.argv[1].rstrip("/"), sys.argv[2].strip().lower()
+    colour = re.fullmatch(r"#(?:[0-9a-f]{2})?([0-9a-f]{6})", coat)
+    if coat in COATS:
+        name, wanted = coat, bytes.fromhex(COATS[coat])
+    elif colour:
+        name, wanted = colour[1], shades(colour[1])
+    else:
+        print(source)
+        return
+
+    cache = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "nooxshell", "hoox")
+    target = os.path.join(cache, name)
+    names = [n for n in os.listdir(source) if n.endswith(".png")]
+    # New pictures, or a new way of dyeing them.
+    newest = max(os.stat(p).st_mtime for p in [__file__] + [os.path.join(source, n) for n in names])
+    if not (os.path.isdir(target) and set(names) <= set(os.listdir(target)) and os.stat(target).st_mtime >= newest):
+        making = f"{target}.{os.getpid()}"
+        os.makedirs(making)
+        for n in names:
+            with open(os.path.join(source, n), "rb") as f:
+                png = f.read()
+            with open(os.path.join(making, n), "wb") as f:
+                f.write(dyed(png, wanted))
+        shutil.rmtree(target, ignore_errors=True)
+        os.rename(making, target)
+        for other in os.listdir(cache):
+            if other != name:
+                shutil.rmtree(os.path.join(cache, other), ignore_errors=True)
+    print(target)
+
+
+main()

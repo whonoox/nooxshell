@@ -208,6 +208,14 @@ QtObject {
     // sounds play on the built-in speaker, on top of its own volume.
     property real keySoundVolume: 0.8
 
+    // The companion (islands/Hoox.qml): how tall he stands, in pixels;
+    // his coat, one of bin/hoox-coat's names, a colour, or "theme" for the
+    // theme's brand colour; the edges he goes to; and whether he says anything.
+    property int companionSize: 47
+    property string companionCoat: "theme"
+    property string companionEdges: "all"
+    property bool companionTalk: true
+
     // The toggle HUD keeps its own shorter wait, 2.5s of the default 3.5s,
     // and follows hide_delay in the same proportion.
     readonly property int toggleHideDelay: Math.max(100, Math.round(hideDelay * 2500 / 3500))
@@ -365,6 +373,13 @@ QtObject {
         // 0-1. Missing or unreadable keeps 0.5.
         var repel = parseFloat(d.repel)
         root.repel = isFinite(repel) ? Math.min(1, Math.max(0, repel)) : 0.5
+
+        // Pixels, 40 to 280. Missing or unreadable keeps 47.
+        var size = parseInt(d.companion_size, 10)
+        root.companionSize = isFinite(size) ? Math.min(280, Math.max(40, size)) : 47
+        root.companionCoat = String(d.companion_coat || "theme").trim().toLowerCase()
+        root.companionEdges = String(d.companion_edges || "all").trim()
+        root.companionTalk = String(d.companion_talk || "").toLowerCase() !== "false"
 
         // A connector name; missing or empty keeps the first screen.
         root.primaryMonitor = String(d.primary_monitor || "").trim()

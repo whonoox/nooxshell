@@ -315,8 +315,22 @@ Item {
         }
     }
 
+    // The companion walks on the islands (services/Companion.qml), and this
+    // is where their outlines are measured: which screen, and the boxes of
+    // it, one for each arm of an L.
+    readonly property string screenName: Screen.name
+    function boxes() {
+        if (root.around === null) return []
+        return [root.mapped(root.around.outline), root.mapped(root.around.outlineArm)]
+    }
+    onLastChanged: Companion.ledgeMoved(root)
+    Component.onCompleted: Companion.addLedge(root)
+
     // A Repel that goes while it holds the shader gives it back.
-    Component.onDestruction: root.rest()
+    Component.onDestruction: {
+        Companion.removeLedge(root)
+        root.rest()
+    }
 
     Connections {
         target: root.around

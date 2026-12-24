@@ -42,6 +42,8 @@ declare -A IPC_TARGETS=(
   [night]="toggleBar"
   [keys]="toggleBar"
   [keysounds]="toggleBar"
+  [companion]="toggleBar"
+  [hoox]="toggleBar"
 )
 
 # The menu is routed by route, not by a plain toggle: its handler takes the
@@ -66,6 +68,8 @@ declare -A IPC_FUNCTIONS=(
   [night]="toggleNightLight"
   [keys]="toggleKeySounds"
   [keysounds]="toggleKeySounds"
+  [companion]="toggleCompanion"
+  [hoox]="toggleCompanion"
 )
 
 fail() {
@@ -89,6 +93,7 @@ Commands:
   status               Show instance, IPC health and available targets
   doctor [--fix]       Check for stray instances, stale files and theme problems
   toggle <module>      Toggle an island panel
+  react <mood> [words] Have Hoox take something that way, saying the words
   ping                 Check that the shell answers over IPC
   update               Pull the newest revision and restart the shell
   uninstall            Remove the shell and restore the stock desktop
@@ -97,7 +102,9 @@ Commands:
 
 Modules: menu, wifi, bluetooth, agents, time, audio, battery, brightness,
          wallpaper, theme, notifications, cursor, xray, notif, mic,
-         awake, fnlock, airplane, nightlight, keys
+         awake, fnlock, airplane, nightlight, keys, hoox
+
+Moods:   any of `nooxshell react` without one
 
 Environment:
   OMARCHY_ISLANDS_QS_PATH       Config path (default ~/.config/quickshell)
@@ -607,6 +614,25 @@ cmd_toggle() {
   esac
 }
 
+# For scripts: `make && nooxshell react calm || nooxshell react lost "Oh no."`
+cmd_react() {
+  local mood="${1:-}" reply
+  if [[ -z $mood ]]; then
+    reply="$(ipc_call companion moods)"
+  elif (( $# > 1 )); then
+    reply="$(ipc_call companion tell "$mood" "${*:2}")"
+  else
+    reply="$(ipc_call companion react "$mood")"
+  fi
+  case "$reply" in
+    "") fail "the shell is not answering" ;;
+    "Target not found.") fail "Hoox is off (nooxshell toggle hoox brings him out)" ;;
+    "Function not found.") fail "react: $reply" ;;
+    "unknown mood") fail "unknown mood '$mood' (nooxshell react lists them)" ;;
+    *) echo "$reply" ;;
+  esac
+}
+
 cmd_ping() {
   local reply
   reply="$(ipc_call "${IPC_TARGETS[menu]}" ping)"
@@ -740,6 +766,7 @@ main() {
     status) cmd_status "$@" ;;
     doctor) cmd_doctor "$@" ;;
     toggle) cmd_toggle "$@" ;;
+    react) cmd_react "$@" ;;
     ping) cmd_ping "$@" ;;
     update) cmd_update "$@" ;;
     uninstall) cmd_uninstall "$@" ;;

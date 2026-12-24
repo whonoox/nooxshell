@@ -191,6 +191,37 @@ QtObject {
     }
 
     // ------------------------------------------------------------------
+    // Companion State
+    // ------------------------------------------------------------------
+    // Hoox, the horse on the screen edges. Kept across restarts like the key
+    // sounds, and off until it is turned on: only "on" in the file is on.
+    // islands/Hoox.qml is loaded while this is on. companionRead is set
+    // after the first reading, so that reading is not taken for a change.
+    readonly property string companionPath: home + "/.local/state/nooxshell/companion"
+    property bool companion: false
+    property bool companionRead: false
+
+    function toggleCompanion() {
+        setCompanion(!root.companion)
+    }
+
+    function setCompanion(val) {
+        root.companion = !!val
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "${1%/*}" && printf %s "$2" > "$1"',
+            "sh", root.companionPath, root.companion ? "on" : "off"])
+    }
+
+    property FileView companionFile: FileView {
+        path: root.companionPath
+        printErrors: false
+        onLoaded: {
+            root.companion = text().trim() === "on"
+            root.companionRead = true
+        }
+        onLoadFailed: root.companionRead = true
+    }
+
+    // ------------------------------------------------------------------
     // Stay Awake (Idle Inhibition) State
     // ------------------------------------------------------------------
     readonly property string stayAwakeDir: home + "/.local/state/omarchy/indicators"

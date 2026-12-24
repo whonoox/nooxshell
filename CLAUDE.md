@@ -19,13 +19,13 @@ one-line installer ships. At 1.1.0 the two were the same commit, and
 release fast-forwards `master` to `nightly` and tags it; never commit to
 `master` directly. Branch blitz work from `nightly`.
 
-**Scale:** 43 QML files (~18.7k lines: `shell.qml` and 42 in `islands/`,
-`components/`, `services/` and `dev/`), 9 JS modules in `models/` (~2.1k
-lines), a 756-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
-`uninstall.sh` (550 lines), Hyprland Lua (987 lines), 13 command shims, 9
-helpers in `bin/` (8 scripts and one binary), one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
+**Scale:** 47 QML files (~20.4k lines: `shell.qml` and 46 in `islands/`,
+`components/`, `services/` and `dev/`), 12 JS modules in `models/` (~2.4k
+lines, one of them generated), a 783-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
+`uninstall.sh` (550 lines), Hyprland Lua (997 lines), 13 command shims, 10
+helpers in `bin/` (9 scripts and one binary), one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
 `bin/cursor-tracker`) and one shader for Hyprland (`components/repel.frag`, shipped as
-source). The manifest installs 123 files: 106 `files` entries
+source). The manifest installs 172 files: 155 `files` entries
 plus `fonts` (2), `shims` (13), `hypr.module`, and `cli`.
 
 **Do not touch:** `fonts/NooxFont-Regular.ttf` is modified in the working tree.
@@ -63,7 +63,7 @@ you edit here is live until the user reinstalls.
 shell.qml                 root Scope, the only QML file at the root: mounts every island;
                           shell IPC (applyTheme, ping); imports qs.services, qs.islands, qs.dev
 config.toml               user settings, applied live (manifest `preserve: true`: never overwritten)
-services/                 the five singletons (`pragma Singleton`), and only those; `import qs.services`
+services/                 the six singletons (`pragma Singleton`), and only those; `import qs.services`
   Theme.qml               live colours from Omarchy + IPC; reads config.toml via Quickshell.shellPath
   PopoutCoordinator.qml   mutual exclusion: claim/release (wifi, bluetooth, agents, menu, audio while
                           expanded), claimHud (audio, brightness)
@@ -71,6 +71,8 @@ services/                 the five singletons (`pragma Singleton`), and only tho
   Reminders.qml           reminder service used by TimeBar, OmarchyMenu, NotificationPanel
   IconIndex.qml           where the app icons are: the one scan of the icon themes, for OmarchyMenu
                           and WorkspaceBar; rescans itself when the app list changes
+  Companion.qml           what the shell tells Hoox: `tell(kind)`, and where the islands are (every Repel
+                          registers itself); nothing runs in it
 components/               shared pieces; `import qs.components`
   BarVariants.qml         per-monitor targeting (a Variants over Quickshell.screens; targetScreens);
                           an entry has the screen as `modelData.screen`, never as itself
@@ -88,6 +90,8 @@ components/               shared pieces; `import qs.components`
   Repel.qml               the windows around an island giving way as it moves: tells Hyprland's
                           screen shader where the island is, in cells drawn at the screen's left edge
   repel.frag              that shader (GLSL ES for Hyprland, not Qt): bends each finished frame, live
+  HorseSprite.qml         Hoox drawn: one frame of one strip of decorations/hoox/, his sign and his bubble
+  HorseSenses.qml         what Hoox notices (battery, music, network, load, ...); starts no process
   SelectionHalo.qml       shared selection plate (a Rectangle drawn behind a control)
   GridPicker.qml          the pickers' zooming grid, apply process and IPC handler (ipcTarget); the pointer
                           is read on its floor and the card under it worked out (cardAt), never by hover on
@@ -103,14 +107,19 @@ islands/                  one file per island, all mounted in shell.qml; `import
   LevelsPicker            the volume/brightness hover picker (left edge), the same way
   MenuPicker              the bottom edge's hover picker, the same way: the menu, the menu at Apps, the
                           wallpaper picker and the theme picker (so a resting pointer does not open the whole menu)
+  Hoox               Hoox, the companion on the screen edges: his windows, his legs, his plans; via
+                          LazyLoader too, only while `ToggleState.companion` (off until turned on)
   KeySounds — via LazyLoader `Qt.resolvedUrl("islands/KeySounds.qml")`, only while on
 models/                   plain JS, imported by path from an island: `import "../models/MenuModel.js" as MenuModel`
   AppSearch MenuModel NotificationLogic TileTree CursorGlyphs WifiModel BluetoothModel AgentsModel
+  HorseGround HorseMind   Hoox: the four edges and the islands as ground; his reactions, quips and ideas
+  HooxSprites             generated by src/hoox/build.js with decorations/hoox/; never edited by hand
   RepelSlots              `.pragma library`, shared by every Repel: the shader's four slots
 dev/ScoopTestPanel.qml    geometry test panel (IPC `scoopTest`); `import qs.dev`. Mounted in shell.qml
                           and shipped; "dev only" in purpose, not removable without the owner
-decorations/              SVG icons            sounds/{keys,lock}/   key and lock sounds
-fonts/                    NooxFont             src/                  cursor_tracker.c + its build script
+decorations/              SVG icons, hoox/ (his poses, generated)   sounds/{keys,lock}/   key and lock sounds
+fonts/                    NooxFont             src/                  cursor_tracker.c + its build script;
+                          hoox/ (Hoox's drawing; `node src/hoox/build.js` bakes the poses, no packages)
 system/                   nooxshell-dell-fnlock.conf (installed by install.sh with sudo, not via the manifest)
 hooks/font-set.d/         Omarchy font hook
 hypr/quickshell-islands.lua   bindings, layer rules (M.island_namespaces), autostart (`qs --no-duplicate`),
@@ -119,7 +128,7 @@ hypr/quickshell-islands.lua   bindings, layer rules (M.island_namespaces), autos
 shims/                    omarchy-* interceptors installed to ~/.local/bin
 bin/nooxshell             CLI (see below), installed to ~/.local/bin/nooxshell
 bin/*                     helpers installed to ~/.config/quickshell/bin: audio-outputs,
-                          notification-sounds, picker-* (the scans also keep card-size copies of the
+                          notification-sounds, hoox-coat (dyes Hoox into ~/.cache/nooxshell/hoox), picker-* (the scans also keep card-size copies of the
                           pictures in ~/.cache/nooxshell/thumbnails), cursor-tracker (ELF) + cursor-tracker.py fallback
 install.sh / uninstall.sh timestamped backups + manifest-driven install/rollback
 manifest.json             version, dependencies, files/fonts/shims/hypr/cli install lists, retiredShims, retiredFiles, hooks
@@ -130,7 +139,7 @@ QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural change
 ## The install manifest is the source of truth
 
 `install.sh` installs the `{src, dest}` entries of five manifest sections:
-`files` (106; `config.toml` has `preserve: true`), `fonts`, `shims` (with
+`files` (155; `config.toml` has `preserve: true`), `fonts`, `shims` (with
 `mode`), `hypr.module`, and `cli`. It fails on a `src` that is not a regular
 file. It also removes `retiredShims` and `retiredFiles`, edits
 `~/.config/hypr/hyprland.lua` (`hypr.require`) and
@@ -180,11 +189,12 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
 
 - **IPC targets:** `shell`, `omarchyMenu`, `wifiBar`, `bluetoothBar`, `agentsBar`,
   `timeBar`, `audioBar`, `batteryBar`, `brightnessBar`, `wallpaperPicker`,
-  `themePicker`, `notifications`, `cursorXRay`, `toggleBar` (+ `scoopTest`, dev).
-- **CLI:** `start stop restart log status doctor [--fix] toggle <module> ping
+  `themePicker`, `notifications`, `cursorXRay`, `toggleBar`, `companion` (only while Hoox is on) (+ `scoopTest`, dev).
+- **CLI:** `start stop restart log status doctor [--fix] toggle <module>
+  react <mood> [words] ping
   update uninstall version help`. Toggle modules: `menu wifi bluetooth agents time
   audio battery brightness wallpaper theme notifications cursor xray notif mic
-  awake fnlock airplane nightlight keys`.
+  awake fnlock airplane nightlight keys hoox`.
 - **Global shortcut names:** each `GlobalShortcut { name: … }` is bound as
   `quickshell:<name>` in `hypr/quickshell-islands.lua`, and users may bind
   them too.
@@ -259,6 +269,14 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   inside across the bar and at its ends; no button draws a plate of its
   own size. Icons in bars are 16 px (`font.pixelSize: 16`, ToggleBar's
   `listIconSize`, the Wi-Fi and Bluetooth glyphs' `span` + `stroke`).
+- Hoox must cost next to nothing. No process for him but
+  `bin/hoox-coat` when his colour changes, no polling beyond what
+  `HorseSenses` has, no
+  `FrameAnimation` for a pose or a walk, no window larger than his band
+  unless he is in the air. His art is a pose in `src/hoox/poses.js` and a
+  rebuild, never something drawn at run time. A new reaction is a
+  `Companion.tell("<kind>")` where it happens and an entry in
+  `HorseMind.reactions`.
 - Monitor targeting through `BarVariants`; no new hardcoded screen indices.
   A Variants whose entries need more than the screen maps over
   `BarVariants.targetScreens` (HotZone, HoverPicker) instead of choosing

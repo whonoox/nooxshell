@@ -58,6 +58,7 @@ Scope {
         case "input": return { text: ToggleState.inputShortLabel, on: true }
         case "cursor": return { name: "cursor", on: ToggleState.cursorXRay }
         case "keys": return { name: "keyboard", on: ToggleState.keySounds }
+        case "companion": return { name: "horse", on: ToggleState.companion }
         }
         return null
     }
@@ -152,6 +153,11 @@ Scope {
         root.reveal("keys")
     }
 
+    function toggleCompanion() {
+        ToggleState.toggleCompanion()
+        root.reveal("companion")
+    }
+
     // Super+Alt+. switches to the next input language (English, Sera, ...).
     function cycleInput() {
         if (!ToggleState.cycleInput(false)) return "not running"
@@ -211,6 +217,12 @@ Scope {
         function onKeySoundsChanged() {
             if (root._initialized) {
                 root.reveal("keys")
+            }
+        }
+        // Read from its file as the shell starts, which is no change.
+        function onCompanionChanged() {
+            if (root._initialized && ToggleState.companionRead) {
+                root.reveal("companion")
             }
         }
         function onInputMethodChanged() {
@@ -288,6 +300,13 @@ Scope {
         description: "Toggle key sounds"
         appid: "quickshell"
         onPressed: root.toggleKeySounds()
+    }
+
+    GlobalShortcut {
+        name: "companionToggle"
+        description: "Toggle Hoox, the horse on the screen edges"
+        appid: "quickshell"
+        onPressed: root.toggleCompanion()
     }
 
     GlobalShortcut {
@@ -376,6 +395,11 @@ Scope {
             return ToggleState.keySounds ? "keys_on" : "keys_off"
         }
 
+        function toggleCompanion(): string {
+            root.toggleCompanion()
+            return ToggleState.companion ? "companion_on" : "companion_off"
+        }
+
         function cycleInput(): string {
             return root.cycleInput()
         }
@@ -460,6 +484,10 @@ Scope {
             return ToggleState.keySounds ? "keys_on" : "keys_off"
         }
 
+        function companionStatus(): string {
+            return ToggleState.companion ? "companion_on" : "companion_off"
+        }
+
         function status(): string {
             return JSON.stringify({
                 notifDnd: ToggleState.dnd,
@@ -474,6 +502,7 @@ Scope {
                 airplaneMode: ToggleState.airplaneMode,
                 nightLight: ToggleState.nightLight,
                 keySounds: ToggleState.keySounds,
+                companion: ToggleState.companion,
                 inputMethod: ToggleState.inputMethod,
                 inputMethods: ToggleState.inputMethods,
                 visible: !root.hideBar,
@@ -997,7 +1026,7 @@ Scope {
                     opacity: Math.min(1, cardContainer.form * 2) * cardContainer.contentOpacity
 
                     // Input: Fn lock, Caps Lock, input language, and the two
-                    // touches on input, cursor X-Ray and key sounds.
+                    // touches on input, cursor X-Ray and key sounds; and Hoox.
                     Row {
                         id: inputGroup
                         x: cardContainer.cornerSlot
@@ -1223,6 +1252,53 @@ Scope {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: root.toggleKeySounds()
+                            }
+                        }
+
+                        // 11. Companion Toggle (No button background, no border)
+                        Item {
+                            id: companionButton
+                            width: root.iconSize
+                            height: root.iconSize
+
+                            readonly property bool isCompanion: ToggleState.companion
+                            readonly property bool isTriggered: root.lastTriggered === "companion"
+                            readonly property bool isHovered: companionMouse.containsMouse
+
+                            scale: isTriggered ? root.triggeredScale : (isHovered ? 1.1 : 0.9)
+
+                            Behavior on scale { NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic } }
+
+                            HoverPlate { active: companionButton.isHovered }
+
+                            Image {
+                                id: companionRawIcon
+                                anchors.centerIn: parent
+                                width: root.listIconSize
+                                height: root.listIconSize
+                                sourceSize.width: 48
+                                sourceSize.height: 48
+                                source: companionButton.isCompanion ? Quickshell.shellPath("decorations/horse-fill.svg") : Quickshell.shellPath("decorations/horse.svg")
+                                fillMode: Image.PreserveAspectFit
+                                visible: false
+                            }
+
+                            MultiEffect {
+                                anchors.fill: companionRawIcon
+                                source: companionRawIcon
+                                colorization: 1.0
+                                colorizationColor: companionButton.isCompanion
+                                    ? Theme.brand
+                                    : (companionButton.isHovered ? Theme.brightForeground : Theme.darkForeground)
+                                Behavior on colorizationColor { ColorAnimation { duration: Theme.durationSm } }
+                            }
+
+                            MouseArea {
+                                id: companionMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleCompanion()
                             }
                         }
                     }

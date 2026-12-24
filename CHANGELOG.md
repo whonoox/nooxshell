@@ -8,6 +8,26 @@ one in `manifest.json`.
 
 ### Added
 
+- Hoox, a companion: a small horse in big glasses who lives on the
+  screen edges, in the theme's brand colour. He walks, gallops, goes round the corners and up the
+  sides, works at his laptop and sleeps, and he reacts to what happens:
+  the battery, notifications, reminders, the processor and the memory,
+  the network, music, agents out of tokens, a new theme, the toggles, you
+  coming back. The islands are ground to him: one that comes out under
+  him throws him into the air. Click to pat him, and he rears;
+  right-click to send him
+  to bed, drag to carry or throw him.
+
+  `Super+Alt+H` (shortcut name `companionToggle`), the horse in the
+  toggle island or `nooxshell toggle hoox` turns him on and off. He is off
+  until you turn him on. `nooxshell react <mood> [words]` lets a script tell
+  him something. `companion_size`, `companion_coat`, `companion_edges`
+  and `companion_talk` in `config.toml` are his; an existing
+  `config.toml` is not rewritten by an update and gets the defaults.
+
+  He starts no process but the one that dyes his coat when the colour
+  changes, has no window under a fullscreen one, and takes about 0.2 % of
+  one core standing or asleep and 2 % walking.
 - The windows around an island give way as it moves. They are not moved
   (an island still lies over what it covers), but the screen next to its
   edge is shoved away as it comes out or grows, by up to about 18 pixels

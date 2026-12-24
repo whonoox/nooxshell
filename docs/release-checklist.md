@@ -503,6 +503,25 @@ must print nothing afterwards.
 | 10.10.12 | `hyprctl reload` | the springs and the wobble are still on afterwards (the module sets them as it loads) |
 | 10.10.13 | A game or a video fullscreen for a minute; then `hyprctl configerrors` | no stutter that was not there before, and no config errors |
 
+### 10.11 Hoox (after 1.1.0, on `nightly`)
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 10.11.1 | Restart the shell with no `~/.local/state/nooxshell/companion`; then `Super+Alt+H`, and wait a few seconds | no Hoox until the key; then he walks in from one end of the bottom edge and looks at you |
+| 10.11.2 | Watch him for a few minutes (or click him, then leave him) | he strolls, looks around, sits, gallops and skids; no frame is missing or shimmers, and his feet are on the edge |
+| 10.11.3 | `Super+Ctrl+Space` and the other bottom, top and side islands while he is where they come out | a shallow one throws him up and he lands on it, and falls when it goes; from behind a deep one he gallops out |
+| 10.11.4 | Wait for him to go round a corner, or throw him at a side | he leaves the one edge whole and comes in on the next, feet to the edge; the bubble and the signs are upright |
+| 10.11.5 | Click him; five times quickly; right-click; right-click again | he rears, neighs and is in love; a shout; to bed; up again. A click next to him reaches the window there |
+| 10.11.6 | Drag him about, let go; throw him at the right side; put him at the top | he hangs from the pointer, falls, sticks to the side, hangs from the top; he never shows twice |
+| 10.11.7 | `notify-send hi`, `notify-send -u critical hi`, Caps Lock, unplug and plug in the charger, play music, change the theme | he takes each his own way, and wears the new theme's brand colour |
+| 10.11.8 | Rest the pointer on the bottom centre and the corners with him there | hover to open still works, and he is not in the way of its picker |
+| 10.11.9 | Fullscreen a window on his monitor; leave it. Then maximize one | he is gone, `hyprctl layers \| grep companion` prints nothing, and he walks in again; he stays for a maximized one |
+| 10.11.10 | With two monitors, work on the other for half a minute | he gallops off and comes in there |
+| 10.11.11 | `Super+Alt+H` twice; `nooxshell toggle hoox` twice; restart the shell with him on, then with him off | off and on, with the horse on the toggles island; on stays on, off stays off |
+| 10.11.12 | `nooxshell react`; `nooxshell react calm`; `nooxshell react lost "Oh no."` | the moods; he grins; he looks for it and says so |
+| 10.11.13 | In `~/.config/quickshell/config.toml` add `companion_coat = "emerald"`, then `"chestnut"`, `companion_size = 94`, `companion_edges = "bottom"`, `companion_talk = false` | each applies on saving; remove the lines |
+| 10.11.14 | `top -d 5 -p $(pgrep -f 'qs --no-duplicate' \| head -1)` with him on and asleep, and with him off | no difference to speak of |
+
 ## Static checks run for these passes
 
 - Qt 6 `qmllint` per touched file against the `nightly` baseline. The raw

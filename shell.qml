@@ -80,4 +80,10 @@ Scope {
         active: ToggleState.keySounds
         source: Qt.resolvedUrl("islands/KeySounds.qml")
     }
+
+    // The horse on the screen edges, only while on too.
+    LazyLoader {
+        active: ToggleState.companion
+        source: Qt.resolvedUrl("islands/Hoox.qml")
+    }
 }

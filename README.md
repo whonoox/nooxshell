@@ -213,6 +213,7 @@ line, restores `shell.json`, and brings the stock Omarchy shell back up.
 | `Super+Alt+I` | Stay awake on or off (Omarchy's idle toggle on `Super+Ctrl+I` is replaced by the agents island) |
 | `Super+Alt+L` | Night light on or off |
 | `Super+Alt+K` | Key sounds on or off |
+| `Super+Alt+H` | Hoox, the horse on the screen edges, on or off |
 | `Super+Alt+.` | Next input language (Fcitx), shown on the toggles island |
 | Airplane-mode key | Airplane mode (every radio), shown on the toggles island |
 
@@ -427,6 +428,57 @@ that sound card, so they hear them too. `key_sound_volume` in
 `config.toml` sets how loud they are. On or off is remembered across
 restarts.
 
+## Hoox
+
+Hoox, a horse for Noox: small, in big glasses, and at home on the edges of
+the screen. He wears the current theme's brand colour and changes coat with
+it. He strolls along the bottom, gallops off when he feels like it, goes
+round the corners and up the sides, hangs from the top, sits down to his
+laptop when you are in an editor or a terminal, and falls asleep.
+He is off until you call him: `Super+Alt+H`, or the horse in the toggle
+island, brings him out and sends him away again; that is remembered across
+restarts.
+
+The islands are ground to him. He walks over a shallow one, is thrown up
+when one comes out under him, falls when it goes, and runs out from behind
+one too big to stand on.
+
+He takes things as they come:
+
+- the battery low, critical, on the charger or full;
+- notifications and reminders (he says what a reminder says, and only
+  looks up for a notification);
+- the processor busy for half a minute, and done; memory running out;
+- the network gone, and back;
+- music, an agent out of tokens, a new theme, Caps Lock, airplane mode,
+  stay awake, do not disturb, night light, the screen being recorded;
+- you coming back after a while, and you still there at two in the
+  morning.
+
+Click him to pat him and he rears up with a neigh (five times quickly is
+too many). Right-click sends
+him to bed, or gets him up. Drag him and he is carried by the scruff: let
+go and he falls, throw him at a side and he holds on to it. Everything
+around him stays click-through.
+
+Scripts can tell him things too:
+
+```bash
+make && nooxshell react calm || nooxshell react lost "Oh no."
+nooxshell react           # every mood he has
+```
+
+`companion_size`, `companion_coat`, `companion_edges` and `companion_talk`
+in [`config.toml`](#configuration) set how big he is, his colour, where he
+goes and whether he talks.
+
+He is made to cost next to nothing. His poses are 51 KB of pictures drawn
+beforehand, of which one is loaded at a time; his window is a band along
+one edge, not the screen; and nothing runs between two of his frames.
+Standing or asleep he takes about 0.2 % of one processor core, walking
+about 2 %, and 2 MB of memory. Under a fullscreen window he is gone, and
+once you have been away for a quarter of an hour he holds still.
+
 ## Managing the shell
 
 ```bash
@@ -438,7 +490,8 @@ nooxshell ping            # does the shell answer over IPC
 nooxshell log [-f] [-n N] # this shell's log; -f follows
 nooxshell toggle <module> # menu, wifi, bluetooth, agents, time, audio, battery, brightness,
                           # wallpaper, theme, notifications, cursor, xray, notif,
-                          # mic, awake, fnlock, airplane, nightlight, keys
+                          # mic, awake, fnlock, airplane, nightlight, keys, hoox
+nooxshell react <mood>    # have Hoox take something that way; no mood lists them
 nooxshell update          # pull the newest revision and restart
 nooxshell uninstall       # remove the shell and restore the stock desktop
 nooxshell help
@@ -470,6 +523,10 @@ window_springs = true        # windows ride a quick spring as they open, close a
 wobble = 0.5                 # how much a window gives, like jelly, as it is moved or pushed (0-1, 0 for none)
 workspace_hide_factor = 0.43 # the workspace bar's wait as a fraction of hide_delay (0-1, or 0-100 as %)
 key_sound_volume = 80        # loudness of the key sounds on the built-in speaker (0-100)
+companion_size = 47          # how tall Hoox stands, in px (40-280; 94 is twice as big)
+companion_coat = "theme"     # his colour: the theme's brand colour, "#c06a3a", chestnut, emerald, midnight, grape, palomino or dapple
+companion_edges = "all"      # the edges he goes to: any of bottom, left, right, top
+companion_talk = true        # his speech bubbles
 hover_open = true            # rest the pointer on an island's edge to open it; false turns it off
 primary_monitor = "DP-1"     # where Wi-Fi, Bluetooth and notifications open (`hyprctl monitors`); unset: the first
 ```
@@ -490,7 +547,7 @@ install.sh / uninstall.sh     one-click installer and rollback
 manifest.json                 declarative deployment manifest
 config.toml                   user settings (rounding, gaps, app grid, hide delays, hover)
 shell.qml                     the root: mounts every island
-islands/                      one file per island (and the key sounds)
+islands/                      one file per island (and the key sounds, and Hoox)
 components/                   shared pieces: monitor targeting, scoops, the picker grid, hover strips
 services/                     the theme, the toggle state, reminders, popout coordination
 models/                       plain JavaScript the islands use
@@ -500,7 +557,8 @@ bin/                          helpers the islands run (pickers, audio outputs, c
 hypr/                         Hyprland bindings, layer rules, autostart
 shims/                        command interceptors for ~/.local/bin
 system/                       the one system file, added on Dells only
-decorations/                  vector assets
+decorations/                  vector assets, and Hoox's poses
+src/                          what the prebuilt helper and Hoox's poses are made from
 sounds/                       key and lock sounds
 fonts/                        NooxFont and its license
 docs/                         the distribution plan, the release plan, the README screenshots and the logo

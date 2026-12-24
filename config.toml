@@ -92,3 +92,24 @@ hover_open = true
 # the toggle island), 0-100. They play on the built-in speaker only, on
 # top of its own volume.
 key_sound_volume = 80
+
+# Hoox, the horse who lives on the screen edges (Super + Alt + H, or the
+# horse in the toggle island, brings him out and sends him away). Click him
+# to pat him, right-click to send him to bed or wake him, and drag him to
+# carry or throw him.
+#
+# How tall he stands, in pixels: 40-280. He is drawn in whole pixels, so
+# he takes the nearest size that fits: 47, 94, 141 and so on.
+companion_size = 47
+
+# His coat: theme, which is the theme's brand colour and changes with it,
+# any colour of your own ("#c06a3a"), or one of chestnut (as he was first
+# drawn), emerald, midnight, grape, palomino and dapple.
+companion_coat = "theme"
+
+# The screen edges he goes to: any of bottom, left, right and top, or all.
+# "bottom" keeps him on the ground.
+companion_edges = "all"
+
+# What he says, in a bubble. false leaves him to his looks.
+companion_talk = true

@@ -160,6 +160,7 @@ Scope {
 
         root.watchForUpdates(notification, snapshot)
         popupModel.insert(0, snapshot)
+        Companion.tell(notification.urgency === NotificationUrgency.Critical ? "urgent" : "notification")
     }
 
     // Notifications held back by DND, so they can be surfaced rather than lost.
