@@ -489,17 +489,17 @@ must print nothing afterwards.
 
 | # | Do | Expected |
 | --- | --- | --- |
-| 10.10.1 | `hyprctl animations \| grep -A3 -E 'name: (windows\|windowsIn\|windowsOut)$'`; `hyprctl getoption decoration:wobble:enabled`; `hyprctl getoption decoration:wobble:intensity` | `windows` and `windowsIn` name `nooxSpring` as their curve (`windowsIn` with `style: popin 87%`), `windowsOut` is still `linear`; wobble is on at `0.2` |
-| 10.10.2 | On an empty workspace open a terminal, then a second, a third and a fourth | each new one swells to its size, and the windows it pushes swing a little past their new places (a finger's width at most for one pushed across half the screen) and settle; no window jumps, and none is left off its place |
-| 10.10.3 | Close them one at a time | the closed one goes as before, without a bounce, and the ones that take its room bounce once as they arrive |
-| 10.10.4 | Open two more quickly, the second before the first has settled | the motion bends to the new layout; nothing restarts from a standstill or stalls |
-| 10.10.5 | Watch a pushed window's own picture, and its corners and its frosted back, as it moves; drag a floating window (Super+T, then Super+drag) and let go | it gives like jelly and is whole again within half a second; the blur and the rounded corners stay with the window. Say what does not (a square of blur left behind, a corner cut off): the wobble can be turned down or off |
+| 10.10.1 | `hyprctl animations \| grep -A3 -E 'name: (windows\|windowsIn\|windowsOut)$'`; `hyprctl getoption decoration:wobble:enabled`; `hyprctl getoption decoration:wobble:intensity` | `windows` names `nooxSpring` as its curve, `windowsIn` and `windowsOut` both `nooxPop` with `style: popin 80%`; wobble is on at `0.2` |
+| 10.10.2 | On an empty workspace open a terminal, then a second, a third and a fourth | each new one pops up to its size, a little past it and back, and the windows it pushes swing a little past their new places (a finger's width at most for one pushed across half the screen) and settle; no window jumps, and none is left off its place |
+| 10.10.3 | Close them one at a time | the closed one shrinks and fades the way it came, on the same spring, and the ones that take its room bounce once as they arrive |
+| 10.10.4 | Open four or five as fast as you can press, then close them as fast | the motion bends to the new layout; nothing restarts from a standstill or stalls, and no window seems to wait for the one before it (a terminal takes its own 0.2-0.4 s to start) |
+| 10.10.5 | Watch a pushed window's own picture, and its corners and its frosted back, as it moves; drag a floating window (Super+T, then Super+drag) and let go | it gives like jelly and is whole again within a quarter of a second; the blur and the rounded corners stay with the window. Say what does not (a square of blur left behind, a corner cut off): the wobble can be turned down or off |
 | 10.10.6 | Swap two tiles, resize one from the keyboard, and move a tile group, with the keys you use for each | the same spring; a group arrives together |
 | 10.10.7 | Fullscreen a window and leave fullscreen; switch workspaces | fullscreen does not wobble; the workspace change is as before |
 | 10.10.8 | Open an island next to the windows while one of them is still settling | the island's shove (10.9) and the window's own spring do not fight: both come to rest |
 | 10.10.9 | Set `bounce = 0` in `~/.config/quickshell/config.toml` and save; open a window | within a second the windows arrive without passing their places (and the islands likewise). `bounce = 1`: about twice the default swing. Put it back |
 | 10.10.10 | Add `wobble = 0` and save; move a window | no jelly, `hyprctl getoption decoration:wobble:enabled` is `false`, the springs remain. `wobble = 1`: twice as much. Remove the line |
-| 10.10.11 | Add `window_springs = false` and save | Hyprland reloads once, `hyprctl animations` shows `windows` and `windowsIn` on `easeOutQuint` again, and windows move as they did before this pass. Set it to `true`: the springs are back without a reload |
+| 10.10.11 | Add `window_springs = false` and save | Hyprland reloads once, `hyprctl animations` shows `windows` on `easeOutQuint` and `windowsOut` on `linear` again, and windows move as they did before this pass. Set it to `true`: the springs are back without a reload |
 | 10.10.12 | `hyprctl reload` | the springs and the wobble are still on afterwards (the module sets them as it loads) |
 | 10.10.13 | A game or a video fullscreen for a minute; then `hyprctl configerrors` | no stutter that was not there before, and no config errors |
 

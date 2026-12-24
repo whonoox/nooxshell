@@ -22,7 +22,7 @@ release fast-forwards `master` to `nightly` and tags it; never commit to
 **Scale:** 43 QML files (~18.7k lines: `shell.qml` and 42 in `islands/`,
 `components/`, `services/` and `dev/`), 9 JS modules in `models/` (~2.1k
 lines), a 756-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
-`uninstall.sh` (550 lines), Hyprland Lua (949 lines), 13 command shims, 9
+`uninstall.sh` (550 lines), Hyprland Lua (987 lines), 13 command shims, 9
 helpers in `bin/` (8 scripts and one binary), one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
 `bin/cursor-tracker`) and one shader for Hyprland (`components/repel.frag`, shipped as
 source). The manifest installs 123 files: 106 `files` entries

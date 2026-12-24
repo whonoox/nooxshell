@@ -838,32 +838,53 @@ end
 -- eases they slide to their new places and stop dead. Here they ride a
 -- spring of Hyprland's own instead (a curve of type "spring", 0.57 on): a
 -- window that is pushed swings a little past its new place and settles,
--- one that opens swells to its size the same way, and each carries its
--- speed if the layout changes again mid-flight. A window that closes still
--- just goes, as an island does, and the ones that take its room bounce.
+-- and each carries its speed if the layout changes again mid-flight. One
+-- that opens pops up to its size, one that closes pops back the same way:
+-- one spring, one style, the fades in time with it.
 --
--- The spring is the islands' (components/Spring.qml): the same quickness,
--- and `bounce` in config.toml for how far it swings past. Hyprland's
+-- The spring is of the islands' kind (components/Spring.qml), with `bounce`
+-- in config.toml for how far it swings past, but quicker: windows are
+-- opened several in a row, and each one pushes all the others. Hyprland's
 -- spring works in parts of the way travelled, not in pixels, so the swing
 -- cannot be capped as an island's is: it is a share of the way, about 3% at
--- the default, 23 px for a window pushed across half a 1536 px screen.
+-- the default, 23 px for a window pushed across half a 1536 px screen. A pop
+-- travels a fifth of the window, so it has a spring of its own that swings
+-- by a larger share; with the push's a new window's bounce was 3 px.
 --
 -- With `wobble` above 0 a window also gives as it is moved, like jelly:
 -- Hyprland's decoration.wobble, which bends the window's own picture on a
--- mesh. That is the shell's `repel` for the windows themselves.
+-- mesh. That is the shell's `repel` for the windows themselves. It holds
+-- the picture back by a share of each step and lets go on a spring of its
+-- own, so that spring says when a window looks to have arrived. On
+-- Hyprland's own (stiffness 200, damping 12) the picture moved for 600 ms
+-- where the window was there in 280, and windows opened quickly seemed to
+-- wait for one another. It is kept as quick as the windows' spring.
 --
 -- window_springs = false leaves Omarchy's window animations alone, and
 -- wobble = 0 Hyprland's wobble as the user has it.
 QsMotion = QsMotion or {}
 M.motion = QsMotion
 M.spring_name = "nooxSpring"
+M.pop_name = "nooxPop"
+M.fade_name = "nooxFade"
 
--- Theme.springResponse: seconds for one swing.
-local SPRING_RESPONSE = 0.3
--- The share of the way a window swings past its place, at bounce = 1.
+-- Seconds for one swing; the islands take 0.3 (Theme.springResponse).
+local SPRING_RESPONSE = 0.2
+-- The share of the way a window swings past its place, at bounce = 1: one
+-- that is pushed, and one that opens or closes.
 local SPRING_SWING = 0.065
+local POP_SWING = 0.13
+-- The size a window opens from and closes to.
+local POP_STYLE = "popin 80%"
+-- Tenths of a second. In, it is over while the window still grows, so the
+-- bounce is seen; out, it lasts until the window has shrunk.
+local FADE_IN = 1
+local FADE_OUT = 1.4
 -- decoration.wobble.intensity at wobble = 1; Hyprland's own default is 0.2.
 local WOBBLE_INTENSITY = 0.4
+-- The wobble's spring: one swing in 0.22 s, and still soon after the window.
+local WOBBLE_STIFFNESS = 800
+local WOBBLE_DAMPING = 26
 
 local function unit(value, default)
   if type(value) ~= "number" or value ~= value then
@@ -873,11 +894,11 @@ local function unit(value, default)
 end
 
 -- The spring for a bounce of 0-1: the damping ratio at which a spring let
--- go at rest passes its target by SPRING_SWING * bounce of the way, and
--- none at all at 0.
-function M.window_spring(bounce)
+-- go at rest passes its target by `most` * bounce of the way (the push's
+-- share unless told otherwise), and none at all at 0.
+function M.window_spring(bounce, most)
   local omega = 2 * math.pi / SPRING_RESPONSE
-  local swing = SPRING_SWING * unit(bounce, 0.45)
+  local swing = (most or SPRING_SWING) * unit(bounce, 0.45)
   local ratio = 1
   if swing > 0.0005 then
     local l = -math.log(swing)
@@ -905,7 +926,13 @@ function QsMotion.set(springs, bounce, wobble)
     hl.curve(M.spring_name, M.window_spring(bounce))
     -- speed is asked for and not used: a spring takes the time it takes.
     hl.animation({ leaf = "windows", enabled = true, speed = 3, spring = M.spring_name })
-    hl.animation({ leaf = "windowsIn", enabled = true, speed = 3, spring = M.spring_name, style = "popin 87%" })
+    hl.curve(M.pop_name, M.window_spring(bounce, POP_SWING))
+    hl.animation({ leaf = "windowsIn", enabled = true, speed = 3, spring = M.pop_name, style = POP_STYLE })
+    hl.animation({ leaf = "windowsOut", enabled = true, speed = 3, spring = M.pop_name, style = POP_STYLE })
+    -- A fade is not on a spring: it would swing past opaque and past gone.
+    hl.curve(M.fade_name, { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1 } } })
+    hl.animation({ leaf = "fadeIn", enabled = true, speed = FADE_IN, bezier = M.fade_name })
+    hl.animation({ leaf = "fadeOut", enabled = true, speed = FADE_OUT, bezier = M.fade_name })
     QsMotion.springs = true
   elseif QsMotion.springs then
     -- Hyprland cannot be asked what an animation was before, so there is
@@ -922,9 +949,20 @@ function QsMotion.set(springs, bounce, wobble)
       QsMotion.wobble = {
         enabled = enabled == true or enabled == 1,
         intensity = tonumber(hl.get_config("decoration.wobble.intensity")) or 0.2,
+        stiffness = tonumber(hl.get_config("decoration.wobble.stiffness")) or 200,
+        damping = tonumber(hl.get_config("decoration.wobble.damping")) or 12,
       }
     end
-    hl.config({ decoration = { wobble = { enabled = true, intensity = WOBBLE_INTENSITY * wobble } } })
+    hl.config({
+      decoration = {
+        wobble = {
+          enabled = true,
+          intensity = WOBBLE_INTENSITY * wobble,
+          stiffness = WOBBLE_STIFFNESS,
+          damping = WOBBLE_DAMPING,
+        },
+      },
+    })
   elseif QsMotion.wobble then
     hl.config({ decoration = { wobble = QsMotion.wobble } })
     QsMotion.wobble = nil
