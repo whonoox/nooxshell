@@ -26,7 +26,7 @@ a new branch people should be able to pick needs an entry there and no more.
 
 **Scale:** 53 QML files (~21.5k lines: `shell.qml` and 52 in `islands/`,
 `components/`, `services/`, `rain/` and `dev/`), 13 JS modules in `models/` (~2.7k
-lines, one of them generated), a 964-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
+lines, one of them generated), a 970-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
 `uninstall.sh` (559 lines), Hyprland Lua (998 lines), 14 command shims, 11
 helpers in `bin/` (10 scripts and one binary), one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
 `bin/cursor-tracker`) and one shader for Hyprland (`components/repel.frag`, shipped as
