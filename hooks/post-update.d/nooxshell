@@ -1,0 +1,7 @@
+#!/bin/bash
+# nooxshell post-update hook, installed to ~/.config/omarchy/hooks/post-update.d/
+# and run after an Omarchy update. The lock screen with the rain is built from
+# Omarchy's own, so rebuild it on the new one. Nothing happens when it is off.
+helper="$HOME/.config/quickshell/bin/rain-lock"
+[[ -x $helper ]] || exit 0
+"$helper" refresh

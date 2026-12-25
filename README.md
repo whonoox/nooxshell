@@ -510,6 +510,24 @@ about 2 %, and 2 MB of memory. A run takes about 10 % for as long as it lasts,
 and nothing of it is loaded otherwise. Under a fullscreen window he is gone,
 and once you have been away for a quarter of an hour he holds still.
 
+## Rain
+
+The screensaver is a calm matrix rain on a fogged window. The wallpaper mists
+over, and drops of letters run down it, Ethiopic among them. Each letter a drop
+leaves behind loses its colour and turns into a clear window of its own shape,
+which mists over again. It comes on when Omarchy's screensaver would; a key, a
+click or the mouse closes it. `omarchy-launch-screensaver force` shows it now.
+
+The lock screen can have the same rain, with a big clock cut out of the mist:
+
+```bash
+nooxshell rain-lock on    # and off, or status
+```
+
+It stays Omarchy's own lock screen, copied to a plugin with a small patch, and
+is rebuilt after each Omarchy update. If an update changes too much for the
+patch, Omarchy's plain lock screen comes back by itself.
+
 ## Managing the shell
 
 ```bash
@@ -523,6 +541,7 @@ nooxshell toggle <module> # menu, wifi, bluetooth, agents, time, audio, battery,
                           # wallpaper, theme, notifications, cursor, xray, notif,
                           # mic, awake, fnlock, airplane, nightlight, keys, hoox
 nooxshell react <mood>    # have Hoox take something that way; no mood lists them
+nooxshell rain-lock on|off # the rain on the lock screen
 nooxshell update          # pull the newest revision and restart
 nooxshell uninstall       # remove the shell and restore the stock desktop
 nooxshell help
@@ -579,6 +598,7 @@ manifest.json                 declarative deployment manifest
 config.toml                   user settings (rounding, gaps, app grid, hide delays, hover)
 shell.qml                     the root: mounts every island
 islands/                      one file per island (and the key sounds, and Hoox)
+rain/                         the rain: screensaver, and what the lock screen gets
 components/                   shared pieces: monitor targeting, scoops, the picker grid, hover strips
 services/                     the theme, the toggle state, reminders, popout coordination
 models/                       plain JavaScript the islands use
@@ -591,7 +611,7 @@ system/                       the one system file, added on Dells only
 decorations/                  vector assets, and Hoox's poses
 src/                          what the prebuilt helper and Hoox's poses are made from
 sounds/                       key and lock sounds
-fonts/                        NooxFont and its license
+fonts/                        NooxFont and Hibur Mono, with their licenses
 docs/                         the distribution plan, the release plan, the README screenshots and the logo
 ```
 
@@ -612,6 +632,10 @@ NooxFont was made by Noox, for Nooxshell first, and is free for anyone to
 use: it is licensed under the
 [SIL Open Font License 1.1](fonts/OFL.txt). You may use it in anything,
 embed it, modify it and share it; you may not sell the font on its own.
+
+The Ethiopic letters in the rain are set in **Hibur Mono** by the
+[Hibur Mono project](https://github.com/typehabesha/HiburMono), under the same
+[license](fonts/HiburMono-OFL.txt).
 
 ## Documentation
 

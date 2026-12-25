@@ -8,6 +8,10 @@ one in `manifest.json`.
 
 ### Added
 
+- Rain. The screensaver is a calm matrix rain on a fogged window: the letters
+  a drop leaves behind turn into clear windows of their own shape and mist over
+  again. `nooxshell rain-lock on` puts it on Omarchy's lock screen too, with a
+  big 12-hour clock cut out of the mist and the date below it.
 - Hoox, a companion: a small horse in big glasses who lives on the
   screen edges, in the theme's brand colour. He walks, gallops, goes round the corners and up the
   sides, works at his laptop and sleeps, and he reacts to what happens:

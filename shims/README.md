@@ -17,6 +17,7 @@ modes.
 install -Dm755 shims/omarchy                       ~/.local/bin/omarchy
 install -Dm755 shims/omarchy-shell                 ~/.local/bin/omarchy-shell
 install -Dm755 shims/omarchy-osd                   ~/.local/bin/omarchy-osd
+install -Dm755 shims/omarchy-launch-screensaver    ~/.local/bin/omarchy-launch-screensaver
 install -Dm755 shims/omarchy-menu                  ~/.local/bin/omarchy-menu
 install -Dm755 shims/omarchy-menu-select           ~/.local/bin/omarchy-menu-select
 install -Dm755 shims/omarchy-menu-input            ~/.local/bin/omarchy-menu-input
@@ -53,6 +54,12 @@ and daemons emit, parsing the payload to summon `AudioBar` or `BrightnessBar`
 instead of the stock on-screen display.
 
 `omarchy-osd` — the same interception for the dedicated OSD entry point.
+
+`omarchy-launch-screensaver` — shows `rain/Screensaver.qml` in place of Omarchy's
+screensaver, both when idle and from the menu. It runs in the foreground under
+the stock program's name, because Omarchy's idle service waits for it to exit
+and closes it with `pkill -f` on that name. Without the rain it hands over to
+the packaged command.
 
 `omarchy-theme-bg-next` — cycles to the next theme background, with JPEG-XL (`.jxl`) image format support enabled. A background with an intro is set instantly through `bin/picker-set-background`, which plays the intro; any other gets Omarchy's usual transition.
 

@@ -28,7 +28,8 @@
       "pipewire-audio",
       "brightnessctl",
       "jq",
-      "fontconfig"
+      "fontconfig",
+      "patch"
     ],
     "commands": {
       "qs": "quickshell",
@@ -40,7 +41,8 @@
       "upower": "upower",
       "brightnessctl": "brightnessctl",
       "jq": "jq",
-      "fc-cache": "fontconfig"
+      "fc-cache": "fontconfig",
+      "patch": "patch"
     }
   },
 
@@ -213,12 +215,23 @@
     { "src": "decorations/hoox/prop-low2.png", "dest": "~/.config/quickshell/decorations/hoox/prop-low2.png" },
     { "src": "decorations/hoox/prop-low3.png", "dest": "~/.config/quickshell/decorations/hoox/prop-low3.png" },
     { "src": "decorations/hoox/prop-track.png", "dest": "~/.config/quickshell/decorations/hoox/prop-track.png" },
-    { "src": "decorations/hoox/spent.png", "dest": "~/.config/quickshell/decorations/hoox/spent.png" }
+    { "src": "decorations/hoox/spent.png", "dest": "~/.config/quickshell/decorations/hoox/spent.png" },
+    { "src": "rain/Rain.qml", "dest": "~/.config/quickshell/rain/Rain.qml" },
+    { "src": "rain/Screensaver.qml", "dest": "~/.config/quickshell/rain/Screensaver.qml" },
+    { "src": "rain/drop.frag", "dest": "~/.config/quickshell/rain/drop.frag" },
+    { "src": "rain/drop.frag.qsb", "dest": "~/.config/quickshell/rain/drop.frag.qsb" },
+    { "src": "rain/grain.png", "dest": "~/.config/quickshell/rain/grain.png" },
+    { "src": "rain/lock/Clock.qml", "dest": "~/.config/quickshell/rain/lock/Clock.qml" },
+    { "src": "rain/lock/lock.patch", "dest": "~/.config/quickshell/rain/lock/lock.patch" },
+    { "src": "bin/rain-lock", "dest": "~/.config/quickshell/bin/rain-lock" },
+    { "src": "hooks/post-update.d/nooxshell", "dest": "~/.config/omarchy/hooks/post-update.d/nooxshell" }
   ],
 
   "fonts": [
     { "src": "fonts/NooxFont-Regular.ttf", "dest": "~/.local/share/fonts/nooxshell/NooxFont-Regular.ttf" },
-    { "src": "fonts/OFL.txt", "dest": "~/.local/share/fonts/nooxshell/OFL.txt" }
+    { "src": "fonts/OFL.txt", "dest": "~/.local/share/fonts/nooxshell/OFL.txt" },
+    { "src": "fonts/HiburMono-Regular.ttf", "dest": "~/.local/share/fonts/nooxshell/HiburMono-Regular.ttf" },
+    { "src": "fonts/HiburMono-OFL.txt", "dest": "~/.local/share/fonts/nooxshell/HiburMono-OFL.txt" }
   ],
 
   "shims": [
@@ -226,6 +239,7 @@
     { "src": "shims/omarchy-audio-output-volume", "dest": "~/.local/bin/omarchy-audio-output-volume", "mode": "0755" },
     { "src": "shims/omarchy-brightness-display", "dest": "~/.local/bin/omarchy-brightness-display", "mode": "0755" },
     { "src": "shims/omarchy-brightness-display-ddc", "dest": "~/.local/bin/omarchy-brightness-display-ddc", "mode": "0755" },
+    { "src": "shims/omarchy-launch-screensaver", "dest": "~/.local/bin/omarchy-launch-screensaver", "mode": "0755" },
     { "src": "shims/omarchy-menu", "dest": "~/.local/bin/omarchy-menu", "mode": "0755" },
     { "src": "shims/omarchy-menu-input", "dest": "~/.local/bin/omarchy-menu-input", "mode": "0755" },
     { "src": "shims/omarchy-menu-select", "dest": "~/.local/bin/omarchy-menu-select", "mode": "0755" },

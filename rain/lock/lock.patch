@@ -1,0 +1,76 @@
+--- a/LockView.qml
++++ b/LockView.qml
+@@ -20,6 +20,7 @@
+   property bool inputEnabled: true
+   property bool loadBackground: true
+   property string passwordText: ""
++  property bool blanked: false
+   property bool syncingPasswordText: false
+   property bool viewReady: false
+ 
+@@ -141,6 +142,7 @@
+     MultiEffect {
+       anchors.fill: wallpaper
+       source: wallpaper
++      visible: rainLoader.status !== Loader.Ready
+       autoPaddingEnabled: false
+       blurEnabled: root.loadBackground && wallpaper.ready
+       blur: 1.0
+@@ -149,6 +151,29 @@
+       contrast: -0.08
+     }
+ 
++    // Both loaded by URL: if either breaks, the plain lock screen still works.
++    Loader {
++      id: rainLoader
++      anchors.fill: parent
++      active: root.loadBackground
++      source: Qt.resolvedUrl("rain/Rain.qml")
++      onLoaded: {
++        item.backdrop = wallpaper
++        item.color = Qt.binding(() => Commons.Color.accent)
++        item.running = Qt.binding(() => !root.blanked)
++      }
++    }
++
++    Loader {
++      id: clockLoader
++      anchors.horizontalCenter: inputField.horizontalCenter
++      anchors.bottom: inputField.top
++      anchors.bottomMargin: Math.round(root.height * 0.065)
++      active: rainLoader.status === Loader.Ready
++      source: Qt.resolvedUrl("Clock.qml")
++      onLoaded: item.backdrop = wallpaper
++    }
++
+     MouseArea {
+       anchors.fill: parent
+       hoverEnabled: true
+@@ -161,6 +186,8 @@
+       width: root.fieldWidth
+       height: root.fieldHeight
+       anchors.centerIn: parent
++      // Below centre, to leave the clock room above.
++      anchors.verticalCenterOffset: clockLoader.item ? Math.round((clockLoader.height + root.height * 0.025) / 2) : 0
+       color: Commons.Color.lock.background
+       borderSpec: root.inputBorderSpec
+       radius: Style.cornerRadius
+--- a/Service.qml
++++ b/Service.qml
+@@ -546,6 +546,7 @@
+         failureMessage: root.failureMessage
+         failedAttempts: root.failedAttempts
+         inputEnabled: root.lockRequested
++        blanked: root.fingerprintPaused
+         loadBackground: root.locked
+         passwordText: root.enteredPassword
+         onPasswordTextEdited: function(password) { root.enteredPassword = password }
+@@ -853,7 +854,7 @@
+ 
+   Timer {
+     id: idleBlankTimer
+-    readonly property int idleMs: 5000
++    readonly property int idleMs: 300000
+     // A resume reaches this as soon as the kernel thaws, seconds before the
+     // panel lights (on NVIDIA it waits out a VT switch and a modeset), so the
+     // idle run-up blanked the lock just as it appeared.

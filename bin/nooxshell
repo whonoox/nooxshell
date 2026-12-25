@@ -96,6 +96,7 @@ Commands:
   react <mood> [words] Have Hoox take something that way, saying the words
   ping                 Check that the shell answers over IPC
   update               Pull the newest revision and restart the shell
+  rain-lock on|off     The rain on the lock screen (also: status)
   uninstall            Remove the shell and restore the stock desktop
   version              Show the installed version (also --version, -V)
   help                 Show this help
@@ -131,17 +132,19 @@ instance_pid() {
 
 # Lists "pid config" for every running Quickshell instance that is not
 # serving our config path. The stock Omarchy shell at
-# /usr/share/omarchy/shell is expected and is not reported.
+# /usr/share/omarchy/shell is expected and is not reported, nor is the rain
+# screensaver, which comes and goes.
 list_other_instances() {
   # As in instance_pid: the status is discarded so a failure to list
   # instances does not abort the caller.
   qs list --all 2>/dev/null |
-    awk -v path="$QS_PATH/shell.qml" -v stock="/usr/share/omarchy/shell/shell.qml" '
+    awk -v path="$QS_PATH/shell.qml" -v stock="/usr/share/omarchy/shell/shell.qml" \
+      -v rain="$QS_PATH/rain/Screensaver.qml" '
       /^Instance / { pid = ""; config = ""; next }
       /Process ID:/ { pid = $3; next }
       /Config path:/ { config = $3; next }
       /^$/ {
-        if (config != "" && config != path && config != stock && pid != "")
+        if (config != "" && config != path && config != stock && config != rain && pid != "")
           print pid, config
       }
     ' || true
@@ -769,6 +772,7 @@ main() {
     react) cmd_react "$@" ;;
     ping) cmd_ping "$@" ;;
     update) cmd_update "$@" ;;
+    rain-lock) exec "$QS_PATH/bin/rain-lock" "$@" ;;
     uninstall) cmd_uninstall "$@" ;;
     version | -V | --version) cmd_version "$@" ;;
     help | -h | --help) usage ;;
