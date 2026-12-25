@@ -14,9 +14,17 @@ one in `manifest.json`.
   the battery, notifications, reminders, the processor and the memory,
   the network, music, agents out of tokens, a new theme, the toggles, you
   coming back. The islands are ground to him: one that comes out under
-  him throws him into the air. Click to pat him, and he rears;
-  right-click to send him
-  to bed, drag to carry or throw him.
+  him throws him into the air. Right-click to send him to bed, drag to
+  carry or throw him.
+
+  Click him and he gallops to the bottom left corner, neighs on top of the
+  score, an island of its own, leaps off it in slow motion and runs: an
+  endless run along the bottom edge, with fences to jump, birds to duck,
+  carrots to catch and a best score that is kept. Space or Up jumps, Down
+  ducks, Right spurs him on, up to the middle of the screen, and Left
+  reins him in. When he runs into something he is spent, and sleeps; Space
+  while he pants, or another click, is another go. `nooxshell react play`
+  starts it too.
 
   `Super+Alt+H` (shortcut name `companionToggle`), the horse in the
   toggle island or `nooxshell toggle hoox` turns him on and off. He is off

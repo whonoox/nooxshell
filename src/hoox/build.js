@@ -5,6 +5,8 @@
  *   decorations/hoox/<pose>.png    the pose's distinct frames side by side
  *   models/HooxSprites.js          where each one sits and how long it is held
  *
+ * and what he runs past in his game (PROPS) into prop-<id>.png beside them.
+ *
  * Run it after changing horse.js or poses.js: node src/hoox/build.js
  * Needs only Node. The shell itself needs neither: a pose there is one
  * small picture and a list of holds, so drawing the horse costs next to
@@ -17,7 +19,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { PALETTE, Grid } = require('./horse.js');
-const { POSES, SIGNS, W, H, TOP, GROUND } = require('./poses.js');
+const { POSES, SIGNS, PROPS, W, H, TOP, GROUND } = require('./poses.js');
 
 const repo = path.join(__dirname, '..', '..');
 const out = path.join(repo, 'decorations', 'hoox');
@@ -85,10 +87,25 @@ function bake(loop, sign) {
   return entry;
 }
 
+/* A prop keeps its whole box, so that it lies where the rules have it: the
+ * picture is that box with room for the dark edge around it. */
+function prop(p) {
+  const n = p.frames || 1, m = p.bare ? 0 : 1, w = p.w + 2 * m, h = p.h + m + (p.on ? 0 : m), px = new Uint8Array(w * n * h);
+  for (let f = 0; f < n; f++) {
+    const art = new Grid(p.w, p.h), g = new Grid(w, h);
+    p.draw(art, f);
+    g.map(m, m, Array.from({ length: p.h }, (_, y) => Array.from({ length: p.w }, (_, x) => art.get(x, y) || '.').join('')));
+    if (m) outline(g);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = g.get(x, y); if (k) px[y * w * n + f * w + x] = KEYS.indexOf(k) + 1; }
+  }
+  fs.writeFileSync(path.join(out, 'prop-' + p.id + '.png'), png(w * n, h, px));
+  return { w, h, n };
+}
+
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 const table = list => list.map(([id, e]) => '    ' + JSON.stringify(id) + ': ' + JSON.stringify(e)).join(',\n');
-const poses = POSES.map(p => [p.id, bake(p, false)]), signs = SIGNS.map(p => [p.id, bake(p, true)]);
+const poses = POSES.map(p => [p.id, bake(p, false)]), signs = SIGNS.map(p => [p.id, bake(p, true)]), props = PROPS.map(p => [p.id, prop(p)]);
 fs.writeFileSync(path.join(repo, 'models', 'HooxSprites.js'), `.pragma library
 
 // Written by src/hoox/build.js; change src/hoox/poses.js and run that.
@@ -100,7 +117,8 @@ fs.writeFileSync(path.join(repo, 'models', 'HooxSprites.js'), `.pragma library
 // is played through and not looped. seat: he is off his feet, and gets up
 // before he goes anywhere. sign: what floats over his head meanwhile, from
 // signs; at is where its foot goes, so far ahead of that point and so far
-// up. A sign is centred there, so its own x and y do not matter.
+// up. A sign is centred there, so its own x and y do not matter. A prop is
+// something in his run (components/HorseCourse.qml), prop-<id>.png.
 
 var poses = {
 ${table(poses)}
@@ -109,9 +127,13 @@ ${table(poses)}
 var signs = {
 ${table(signs)}
 }
+
+var props = {
+${table(props)}
+}
 `);
 let bytes = 0, ram = 0;
 for (const [id, e] of poses.concat(signs)) ram = Math.max(ram, e.w * e.h * e.n * 4);
 for (const f of fs.readdirSync(out)) bytes += fs.statSync(path.join(out, f)).size;
-console.log(`${poses.length} poses, ${signs.length} signs, ${(bytes / 1024).toFixed(0)} KiB; the biggest strip is ${(ram / 1024).toFixed(0)} KiB decoded`);
+console.log(`${poses.length} poses, ${signs.length} signs, ${props.length} props, ${(bytes / 1024).toFixed(0)} KiB; the biggest strip is ${(ram / 1024).toFixed(0)} KiB decoded`);
 for (const [id, e] of poses) { const ms = e.holds.reduce((s, h) => s + h[1], 0); console.log(id.padEnd(9), `${e.w}x${e.h}`.padEnd(7), String(e.n).padStart(3) + ' frames', (e.holds.length / ms * 1000).toFixed(1).padStart(5) + ' changes/s'); }

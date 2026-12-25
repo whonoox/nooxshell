@@ -122,6 +122,7 @@ M.island_namespaces = {
   "cursor-xray-main",
   "quickshell-omarchy-menu",
   "menu-picker-main",
+  "companion-score-main",
   "scoop-v2-inspector",
   "quickshell",
 }
