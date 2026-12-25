@@ -79,6 +79,17 @@ const POSES = [
     dust(b, f, n, 14);
     horse(b, { y: STAND - lift, air: lift > 1, pitch: Math.cos(a) * 0.12, headAt: [R(Math.cos(a) * 1.5) + 2, R(Math.cos(a) * 1.5) + 2], feet: [leg(2.6), leg(0.5), leg(3.1), leg(0)], tail: a, tailAmp: 1, tailLift: 2.4, mane: a, maneAmp: 1.4, head: { tilt: Math.cos(a) * 0.05, eye: eye(3, 0), mouth: 'teeth', ears: [1, 1], hairX: -1, hair: lift > 1 ? -1 : 0, beard: -1 } });
   } },
+  // The run (models/HorseRun.js): under a bird, and into something.
+  { id: 'duck', fps: 16, frames: 8, draw(b, f) {
+    const st = o => stride(f, 8, o, 4, 2), a = f / 8 * TAU;
+    horse(b, { y: STAND + 3, headAt: [4, 10 + (f >> 2)], feet: [st(0.5), st(0.1), st(0.6), st(0)], tail: a, tailLift: 2, mane: a, maneAmp: 1, head: { eye: eye(3, -1), mouth: 'teeth', ears: [1, 1], hair: 1, hairX: -1 } });
+  } },
+  { id: 'crash', fps: 12, frames: 10, once: true, draw(b, f) {
+    const back = key(f, 0, -2, 1, -3, 3, -2, 5, -1);
+    horse(b, { y: STAND + key(f, 0, 0, 2, 2, 6, 3), pitch: -0.1, headAt: [back, key(f, 0, 0, 2, 2, 6, 3)], feet: [[4, 0], [5, 0], [4, 0], [5, 0]], tail: 1, tailLift: f < 5 ? 1.6 : 0.4, head: { tilt: key(f, 0, 0.1, 4, 0.05), slip: 3, hair: key(f, 0, -3, 3, -1), ears: [1, 1], mouth: 'open', open: key(f, 0, 6, 5, 4), eye: eye(0, 0, 0, { pupil: 'small' }) } });
+    const s = key(f, 0, 1, 1, 2, 4, 1, 6, 0, 7, -1);
+    if (s >= 0) { b.map(64, 28, SYM.spark[s]); b.map(60, 14, SYM.spark[Math.max(0, s - 1)]); }
+  } },
   // Heels dug in at the end of a gallop.
   { id: 'skid', fps: 12, frames: 4, once: true, draw(b, f) {
     dust(b, f, 6, 52, 1);
@@ -140,10 +151,6 @@ const POSES = [
     const s = key(f, 0, 0, 2, 1, 4, 2, 9, 1, 11, 0, 13, -1), s2 = key(f, 0, -1, 12, 0, 14, 1, 16, 2, 20, 1, 22, 0);
     if (s >= 0) b.map(66, 50, SYM.spark[s]);
     if (s2 >= 0) b.map(68, 20, SYM.spark[s2]);
-  } },
-  { id: 'love', fps: 12, frames: 24, sign: 'heart', draw(b, f) {
-    const up = f % 12 < 6 ? 0 : 1;
-    horse(b, { headAt: [0, up], tail: swish(f, 12), tailAmp: 2.4, tailLift: 0.5, head: { tilt: up ? 0.04 : -0.04, eye: HAPPY, mouth: 'closed', ears: up ? [1, 0] : [0, 1], beard: up } });
   } },
   { id: 'bored', fps: 12, frames: 48, sign: 'dots', draw(b, f) {
     horse(b, { headAt: [0, key(f, 0, 0, 14, 1, 30, 2, 42, 1)], tail: 0, head: { eye: eye(key(f, 0, 0, 20, 3, 34, 0), 1, blink(f, 38, 4)), mouth: 'closed', ears: [f > 26 && f < 42 ? 1 : 0, 0] } });
@@ -222,6 +229,20 @@ const POSES = [
     const g = new Grid(); drawHead(g, 21, y + up, { tilt: 0.02, eye: eye(key(f, 0, 2, 16, 4, 28, 0), key(f, 0, 0, 28, -2), blink(f, 34, f < 28 ? 2 : 0)), mouth: 'none', ears: [f > 40 && f < 43 ? 1 : 0, 1] });
     b.stamp(g);
   } },
+  // Out of breath after a run: flat on his belly, tongue out, sides heaving.
+  { id: 'spent', fps: 12, frames: 12, seat: true, draw(b, f) {
+    const in_ = f < 6, up = in_ ? 1 : 0, y = 22;
+    b.map(4, 53, ['..LL....', 'LLMMmm..', 'LMmmmmmm', '.Mmmmmmm', '..mmmmm.']);
+    [[14, 30], [12, 32], [11, 34], [10, 36], [10, 38], [9, 38], [9, 38], [9, 38], [9, 38], [9, 38]].forEach(([a, z], j) => { const yy = 52 + j - (j < 6 ? up * 2 : 0); b.rect(a, yy, z - a + 1, 3, 'c'); b.rect(28, yy, z - 27, 3, 'd'); if (j < 1) b.span(yy, a, a + 9, 'C'); });
+    b.rect(9, 61, 30, 1, 'c');
+    b.rect(8, 62, 14, 4, 'c'); b.rect(8, 65, 14, 1, 'd'); b.rect(7, 62, 1, 4, 'j'); b.rect(5, 62, 2, 4, 'h');
+    b.rect(26, 61, 14, 5, 'd');
+    mane(b, y + 13, [6, 3, 4, 1, 3, 1, 2].map(v => 20 + v), 36, { dy: up });
+    const g = new Grid(); drawHead(g, 21, y + up, { tilt: 0.04, slip: 1, eye: eye(1, 1, 7), mouth: 'open', open: in_ ? 5 : 4, ears: [1, 1], hair: 1 });
+    b.stamp(g);
+    const t = f % 12; if (t < 9) b.map(17, 26 + R(t * 1.4), SYM.drop);
+    const u = (f + 6) % 12; if (u < 7) b.map(65, 30 + R(u * 1.6), SYM.drop);
+  } },
   { id: 'sleep', fps: 4, frames: 24, seat: true, sign: 'zzz', at: [26, 36], draw(b, f) {
     lying(b, f % 12 < 6 ? 0 : 1, { tilt: 0.03, eye: SHUT, mouth: 'closed', ears: [f === 16 ? 1 : 0, 0] });
   } },
@@ -233,17 +254,51 @@ const POSES = [
 
 /* Laid over a pose the right way up and the right way round, whichever edge
  * he is on and whichever way he faces. */
-const HEART = ['.tt.tt.', 'ttwtttt', 'ttttttT', '.ttttT.', '..ttT..', '...T...'];
 const DOT = ['zz', 'zz'];
 const SIGNS = [
   { id: 'bang', fps: 12, frames: 36, draw(b, f) { if (f >= 2) b.map(8, 6 + key(f, 0, 3, 3, -1, 5, 0, 16, 1, 18, 0), SYM.bang); } },
   { id: 'what', fps: 12, frames: 20, draw(b, f) { b.map(8, f < 10 ? 6 : 5, SYM.what); } },
   { id: 'dots', fps: 12, frames: 48, draw(b, f) { const n = key(f, 0, 0, 6, 1, 14, 2, 22, 3, 44, 0); for (let i = 0; i < n; i++) b.map(4 + i * 4, 12, DOT); } },
   { id: 'note', fps: 12, frames: 16, draw(b, f) { b.map(f % 8 < 4 ? 6 : 8, f % 8 < 4 ? 8 : 6, SYM.note); } },
-  { id: 'heart', fps: 12, frames: 24, draw(b, f) { const t = f >> 1; if (t < 10) b.map(5 + key(t, 0, 0, 3, 1, 6, 0, 8, -1), 13 - t, HEART); } },
   { id: 'zzz', fps: 4, frames: 24, draw(b, f) {
     [0, 8, 16].forEach(o => { const t = (f + o) % 24; if (t < 20) b.map(3 + (t >> 2) + (t % 8 < 4 ? 0 : 1), 23 - t, t < 7 ? SYM.z : SYM.Z); });
   } }
 ];
 
-module.exports = { POSES, SIGNS, W, H, TOP, GROUND };
+/* ------------------------------------------------------------------- the run */
+
+/* What he runs past. Their sizes are models/HorseRun.js's, less the dark edge
+ * build.js puts around them. `on` is what stands on the ground: it gets none
+ * underneath. */
+/* A fence as at a show: striped poles between white stands with a flag-red or
+ * blue cap. One, two or three lengths of it side by side, a stand shared. */
+const FENCES = { low: { bay: 10, h: 13, poles: [3, 8], k: 'tT' }, high: { bay: 12, h: 20, poles: [3, 9, 15], k: '56' } };
+function fence(g, { bay, h, poles, k }, n) {
+  poles.forEach((y, row) => { for (let x = 0; x < bay * n + 2; x++) {
+    const red = ((x + row * 3) % 6) < 3;
+    g.px(x, y, red ? k[0] : 'w'); g.px(x, y + 1, red ? k[0] : 'w'); g.px(x, y + 2, red ? k[1] : 'W');
+  } });
+  for (let i = 0; i <= n; i++) {
+    const x = i * bay;
+    g.rect(x, 1, 1, h - 1, 'w'); g.rect(x + 1, 1, 1, h - 1, 'U');
+    g.rect(x, 0, 2, 2, k[0]); g.px(x + 1, 1, k[1]);
+    g.rect(x, h - 1, 2, 1, 'U');
+  }
+}
+const BIRD = [
+  ['.......78.......', '.......778......', '...7...7778.....', '..77...77778....', '.7n7...777778...', '77777777777777..', '..7777777777777.', '....77777777.777', '......88888.....'],
+  ['................', '................', '...7............', '..77............', '.7n7............', '77777777777777..', '..7777777777777.', '....77788877.777', '......88887.....', '......8888......', '......888.......', '......88........']
+];
+const PROPS = [];
+for (const [size, f] of Object.entries(FENCES)) for (let n = 1; n <= 3; n++)
+  PROPS.push({ id: size + n, w: f.bay * n + 2, h: f.h, on: true, draw(g) { fence(g, f, n); } });
+PROPS.push({ id: 'bird', w: 16, h: 12, frames: 2, draw(g, f) { g.map(0, 0, BIRD[f]); } });
+PROPS.push({ id: 'carrot', w: 7, h: 12, draw(g) { g.map(0, 0, ['..l.l..', 'l.lll.l', '.lllll.', '.vvvvV.', 'vvvvvvV', 'vvVvvvV', 'vvvvvvV', '.vvvVV.', '.vvvvV.', '..vvV..', '..vvV..', '...V...']); } });
+// Laid end to end along the edge: a dotted line and the odd pebble, which is
+// all it takes to see how fast he is going.
+PROPS.push({ id: 'track', w: 160, h: 3, bare: true, draw(g) {
+  for (let x = 0; x < 160; x++) if ((x * 7 + (x >> 4) * 5) % 23 > 3) g.px(x, 2, 'I');
+  [[9, 3], [38, 2], [61, 5], [92, 2], [117, 3], [140, 2]].forEach(([x, w]) => { g.rect(x, 1, w, 1, 'i'); if (w > 2) g.px(x + 1, 0, 'i'); });
+} });
+
+module.exports = { POSES, SIGNS, PROPS, W, H, TOP, GROUND };

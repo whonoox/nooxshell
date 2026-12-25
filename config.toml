@@ -109,8 +109,9 @@ key_sound_volume = 80
 
 # Hoox, the horse who lives on the screen edges (Super + Alt + H, or the
 # horse in the toggle island, brings him out and sends him away). Click him
-# to pat him, right-click to send him to bed or wake him, and drag him to
-# carry or throw him.
+# for a run along the bottom edge (Space jumps, Down ducks, Right and Left
+# speed him up and hold him back), right-click to send him to bed or wake
+# him, and drag him to carry or throw him.
 #
 # How tall he stands, in pixels: 40-280. He is drawn in whole pixels, so
 # he takes the nearest size that fits: 47, 94, 141 and so on.

@@ -32,6 +32,8 @@ const BASE = {
   i: '#b9adb0', I: '#5c5057',               // speed lines, dust
   v: '#f08a2c', V: '#c9651a', l: '#5fae4c', // carrot
   Q: '#c4e3ec',                             // glare on the lenses
+  5: '#4f86dc', 6: '#355fa8',               // the blue of the high fences
+  7: '#c3a9d4', 8: '#82699a',               // bird
   z: '#fdf3e7'                              // symbols
 };
 

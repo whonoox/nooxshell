@@ -1,0 +1,29 @@
+#!/bin/bash
+# Shows this shell's rain in place of Omarchy's screensaver. It runs until it is
+# dismissed: Omarchy's idle service takes the exit for the user coming back.
+
+config="${NOOXSHELL_SCREENSAVER:-$HOME/.config/quickshell/rain/Screensaver.qml}"
+omarchy="${OMARCHY_PATH:-/usr/share/omarchy}"
+
+if [[ ! -f $config ]] || ! command -v qs >/dev/null 2>&1; then
+  exec "$omarchy/bin/omarchy-launch-screensaver" "$@"
+fi
+
+if omarchy-toggle-enabled screensaver-off && [[ ${1:-} != "force" ]]; then
+  exit 1
+fi
+
+wallpaper=$(readlink -f "$HOME/.local/state/omarchy/current/background")
+
+# A video wallpaper shows the same still as the lock screen.
+if [[ ${wallpaper,,} =~ \.(mp4|m4v|mov|webm|mkv|avi)$ ]]; then
+  wallpaper=$("$omarchy/shell/plugins/lock/poster.sh" "$wallpaper")
+fi
+
+export RAIN_WALLPAPER=$wallpaper
+RAIN_COLOR=$(omarchy-theme-color accent)
+export RAIN_COLOR
+
+# Under the stock program's name: Omarchy closes the screensaver with
+# `pkill -f` on it when the user is back, a video plays, or the screen locks.
+exec -a /usr/lib/omarchy-screensaver/omarchy-screensaver qs -n -p "$config"

@@ -27,6 +27,7 @@ import "../models/HooxSprites.js" as Sprites
 //     asleep;
 //   - only a gallop, a jump and a fall run at the screen's rate, and he
 //     walks 24 steps a second, one art pixel each;
+//   - his game (see The run) is loaded as a run begins and gone after it;
 //   - under a fullscreen window he has no window at all, and once the user
 //     has been gone a quarter of an hour he holds quite still.
 Scope {
@@ -46,8 +47,9 @@ Scope {
     readonly property real ride: 64
     // From the screen's edge up to an island's far side: its two curves.
     readonly property real flare: 2 * Theme.rounding
-    // The band: him at his tallest on top of an island, and his bubble.
-    readonly property int depth: Math.ceil(58 * pixel) + 116
+    // The band: him at his tallest on top of an island, and his bubble; or,
+    // when he is a big one, on top of a jump in his run.
+    readonly property int depth: Math.ceil(Math.max(58 * pixel + 116, 102 * pixel))
     // A small one still gets across the screen: he takes longer leaps.
     readonly property real gallopSpeed: Math.max(220, 150 * pixel)
     // Further than this he does not walk.
@@ -171,6 +173,13 @@ Scope {
         const dt = Math.max(0.008, Math.min(0.05, (now - root.terrainAt) / 1000))
         root.terrainAt = now
         if (root.loose) return
+        if (root.called && !root.travelling) {
+            // His run is over flat ground. Before it he stays on his feet
+            // whatever comes out under them.
+            if (root.running && root.hemmed()) root.over(false)
+            else if (!root.courseUp && !root.aloft) root.v = root.groundAt(root.u)
+            return
+        }
         const ground = root.groundAt(root.u)
         if (ground > root.v + 0.5) {
             // One that comes out under him throws him up; one that creeps
@@ -205,7 +214,7 @@ Scope {
 
     // Out from behind an island too deep to stand on.
     function dodge() {
-        if (root.loose || root.crossing || (root.step && root.step.flee)) return
+        if (root.loose || root.crossing || root.called || (root.step && root.step.flee)) return
         const over = Ground.cover(root.spans, root.u, root.reach, root.ride)
         if (!over || root.u < root.reach || root.u > root.size - root.reach) return
         const out = Ground.clear(root.spans, root.u, root.reach + 4 * root.pixel, root.ride, root.size)
@@ -327,7 +336,10 @@ Scope {
     //   { hop }                  a jump, with that speed
     //   { cross }                round the corner he has just walked off
     //   { screen }               onto another monitor, from out of sight
-    // and any may carry { say, face }. An empty plan makes him think of
+    //   { drop }                 off a side or the top, down to the bottom
+    //   { mount }                up on the score, as it comes out under him
+    //   { leap }                 off it, and into his run
+    // and any may carry { say, face, rank }. An empty plan makes him think of
     // something. rank is how much it matters; see HorseMind.
     property var plan: []
     property var step: null
@@ -335,15 +347,19 @@ Scope {
     property string lastIdea: ""
 
     function act(steps, rank, force) {
-        if (root.loose || (!force && rank < root.rank)) return false
+        if (root.loose || root.called || (!force && rank < root.rank)) return false
+        root.take(steps, rank)
+        return true
+    }
+
+    function take(steps, rank) {
         root.plan = steps
         root.rank = rank
         // On his way round a corner, or off the ground, he does it once he
         // is back.
-        if (root.crossing || root.aloft || !root.mapped) return true
+        if (root.crossing || root.aloft || !root.mapped) return
         root.halt()
         root.next()
-        return true
     }
 
     function halt() {
@@ -372,6 +388,7 @@ Scope {
         const s = root.plan[0]
         const strip = s.pose ? Sprites.poses[s.pose] : null
         const moves = s.go !== undefined || s.hop !== undefined || s.cross !== undefined || s.screen !== undefined
+            || s.drop !== undefined || s.mount !== undefined || s.leap !== undefined
         // He never stops where he cannot be seen.
         if (!moves && (root.u < root.reach || root.u > root.size - root.reach)) {
             const inside = Math.max(root.reach * 2, Math.min(root.size - root.reach * 2, root.u))
@@ -398,6 +415,7 @@ Scope {
         root.plan = root.plan.slice(1)
         root.step = s
         if (s.face) root.facing = s.face
+        if (s.rank !== undefined) root.rank = s.rank
         if (s.say) root.say(s.say)
         if (s.go !== undefined) root.travel(s)
         else if (s.hop !== undefined) {
@@ -406,6 +424,9 @@ Scope {
             root.show("rise")
         } else if (s.cross !== undefined) root.cross(s.cross)
         else if (s.screen !== undefined) root.move(s.screen)
+        else if (s.drop !== undefined) root.drop()
+        else if (s.mount !== undefined) root.mount()
+        else if (s.leap !== undefined) root.leap()
         else {
             root.show(s.pose)
             if (!strip.once) root.wait(s.ms || 4000, root.next)
@@ -416,12 +437,13 @@ Scope {
     // Getting about
     // ------------------------------------------------------------------
     property real target: 0
+    property real pace: gallopSpeed
     readonly property bool travelling: step !== null && step.go !== undefined && !loose
 
     // As far that way as no deep island is in it.
     function headingFor(s) {
         const seen = root.u >= root.reach && root.u <= root.size - root.reach
-        return s.flee || !seen ? s.go : Ground.reachable(root.spans, root.u, s.go, root.reach, root.ride)
+        return s.flee || s.rush || !seen ? s.go : Ground.reachable(root.spans, root.u, s.go, root.reach, root.ride)
     }
 
     function travel(s) {
@@ -431,6 +453,8 @@ Scope {
             return
         }
         root.facing = root.target > root.u ? 1 : -1
+        // Nobody waits for him to cross a wide screen before a run.
+        root.pace = Math.max(root.gallopSpeed, s.rush ? Math.abs(root.target - root.u) / 2.2 : 0)
         root.show(s.gait)
     }
 
@@ -474,15 +498,19 @@ Scope {
     }
 
     FrameAnimation {
-        running: root.flying || (root.mapped && (root.aloft || (root.travelling && root.step.gait === "gallop")))
+        running: root.flying || root.leaping || (root.mapped && (root.aloft || (root.travelling && root.step.gait === "gallop")))
         onTriggered: {
             const dt = Math.min(frameTime, 0.04)
             if (root.flying) {
                 root.fly(dt)
                 return
             }
+            if (root.leaping) {
+                root.glide(dt)
+                return
+            }
             if (root.travelling && (root.target - root.u) * root.facing > 0)
-                root.advance((root.step.gait === "gallop" ? root.gallopSpeed : 24 * root.pixel) * dt)
+                root.advance((root.step.gait === "gallop" ? root.pace : 24 * root.pixel) * dt)
             if (root.aloft) root.fall(dt)
         }
     }
@@ -490,13 +518,15 @@ Scope {
     function fall(dt) {
         root.speedV -= root.gravity * dt
         root.v += root.speedV * dt
-        if (root.speedV < 0) root.show("fall")
+        if (root.speedV < 0 && root.pose !== "crash") root.show("fall")
         const ground = root.groundAt(root.u)
         if (root.v > ground || root.speedV > 0) return
         const hard = root.speedV < -110 * root.pixel
         root.v = ground
         root.speedV = 0
         root.aloft = false
+        // Played to its end where he comes down; posed() goes on from there.
+        if (root.pose === "crash") return
         if (root.travelling) {
             if ((root.target - root.u) * root.facing <= 0) root.arrived()
             else root.show(root.step.gait)
@@ -583,6 +613,7 @@ Scope {
 
     onShutChanged: {
         if (root.shut) {
+            root.abandon()
             root.halt()
             root.plan = []
             root.held = false
@@ -601,6 +632,7 @@ Scope {
     readonly property var screens: Quickshell.screens
     onScreensChanged: {
         if (!root.screen || root.screens.indexOf(root.screen) >= 0) return
+        root.abandon()
         root.held = false
         root.flying = false
         root.airborne = false
@@ -705,7 +737,6 @@ Scope {
         if (kind === "notification" && root.edge === "bottom") pose.face = 1
         steps.push(pose)
         if (r.then === "zoom") steps.push(root.dash())
-        if (r.then === "love") steps.push({ pose: "love", ms: 2000 })
         if (r.then === "sleep") steps.push({ pose: "sleep", ms: 120000 })
         return steps
     }
@@ -730,21 +761,8 @@ Scope {
     // ------------------------------------------------------------------
     // Hands on him
     // ------------------------------------------------------------------
-    property int pats: 0
-    property real patAt: 0
     property real metAt: 0
     property real airAt: 0
-
-    function pat() {
-        const now = Date.now()
-        // He is not done shouting.
-        if (now - root.patAt < 1500 && root.pats >= 5) return
-        root.pats = now - root.patAt < 1500 ? root.pats + 1 : 1
-        root.patAt = now
-        // Up on his hind legs already: he is not started over.
-        if (root.pats < 5 && root.pose === "rear") return
-        root.act(root.reaction(root.pats >= 5 ? "pester" : "pet", null), 4, true)
-    }
 
     // The pointer is on him: he stops and looks who it is.
     function met() {
@@ -755,6 +773,7 @@ Scope {
 
     // Sends him to bed, or gets him up.
     function bed() {
+        root.abandon()
         if (root.pose === "sleep") root.act([{ pose: "peer", ms: 3000 }], 1, true)
         else root.act([{ pose: "yawn" }, { pose: "sleep", ms: 300000 }], 1, true)
     }
@@ -765,6 +784,7 @@ Scope {
         const toX = x + 4 * root.pixel * root.facing
         const toY = y + 34 * root.pixel
         if (!root.held) {
+            root.abandon()
             root.halt()
             root.plan = []
             root.rank = 4
@@ -843,7 +863,7 @@ Scope {
         root.survey()
         root.v = root.groundAt(root.u)
         root.flying = false
-        root.plan = root.reaction("dropped", null)
+        root.plan = root.called ? root.toStart() : root.reaction("dropped", null)
         if (turned) {
             root.mapped = false
             remap.restart()
@@ -863,10 +883,269 @@ Scope {
     }
 
     // ------------------------------------------------------------------
+    // The run
+    // ------------------------------------------------------------------
+    // Click him and he gallops to the bottom left corner. The score comes out
+    // of it under his feet and lifts him; he neighs up there, leaps off in
+    // slow motion, and as he is down he runs, over fences and under birds, until he runs into one; then he is spent,
+    // and sleeps. Clicking him again is another go. What he runs through is
+    // components/HorseCourse.qml, the rules models/HorseRun.js.
+    //
+    // called: from the click until it is over, and nothing else gets him to
+    // do anything meanwhile. running: for the run itself. courseUp: the
+    // course is there, which it is for a moment longer.
+    property bool called: false
+    property bool courseUp: false
+    property bool running: false
+    // He has the keyboard, from when he is up on the score until he has got
+    // his breath back.
+    property bool keys: false
+    property var course: null
+    property real crashedAt: 0
+    property int best: 0
+    // What the score shows. It is a window as large as the screen, so it is
+    // told some eight times a second and not at every point he makes.
+    property int points: 0
+    property real pointsAt: 0
+    property int toBeat: 0
+    function count(points) {
+        if (root.running && Date.now() - root.pointsAt < 120) return
+        root.pointsAt = Date.now()
+        root.points = points
+    }
+    // He starts in front of the score: his tail, and the dust he makes.
+    readonly property real startAt: Math.round(score.breadth + Theme.scoopCapOverhang + 36 * pixel)
+    // Spurred on he comes as far as the middle of the screen.
+    readonly property real room: Math.max(0, root.wide / 2 - root.startAt)
+
+    // Where he stands on the score.
+    readonly property real perchAt: Math.round(Math.max(34 * pixel, (score.breadth - Theme.rounding) / 2))
+    property bool barUp: false
+    property bool perched: false
+    property bool leaping: false
+    // How much of the leap is behind him, and whether he is to be quick.
+    property real leapt: 0
+    property real leapFrom: 0
+    property real leapAt: 0
+    property bool hurried: false
+
+    function toStart() {
+        return [{ go: root.perchAt, gait: "gallop", rush: true }, { mount: true }]
+            .concat(root.reaction("play", null), [{ leap: true }])
+    }
+
+    function play() {
+        if (root.called) {
+            // Asked again on the score or in the air, he gets on with it.
+            if (root.leaping) root.hurried = true
+            else if (root.perched && root.step && root.step.pose) root.next()
+            return
+        }
+        // A click that was meant as one more jump is not another go.
+        if (!root.mapped || root.loose || root.crossing || Date.now() - root.crashedAt < 700) return
+        // With the keyboard still his it stays so: the next Space is for him
+        // as well.
+        root.courseGone(root.keys)
+        root.called = true
+        // Before he sets off: where he starts depends on it.
+        root.toBeat = root.best
+        root.take((root.edge !== "bottom" ? [{ drop: true }] : []).concat(root.toStart()), 4)
+    }
+
+    // Lets go of the side or the top he is on.
+    function drop() {
+        const from = root.foot
+        const half = 20 * root.pixel
+        root.halt()
+        root.plan = []
+        airEnds.stop()
+        root.airX = Math.max(half, Math.min(root.wide - half, from.x))
+        root.airY = Math.max(47 * root.pixel, from.y)
+        root.airSpeedX = 0
+        root.airSpeedY = 0
+        root.airborne = true
+        root.flying = true
+        root.show("fall")
+    }
+
+    // An island on the bottom edge is where he would not be seen.
+    function hemmed() {
+        const from = root.u - root.reach
+        const to = Math.max(root.u, root.startAt) + 220 * root.pixel
+        return root.spans.some(function (s) { return s.b > from && s.a < to })
+    }
+
+    function mount() {
+        root.facing = 1
+        root.show("stand")
+        // Behind an island nobody would see him, and the score of the run
+        // before may still be on its way in.
+        if (root.hemmed() || score.top > 0) {
+            root.keys = root.keys && !root.hemmed()
+            root.wait(root.hemmed() ? 400 : 50, root.mount)
+            return
+        }
+        root.points = 0
+        root.courseUp = true
+        root.keys = true
+        root.perched = true
+        root.barUp = true
+        root.wait(550, root.next)
+    }
+    Connections {
+        target: score
+        function onTopChanged() {
+            if (root.perched && !root.leaping) root.v = Math.max(root.base, score.top)
+        }
+    }
+
+    function leap() {
+        root.leapt = 0
+        root.leapFrom = root.v
+        root.leapAt = root.u
+        root.hurried = false
+        root.leaping = true
+        root.show("rise")
+    }
+
+    // The leap, a frame on: an arc of half a second, off and down at its own
+    // speed and a sixth of it at the top.
+    function glide(dt) {
+        const far = 2 * root.leapt - 1
+        root.leapt = Math.min(1, root.leapt + dt / 0.5 * (root.hurried ? 1 : 0.16 + 0.84 * far * far))
+        const t = root.leapt
+        const v = root.leapFrom + (root.base - root.leapFrom) * t + 136 * root.pixel * t * (1 - t)
+        if (v < root.v) root.show("fall")
+        root.u = root.leapAt + (root.startAt - root.leapAt) * t
+        root.v = v
+        if (t < 1) return
+        root.leaping = false
+        root.perched = false
+        root.run()
+    }
+
+    function run() {
+        root.u = root.startAt
+        root.v = root.base
+        root.show("gallop")
+        root.running = true
+        // One has come out while he was in the air.
+        if (root.running && root.hemmed()) root.over(false)
+        else if (root.running && root.best === 0) root.say("Space jumps, Down ducks, Right and Left set my pace.")
+    }
+
+    // What he made, kept if it is the most so far.
+    function tally() {
+        const points = root.course ? root.course.points : 0
+        root.points = points
+        const more = points > root.best
+        if (more) {
+            root.best = points
+            bestFile.setText(String(points))
+        }
+        return { score: points, kind: more ? "record" : "over" }
+    }
+
+    // It is over: hit, he ran into something; not, something else wants the
+    // keyboard or the place he runs in. Either way he has had enough.
+    function over(hit) {
+        if (!root.running) return
+        const made = root.tally()
+        root.crashedAt = Date.now()
+        root.called = false
+        root.running = false
+        courseSinks.restart()
+        // Whoever took the keys has them at once.
+        if (hit) keysEnd.restart()
+        else root.keys = false
+
+        root.halt()
+        root.rank = 4
+        root.plan = root.reaction(made.kind, { score: made.score }).concat([{ pose: "sleep", ms: 300000, rank: 1 }])
+        root.speedV = 0
+        root.aloft = root.v > root.base
+        if (hit) {
+            root.step = { turn: true }
+            root.show("crash")
+        } else if (!root.aloft) {
+            root.next()
+        }
+    }
+    // After a fall he keeps the keyboard while he gets his breath back, for
+    // Space to be another go, and no longer: not once he sleeps or is at
+    // something else, nor when a key says that somebody is typing.
+    readonly property bool breathless: ["crash", "fall", "land", "crouch", "spent"].indexOf(root.pose) >= 0
+    onBreathlessChanged: if (!root.breathless && !root.called) root.handOver()
+    function handOver() {
+        if (root.running || !root.keys) return
+        keysEnd.stop()
+        root.keys = false
+        // It was kept for its keys.
+        if (root.course && !root.course.shown && !courseEnds.running) root.courseUp = false
+    }
+    // Whatever becomes of him, the keyboard does not stay with him.
+    Timer {
+        id: keysEnd
+        interval: 12000
+        onTriggered: root.handOver()
+    }
+    Timer {
+        id: courseSinks
+        interval: 2400
+        onTriggered: {
+            root.barUp = false
+            if (root.course) root.course.shown = false
+            courseEnds.restart()
+        }
+    }
+    Timer {
+        id: courseEnds
+        interval: 400
+        onTriggered: if (!root.keys) root.courseUp = false
+    }
+    function courseGone(keep) {
+        courseSinks.stop()
+        courseEnds.stop()
+        keysEnd.stop()
+        root.keys = keep === true
+        root.barUp = false
+        root.courseUp = false
+    }
+
+    // Whatever became of it, there is no run now.
+    function abandon() {
+        if (!root.called && !root.courseUp) return
+        if (root.running) root.tally()
+        root.called = false
+        root.running = false
+        root.perched = false
+        root.leaping = false
+        root.courseGone()
+        // Stopped in the middle of a jump.
+        if (root.v > root.groundAt(root.u) + 1 && !root.loose) {
+            root.speedV = 0
+            root.aloft = true
+        }
+    }
+
+    FileView {
+        id: bestFile
+        path: Quickshell.env("HOME") + "/.local/state/nooxshell/hoox-best"
+        printErrors: false
+        onLoaded: root.best = Math.max(0, parseInt(bestFile.text(), 10) || 0)
+    }
+
+    // ------------------------------------------------------------------
     // IPC
     // ------------------------------------------------------------------
     // `nooxshell react <mood> [words]`: scripts can tell him things too.
     function told(mood, words) {
+        if (mood === "play") {
+            if (!root.mapped || root.loose || root.crossing) return "away"
+            root.play()
+            return "ok"
+        }
+        if (root.called) return "playing"
         const known = !!Mind.reactions[mood]
         if (!known && !Sprites.poses[mood]) return "unknown mood"
         if (!root.mapped || root.loose) return "away"
@@ -887,6 +1166,7 @@ Scope {
             return JSON.stringify({
                 screen: root.screen ? root.screen.name : "", edge: root.edge, at: Math.round(root.u),
                 pose: root.pose, idea: root.lastIdea, rank: root.rank, visible: root.mapped,
+                playing: root.running, best: root.best,
                 busy: senses.busy, music: senses.music, away: senses.away
             })
         }
@@ -938,8 +1218,16 @@ Scope {
     // ------------------------------------------------------------------
     // The windows
     // ------------------------------------------------------------------
-    // Both are on the Top layer: under the islands, which come first, and
-    // under a fullscreen window.
+    HooxScore {
+        id: score
+        screen: root.screen
+        points: root.points
+        best: root.toBeat
+        shown: root.barUp
+    }
+
+    // His own two are on the Top layer: under the islands, which come first,
+    // and under a fullscreen window.
     component Stage: HorseSprite {
         property real originX: 0
         property real originY: 0
@@ -979,7 +1267,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: "companion-main"
             WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: root.keys ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             anchors.bottom: root.edge !== "top"
             anchors.top: root.edge !== "bottom"
@@ -988,8 +1276,44 @@ Scope {
             implicitWidth: root.depth
             implicitHeight: root.depth
 
-            // Everything but him is click-through.
-            mask: Region { item: body }
+            // Everything but him is click-through, or all of it as he runs.
+            mask: Region { item: root.running ? yard : body }
+            Item {
+                id: yard
+                // As high as he jumps; above that the windows keep their
+                // clicks.
+                y: band.height - root.base - Math.ceil(84 * root.pixel)
+                width: parent.width
+                height: Math.ceil(84 * root.pixel) - Theme.hotZoneDepth
+            }
+
+            Loader {
+                anchors.fill: parent
+                focus: true
+                active: root.courseUp
+                onLoaded: root.course = item
+                onActiveChanged: if (!active) root.course = null
+                sourceComponent: HorseCourse {
+                    pixel: root.pixel
+                    dpr: root.dpr
+                    wide: root.wide
+                    room: root.room
+                    footX: root.startAt
+                    footY: band.height - root.base
+                    pictures: root.drawn
+                    running: root.running
+                    onAlongChanged: root.u = root.startAt + along * root.pixel
+                    onLiftChanged: root.v = root.base + lift * root.pixel
+                    onGaitChanged: root.show(gait)
+                    onPointsChanged: root.count(points)
+                    onCheered: score.cheer()
+                    onCrashed: root.over(true)
+                    onLost: root.over(false)
+                    onAgain: root.play()
+                    // The keys he was still running with say nothing.
+                    onEnough: if (!root.called && Date.now() - root.crashedAt > 700) root.handOver()
+                }
+            }
 
             Stage {
                 visible: !(root.loose && root.skyUp)
@@ -1012,6 +1336,7 @@ Scope {
                 y: Math.min(one.y, two.y) - band.originY
                 width: Math.abs(one.x - two.x)
                 height: Math.abs(one.y - two.y)
+                enabled: !root.running
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: root.held ? Qt.ClosedHandCursor : Qt.PointingHandCursor
@@ -1032,7 +1357,7 @@ Scope {
                 onReleased: function (mouse) {
                     if (root.held) root.release()
                     else if (mouse.button === Qt.RightButton) root.bed()
-                    else root.pat()
+                    else root.play()
                 }
                 onCanceled: root.release()
             }

@@ -467,6 +467,14 @@ restore_fcitx_popup() {
   ok "Fcitx's input method popup is back on"
 }
 
+# The lock screen with the rain is a plugin rain-lock made from Omarchy's own;
+# this has to happen while Omarchy's shell and the helper are still there.
+remove_rain_lock() {
+  local helper="$HOME/.config/quickshell/bin/rain-lock"
+  [[ -x $helper && -d $HOME/.config/omarchy/plugins/nooxshell.lock ]] || return 0
+  run "$helper" off || warn "could not take the rain off the lock screen; run: omarchy plugin remove nooxshell.lock"
+}
+
 revive_stock_shell() {
   info "Restarting the stock Omarchy shell"
   run hyprctl reload || warn "hyprctl reload failed"
@@ -509,6 +517,7 @@ main() {
     info "Removing the island shell"
   fi
 
+  remove_rain_lock
   stop_shell
 
   local backup_dir

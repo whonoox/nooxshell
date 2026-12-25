@@ -44,8 +44,10 @@ var reactions = {
     friday: { pose: "nervous", ms: 6000, rank: 1, cool: 14400, say: ["It's Friday. Don't deploy."] },
     back: { pose: "camera", ms: 4500, rank: 2, cool: 60, say: ["Oh, you're back.", "I guarded everything.", "Nothing happened. Probably."] },
 
-    pet: { pose: "rear", rank: 4, then: "love", say: ["Neiiigh!", "Neigh!", "Hay there!", "That's the spot.", "I'm in a stable release."], often: 0.7 },
-    pester: { pose: "shout", ms: 2400, rank: 4, say: ["NEIIIGH!", "I'm working here!"] },
+    // His run (islands/Hoox.qml): off to it, and after it.
+    play: { pose: "rear", rank: 4, say: ["Neiiigh!", "Neigh!", "Neigh! Race you."] },
+    over: { pose: "spent", ms: 5200, rank: 4, say: ["{score}. Legs... gone.", "{score}. Who put that there?", "{score}. One more?"], plain: ["Phew."] },
+    record: { pose: "spent", ms: 6200, rank: 4, say: ["{score}! New best.", "{score}! Nobody beats that."], plain: ["Phew."] },
     dropped: { pose: "glasses", rank: 4, say: ["My glasses!", "Rude.", "Have you tried a softer landing?"], often: 0.6 },
     lifted: { pose: "alert", ms: 1500, rank: 2, say: ["Whoa."], often: 0.3 }
 }

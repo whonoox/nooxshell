@@ -511,7 +511,7 @@ must print nothing afterwards.
 | 10.11.2 | Watch him for a few minutes (or click him, then leave him) | he strolls, looks around, sits, gallops and skids; no frame is missing or shimmers, and his feet are on the edge |
 | 10.11.3 | `Super+Ctrl+Space` and the other bottom, top and side islands while he is where they come out | a shallow one throws him up and he lands on it, and falls when it goes; from behind a deep one he gallops out |
 | 10.11.4 | Wait for him to go round a corner, or throw him at a side | he leaves the one edge whole and comes in on the next, feet to the edge; the bubble and the signs are upright |
-| 10.11.5 | Click him; five times quickly; right-click; right-click again | he rears, neighs and is in love; a shout; to bed; up again. A click next to him reaches the window there |
+| 10.11.5 | Right-click him; right-click again; middle-click | to bed; up again; nothing. A click next to him reaches the window there |
 | 10.11.6 | Drag him about, let go; throw him at the right side; put him at the top | he hangs from the pointer, falls, sticks to the side, hangs from the top; he never shows twice |
 | 10.11.7 | `notify-send hi`, `notify-send -u critical hi`, Caps Lock, unplug and plug in the charger, play music, change the theme | he takes each his own way, and wears the new theme's brand colour |
 | 10.11.8 | Rest the pointer on the bottom centre and the corners with him there | hover to open still works, and he is not in the way of its picker |
@@ -521,6 +521,13 @@ must print nothing afterwards.
 | 10.11.12 | `nooxshell react`; `nooxshell react calm`; `nooxshell react lost "Oh no."` | the moods; he grins; he looks for it and says so |
 | 10.11.13 | In `~/.config/quickshell/config.toml` add `companion_coat = "emerald"`, then `"chestnut"`, `companion_size = 94`, `companion_edges = "bottom"`, `companion_talk = false` | each applies on saving; remove the lines |
 | 10.11.14 | `top -d 5 -p $(pgrep -f 'qs --no-duplicate' \| head -1)` with him on and asleep, and with him off | no difference to speak of |
+| 10.11.15 | Click him in the middle of the bottom edge, then with him on each side and the top | he (drops and) gallops to the bottom left corner; the score comes out of it as an island does, the windows by it giving way, and lifts him; he neighs on top, leaps off in slow motion and runs as he lands. It shows the points and, by a trophy, the best score; what he has passed goes behind it. `Space` or a click on him while he neighs or flies gets on with it; until there is a best score he says what the keys do. A click a little higher than he jumps reaches the window there |
+| 10.11.16 | Run with `Space` and `Down`, held and tapped, then with the mouse buttons on the band; type something as soon as he crashes | smooth at the screen's rate; the first letter ends his hold on the keyboard and the next ones reach the window behind |
+| 10.11.16a | Crash, and press `Space` while he pants; crash again and leave the keyboard alone until he sleeps, then type; crash again and `Super+Space` at once | he is off again, neigh first, and no space reaches the window behind on the way; typing works from the first letter; the menu opens and has the keyboard |
+| 10.11.17 | Let him run into a fence, and into a bird in mid-jump; click him while he lies there, and once he sleeps | he skids, is spent, says the score and sleeps, and the course and the score's island sink away; each click is another go, neigh first |
+| 10.11.18 | In a run: a volume key; a notification; `Super+Space`; in another run, lock the screen | he runs on; he runs on; the run ends, the menu has the keyboard at once and he is spent; the same, and unlocking is as ever |
+| 10.11.18a | In a run: hold `Right`; let go; hold `Left`; tap both by turns while he jumps | he speeds up and moves up to the middle of the screen and no further; he stays where he is, at that speed; he slows down and drops back to the start; smooth throughout, and the fences pass him evenly |
+| 10.11.19 | `companion_size = 94` and `companion_edges = "right"`, and a run with each; `nooxshell react play` | the course is twice as big and nothing of a jump is cut off; he comes down for the run and goes home by himself; it starts |
 
 ## Static checks run for these passes
 

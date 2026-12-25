@@ -480,29 +480,80 @@ He takes things as they come:
 - you coming back after a while, and you still there at two in the
   morning.
 
-Click him to pat him and he rears up with a neigh (five times quickly is
-too many). Right-click sends
-him to bed, or gets him up. Drag him and he is carried by the scruff: let
-go and he falls, throw him at a side and he holds on to it. Everything
-around him stays click-through.
+Click him and he [runs](#his-run). Right-click sends him to bed, or gets him
+up. Drag him and he is carried by the scruff: let go and he falls, throw him
+at a side and he holds on to it. Everything around him stays click-through.
+
+### His run
+
+An endless run along the bottom edge of the screen. Click him, wherever he is:
+he gallops to the bottom left corner, where the score comes out under his feet
+as an island and lifts him. He neighs up there, leaps off in slow motion and
+is off; `Space` or another click skips ahead. Jump the fences, jump or duck
+the birds, and catch the carrots for 25 points each.
+
+You set his pace. Hold `Right` and he speeds up and moves up the screen, as
+far as its middle: the points come quicker, and so does what is in his way,
+with less of the course to see. Hold `Left` and he slows down and drops back.
+Let go and he stays where he is, at that speed. The slowest and the fastest he
+goes both rise for the first minute and a quarter. When he runs into something
+he stands there panting, and then sleeps: `Space` while he pants, or a click
+at any time, is another go.
+
+| Key | |
+| --- | --- |
+| `Space`, `Up`, `W`, left button | Jump; a tap is a short hop |
+| `Down`, `S`, right button | Duck; in the air, drop |
+| `Right`, `D` | Faster, and up the screen |
+| `Left`, `A` | Slower, and back |
+
+He takes the keyboard as the run begins and gives it back once he has his
+breath back, or sooner, at the first key that is not one of these, so your
+typing goes nowhere else meanwhile. The buttons work anywhere along the bottom
+edge, as high as he jumps; above that, clicks go to your windows as ever. The
+run ends, and its score counts, when something else takes the keyboard, such
+as the menu or the lock screen, or when an island comes out where he is
+running. Your best score is kept in `~/.local/state/nooxshell/hoox-best`.
 
 Scripts can tell him things too:
 
 ```bash
 make && nooxshell react calm || nooxshell react lost "Oh no."
 nooxshell react           # every mood he has
+nooxshell react play      # his run, without the click
 ```
 
 `companion_size`, `companion_coat`, `companion_edges` and `companion_talk`
 in [`config.toml`](#configuration) set how big he is, his colour, where he
 goes and whether he talks.
 
-He is made to cost next to nothing. His poses are 51 KB of pictures drawn
+He is made to cost next to nothing. His poses are 57 KB of pictures drawn
 beforehand, of which one is loaded at a time; his window is a band along
 one edge, not the screen; and nothing runs between two of his frames.
 Standing or asleep he takes about 0.2 % of one processor core, walking
-about 2 %, and 2 MB of memory. Under a fullscreen window he is gone, and
-once you have been away for a quarter of an hour he holds still.
+about 2 %, and 2 MB of memory. A run takes about 10 % for as long as it lasts,
+and nothing of it is loaded otherwise. Under a fullscreen window he is gone,
+and once you have been away for a quarter of an hour he holds still.
+
+## Rain
+
+The screensaver is a calm matrix rain on a fogged window. The wallpaper mists
+over, and drops of letters run down it, Ethiopic among them. Each letter a drop
+leaves behind loses its colour and turns into a clear window of its own shape,
+which mists over again. It comes on when Omarchy's screensaver would; a key, a
+click or the mouse closes it. `omarchy-launch-screensaver force` shows it now.
+
+The lock screen can have the same rain, with a big clock cut out of the mist:
+
+```bash
+nooxshell rain-lock on    # and off, or status
+```
+
+It stays Omarchy's own lock screen, copied to a plugin with a small patch, and
+is rebuilt after each Omarchy update. If an update changes too much for the
+patch, Omarchy's plain lock screen comes back by itself. If you already use a
+lock screen plugin of your own, `rain-lock on` leaves it alone and says which
+one to disable first.
 
 ## Managing the shell
 
@@ -517,6 +568,7 @@ nooxshell toggle <module> # menu, wifi, bluetooth, agents, time, audio, battery,
                           # wallpaper, theme, notifications, cursor, xray, notif,
                           # mic, awake, fnlock, airplane, nightlight, keys, hoox
 nooxshell react <mood>    # have Hoox take something that way; no mood lists them
+nooxshell rain-lock on|off # the rain on the lock screen
 nooxshell update          # pull the newest revision and restart
 nooxshell uninstall       # remove the shell and restore the stock desktop
 nooxshell help
@@ -577,6 +629,7 @@ manifest.json                 declarative deployment manifest
 config.toml                   user settings (rounding, gaps, app grid, hide delays, hover)
 shell.qml                     the root: mounts every island
 islands/                      one file per island (and the key sounds, and Hoox)
+rain/                         the rain: screensaver, and what the lock screen gets
 components/                   shared pieces: monitor targeting, scoops, the picker grid, hover strips
 services/                     the theme, the toggle state, reminders, popout coordination
 models/                       plain JavaScript the islands use
@@ -589,7 +642,7 @@ system/                       the one system file, added on Dells only
 decorations/                  vector assets, and Hoox's poses
 src/                          what the prebuilt helper and Hoox's poses are made from
 sounds/                       key and lock sounds
-fonts/                        NooxFont and its license
+fonts/                        NooxFont and Hibur Mono, with their licenses
 docs/                         the distribution plan, the release plan, the README screenshots and the logo
 ```
 
@@ -610,6 +663,10 @@ NooxFont was made by Noox, for Nooxshell first, and is free for anyone to
 use: it is licensed under the
 [SIL Open Font License 1.1](fonts/OFL.txt). You may use it in anything,
 embed it, modify it and share it; you may not sell the font on its own.
+
+The Ethiopic letters in the rain are set in **Hibur Mono** by the
+[Hibur Mono project](https://github.com/typehabesha/HiburMono), under the same
+[license](fonts/HiburMono-OFL.txt).
 
 ## Documentation
 

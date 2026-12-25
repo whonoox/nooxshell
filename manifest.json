@@ -28,7 +28,8 @@
       "pipewire-audio",
       "brightnessctl",
       "jq",
-      "fontconfig"
+      "fontconfig",
+      "patch"
     ],
     "commands": {
       "qs": "quickshell",
@@ -40,7 +41,8 @@
       "upower": "upower",
       "brightnessctl": "brightnessctl",
       "jq": "jq",
-      "fc-cache": "fontconfig"
+      "fc-cache": "fontconfig",
+      "patch": "patch"
     }
   },
 
@@ -155,10 +157,14 @@
     { "src": "bin/picker-set-theme", "dest": "~/.config/quickshell/bin/picker-set-theme" },
     { "src": "hooks/font-set.d/nooxshell", "dest": "~/.config/omarchy/hooks/font-set.d/nooxshell" },
     { "src": "components/HorseSprite.qml", "dest": "~/.config/quickshell/components/HorseSprite.qml" },
+    { "src": "components/HorseCourse.qml", "dest": "~/.config/quickshell/components/HorseCourse.qml" },
+    { "src": "components/HorseStrip.qml", "dest": "~/.config/quickshell/components/HorseStrip.qml" },
     { "src": "components/HorseSenses.qml", "dest": "~/.config/quickshell/components/HorseSenses.qml" },
     { "src": "services/Companion.qml", "dest": "~/.config/quickshell/services/Companion.qml" },
     { "src": "islands/Hoox.qml", "dest": "~/.config/quickshell/islands/Hoox.qml" },
+    { "src": "islands/HooxScore.qml", "dest": "~/.config/quickshell/islands/HooxScore.qml" },
     { "src": "models/HorseGround.js", "dest": "~/.config/quickshell/models/HorseGround.js" },
+    { "src": "models/HorseRun.js", "dest": "~/.config/quickshell/models/HorseRun.js" },
     { "src": "models/HorseMind.js", "dest": "~/.config/quickshell/models/HorseMind.js" },
     { "src": "models/HooxSprites.js", "dest": "~/.config/quickshell/models/HooxSprites.js" },
     { "src": "bin/hoox-coat", "dest": "~/.config/quickshell/bin/hoox-coat" },
@@ -184,7 +190,6 @@
     { "src": "decorations/hoox/judge.png", "dest": "~/.config/quickshell/decorations/hoox/judge.png" },
     { "src": "decorations/hoox/land.png", "dest": "~/.config/quickshell/decorations/hoox/land.png" },
     { "src": "decorations/hoox/lost.png", "dest": "~/.config/quickshell/decorations/hoox/lost.png" },
-    { "src": "decorations/hoox/love.png", "dest": "~/.config/quickshell/decorations/hoox/love.png" },
     { "src": "decorations/hoox/munch.png", "dest": "~/.config/quickshell/decorations/hoox/munch.png" },
     { "src": "decorations/hoox/nervous.png", "dest": "~/.config/quickshell/decorations/hoox/nervous.png" },
     { "src": "decorations/hoox/peer.png", "dest": "~/.config/quickshell/decorations/hoox/peer.png" },
@@ -194,7 +199,6 @@
     { "src": "decorations/hoox/shout.png", "dest": "~/.config/quickshell/decorations/hoox/shout.png" },
     { "src": "decorations/hoox/sign-bang.png", "dest": "~/.config/quickshell/decorations/hoox/sign-bang.png" },
     { "src": "decorations/hoox/sign-dots.png", "dest": "~/.config/quickshell/decorations/hoox/sign-dots.png" },
-    { "src": "decorations/hoox/sign-heart.png", "dest": "~/.config/quickshell/decorations/hoox/sign-heart.png" },
     { "src": "decorations/hoox/sign-note.png", "dest": "~/.config/quickshell/decorations/hoox/sign-note.png" },
     { "src": "decorations/hoox/sign-what.png", "dest": "~/.config/quickshell/decorations/hoox/sign-what.png" },
     { "src": "decorations/hoox/sign-zzz.png", "dest": "~/.config/quickshell/decorations/hoox/sign-zzz.png" },
@@ -202,12 +206,35 @@
     { "src": "decorations/hoox/sleep.png", "dest": "~/.config/quickshell/decorations/hoox/sleep.png" },
     { "src": "decorations/hoox/stand.png", "dest": "~/.config/quickshell/decorations/hoox/stand.png" },
     { "src": "decorations/hoox/walk.png", "dest": "~/.config/quickshell/decorations/hoox/walk.png" },
-    { "src": "decorations/hoox/yawn.png", "dest": "~/.config/quickshell/decorations/hoox/yawn.png" }
+    { "src": "decorations/hoox/yawn.png", "dest": "~/.config/quickshell/decorations/hoox/yawn.png" },
+    { "src": "decorations/hoox/crash.png", "dest": "~/.config/quickshell/decorations/hoox/crash.png" },
+    { "src": "decorations/hoox/duck.png", "dest": "~/.config/quickshell/decorations/hoox/duck.png" },
+    { "src": "decorations/hoox/prop-high1.png", "dest": "~/.config/quickshell/decorations/hoox/prop-high1.png" },
+    { "src": "decorations/hoox/prop-high2.png", "dest": "~/.config/quickshell/decorations/hoox/prop-high2.png" },
+    { "src": "decorations/hoox/prop-high3.png", "dest": "~/.config/quickshell/decorations/hoox/prop-high3.png" },
+    { "src": "decorations/hoox/prop-bird.png", "dest": "~/.config/quickshell/decorations/hoox/prop-bird.png" },
+    { "src": "decorations/hoox/prop-carrot.png", "dest": "~/.config/quickshell/decorations/hoox/prop-carrot.png" },
+    { "src": "decorations/hoox/prop-low1.png", "dest": "~/.config/quickshell/decorations/hoox/prop-low1.png" },
+    { "src": "decorations/hoox/prop-low2.png", "dest": "~/.config/quickshell/decorations/hoox/prop-low2.png" },
+    { "src": "decorations/hoox/prop-low3.png", "dest": "~/.config/quickshell/decorations/hoox/prop-low3.png" },
+    { "src": "decorations/hoox/prop-track.png", "dest": "~/.config/quickshell/decorations/hoox/prop-track.png" },
+    { "src": "decorations/hoox/spent.png", "dest": "~/.config/quickshell/decorations/hoox/spent.png" },
+    { "src": "rain/Rain.qml", "dest": "~/.config/quickshell/rain/Rain.qml" },
+    { "src": "rain/Screensaver.qml", "dest": "~/.config/quickshell/rain/Screensaver.qml" },
+    { "src": "rain/drop.frag", "dest": "~/.config/quickshell/rain/drop.frag" },
+    { "src": "rain/drop.frag.qsb", "dest": "~/.config/quickshell/rain/drop.frag.qsb" },
+    { "src": "rain/grain.png", "dest": "~/.config/quickshell/rain/grain.png" },
+    { "src": "rain/lock/Clock.qml", "dest": "~/.config/quickshell/rain/lock/Clock.qml" },
+    { "src": "rain/lock/lock.patch", "dest": "~/.config/quickshell/rain/lock/lock.patch" },
+    { "src": "bin/rain-lock", "dest": "~/.config/quickshell/bin/rain-lock" },
+    { "src": "hooks/post-update.d/nooxshell", "dest": "~/.config/omarchy/hooks/post-update.d/nooxshell" }
   ],
 
   "fonts": [
     { "src": "fonts/NooxFont-Regular.ttf", "dest": "~/.local/share/fonts/nooxshell/NooxFont-Regular.ttf" },
-    { "src": "fonts/OFL.txt", "dest": "~/.local/share/fonts/nooxshell/OFL.txt" }
+    { "src": "fonts/OFL.txt", "dest": "~/.local/share/fonts/nooxshell/OFL.txt" },
+    { "src": "fonts/HiburMono-Regular.ttf", "dest": "~/.local/share/fonts/nooxshell/HiburMono-Regular.ttf" },
+    { "src": "fonts/HiburMono-OFL.txt", "dest": "~/.local/share/fonts/nooxshell/HiburMono-OFL.txt" }
   ],
 
   "shims": [
@@ -215,6 +242,7 @@
     { "src": "shims/omarchy-audio-output-volume", "dest": "~/.local/bin/omarchy-audio-output-volume", "mode": "0755" },
     { "src": "shims/omarchy-brightness-display", "dest": "~/.local/bin/omarchy-brightness-display", "mode": "0755" },
     { "src": "shims/omarchy-brightness-display-ddc", "dest": "~/.local/bin/omarchy-brightness-display-ddc", "mode": "0755" },
+    { "src": "shims/omarchy-launch-screensaver", "dest": "~/.local/bin/omarchy-launch-screensaver", "mode": "0755" },
     { "src": "shims/omarchy-menu", "dest": "~/.local/bin/omarchy-menu", "mode": "0755" },
     { "src": "shims/omarchy-menu-input", "dest": "~/.local/bin/omarchy-menu-input", "mode": "0755" },
     { "src": "shims/omarchy-menu-select", "dest": "~/.local/bin/omarchy-menu-select", "mode": "0755" },
@@ -280,7 +308,9 @@
     "~/.config/quickshell/KeySounds.qml",
     "~/.config/quickshell/ScoopTestPanel.qml",
     "~/.config/quickshell/components/repel.frag.qsb",
-    "~/.config/quickshell/components/ScoopShape.qml"
+    "~/.config/quickshell/components/ScoopShape.qml",
+    "~/.config/quickshell/decorations/hoox/love.png",
+    "~/.config/quickshell/decorations/hoox/sign-heart.png"
   ],
 
   "hypr": {

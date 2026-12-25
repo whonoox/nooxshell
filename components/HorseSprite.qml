@@ -54,39 +54,13 @@ Item {
         return Qt.point(root.footX + x, root.footY + y)
     }
 
-    component Strip: Item {
-        id: hole
-        property var cut: null
-        property int at: 0
-        property url picture
-        property real unit: 2
-        signal failed()
-
-        width: hole.cut ? hole.cut.w * hole.unit : 0
-        height: hole.cut ? hole.cut.h * hole.unit : 0
-        clip: true
-
-        Image {
-            x: hole.cut ? -hole.at * hole.cut.w * hole.unit : 0
-            width: hole.cut ? hole.cut.w * hole.cut.n * hole.unit : 0
-            height: hole.height
-            source: hole.picture
-            // Read as it is asked for: the pictures are a kilobyte or two,
-            // and a frame without him would show.
-            asynchronous: false
-            smooth: false
-            mipmap: false
-            onStatusChanged: if (status === Image.Error) hole.failed()
-        }
-    }
-
     Item {
         x: root.footX
         y: root.footY
         rotation: root.angle
         transformOrigin: Item.TopLeft
 
-        Strip {
+        HorseStrip {
             x: root.strip.x * root.pixel
             y: root.strip.y * root.pixel
             cut: root.strip
@@ -101,7 +75,7 @@ Item {
         }
     }
 
-    Strip {
+    HorseStrip {
         readonly property point middle: root.mark
             ? root.spot(root.markAt[0], root.markAt[1] + root.mark.h / 2) : Qt.point(0, 0)
         visible: root.mark !== null
