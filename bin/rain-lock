@@ -44,6 +44,19 @@ require_unlocked() {
     fail "the screen is locked, or its state is unknown"
 }
 
+# Another copy of the lock may be in use, one the user has made. Enabling ours
+# only switches off Omarchy's own, so both would then run, and answers() could
+# not tell which of them it had heard.
+require_no_other() {
+  local plugins other
+  plugins=$(omarchy-plugin-list --json 2>/dev/null) || fail "the Omarchy shell does not answer"
+  other=$(jq -r --arg id "$ID" \
+    'first(.[] | select(.enabled and .clonedFrom == "omarchy.lock" and .id != $id) | .id) // empty' \
+    <<<"$plugins" 2>/dev/null) || fail "the list of plugins could not be read"
+  [[ -z $other ]] ||
+    fail "your lock screen is the plugin '$other'; to have the rain instead, first run: omarchy plugin disable $other"
+}
+
 # Every step is chained: `set -e` does not count in a function called with `||`.
 build() {
   mkdir -p "$PLUGINS" &&
@@ -92,6 +105,7 @@ restore() {
 }
 
 turn_on() {
+  require_no_other
   require_unlocked
   build || fail "this version of Omarchy's lock screen does not take the patch; nothing changed"
   omarchy-shell shell rescanPlugins >/dev/null

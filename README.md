@@ -526,7 +526,9 @@ nooxshell rain-lock on    # and off, or status
 
 It stays Omarchy's own lock screen, copied to a plugin with a small patch, and
 is rebuilt after each Omarchy update. If an update changes too much for the
-patch, Omarchy's plain lock screen comes back by itself.
+patch, Omarchy's plain lock screen comes back by itself. If you already use a
+lock screen plugin of your own, `rain-lock on` leaves it alone and says which
+one to disable first.
 
 ## Managing the shell
 
