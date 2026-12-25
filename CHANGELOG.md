@@ -8,6 +8,11 @@ one in `manifest.json`.
 
 ### Added
 
+- `nooxshell switch main|nightly|wolayta` installs another edition of the
+  shell, and `nooxshell switch` lists them. It keeps `config.toml` and the
+  Omarchy theme (`--theme` takes the edition's own), removes what only the
+  edition before installed, and stays available on a release that is older
+  than it.
 - Rain. The screensaver is a calm matrix rain on a fogged window: the letters
   a drop leaves behind turn into clear windows of their own shape and mist over
   again. `nooxshell rain-lock on` puts it on Omarchy's lock screen too, with a

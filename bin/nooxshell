@@ -96,6 +96,8 @@ Commands:
   react <mood> [words] Have Hoox take something that way, saying the words
   ping                 Check that the shell answers over IPC
   update               Pull the newest revision and restart the shell
+  switch [edition]     Install another edition: main, nightly or wolayta;
+                       with --theme its Omarchy theme too. Alone, lists them
   rain-lock on|off     The rain on the lock screen (also: status)
   uninstall            Remove the shell and restore the stock desktop
   version              Show the installed version (also --version, -V)
@@ -683,6 +685,7 @@ cmd_update() {
   local repo
   repo="$(installer_repo)" ||
     fail "no installer found; re-run the one-liner install to restore it"
+  save_cli
 
   local cache="${NOOXSHELL_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/nooxshell}/repo"
   local ref="${NOOXSHELL_REPO_REF:-$(recorded_state ref)}"
@@ -717,6 +720,7 @@ cmd_update() {
   else
     bash "$installer" --skip-deps
   fi
+  keep_cli
 
   cmd_restart
 }
@@ -732,6 +736,175 @@ installed_version() {
   commit="$(recorded_state commit)"
   detail="${ref}${ref:+${commit:+, }}${commit}"
   printf '%s%s' "$version" "${detail:+ ($detail)}"
+}
+
+# The editions, each a branch of the repository, and what they are.
+EDITIONS=(main nightly wolayta)
+declare -A EDITION_BRANCH=([main]=master [nightly]=nightly [wolayta]=wolayta)
+declare -A EDITION_ABOUT=(
+  [main]="the released shell"
+  [nightly]="what is coming next"
+  [wolayta]="nightly, drawn like a dunguza"
+)
+
+list_editions() {
+  local current edition mark
+  current="$(recorded_state ref)"
+  for edition in "${EDITIONS[@]}"; do
+    mark=" "
+    [[ ${EDITION_BRANCH[$edition]} != "$current" ]] || mark="*"
+    printf '%s %-9s %s\n' "$mark" "$edition" "${EDITION_ABOUT[$edition]}"
+  done
+}
+
+# An installer brings its own copy of this file, and one from before `switch`
+# would leave no way back. keep_cli puts the copy taken by save_cli back when
+# that has happened.
+SAVED_CLI=""
+save_cli() {
+  SAVED_CLI="$(mktemp)" || fail "could not make a temporary file"
+  trap 'rm -f -- "$SAVED_CLI"' EXIT
+  cp -- "${BASH_SOURCE[0]}" "$SAVED_CLI" || fail "could not copy ${BASH_SOURCE[0]}"
+}
+keep_cli() {
+  local dest="$HOME/.local/bin/nooxshell"
+  [[ -s $SAVED_CLI && -f $dest ]] || return 0
+  ! grep -q '^cmd_switch()' "$dest" || return 0
+  # Removed first: bash may still be reading the old file.
+  rm -f -- "$dest" && install -Dm755 "$SAVED_CLI" "$dest" &&
+    echo "nooxshell: this edition's own command has no \`switch\`; kept the newer one"
+}
+
+# "src<TAB>dest" for everything the manifest of a commit installs.
+manifest_entries() {
+  git -C "$1" show "$2:manifest.json" 2>/dev/null |
+    jq -r '(.files[]?, .fonts[]?, .shims[]?) | select(.preserve != true) | [.src, .dest] | @tsv' 2>/dev/null || true
+}
+
+# Removes what one commit installed and another does not. Its installer cannot
+# know of them: retiredFiles only looks back. Only a file that is still as it
+# was shipped goes, so nothing of the user's own does.
+remove_leftovers() {
+  local repo="$1" old="$2" new="$3" src dest path count=0
+  local -A stays=()
+  while IFS=$'\t' read -r src dest; do
+    [[ -z $dest ]] || stays["$dest"]=1
+  done < <(manifest_entries "$repo" "$new")
+  # Without the new list everything would look left over.
+  (( ${#stays[@]} > 0 )) || return 0
+
+  while IFS=$'\t' read -r src dest; do
+    [[ -n $dest && -z ${stays[$dest]:-} && $dest == "~/"* && $dest != *"/.."* ]] || continue
+    path="$HOME/${dest#"~/"}"
+    [[ -f $path && ! -L $path ]] || continue
+    if git -C "$repo" show "$old:$src" 2>/dev/null | cmp -s - "$path"; then
+      rm -f -- "$path"
+      count=$((count + 1))
+      # And the directory, if that was the last thing in it.
+      rmdir -p --ignore-fail-on-non-empty -- "$(dirname "$path")" 2>/dev/null || true
+    else
+      warn "left $path, which is not as it was installed"
+    fi
+  done < <(manifest_entries "$repo" "$old")
+  (( count == 0 )) || echo "nooxshell: removed $count files only the other edition has"
+}
+
+cmd_switch() {
+  local edition="" theme="--no-theme" arg
+  for arg in "$@"; do
+    case "$arg" in
+      --theme) theme="--theme" ;;
+      -*) fail "switch: unknown option '$arg'" ;;
+      *) [[ -z $edition ]] || fail "switch takes one edition"; edition="$arg" ;;
+    esac
+  done
+  if [[ -z $edition ]]; then
+    list_editions
+    return 0
+  fi
+  case "$edition" in master | stable) edition="main" ;; esac
+  local branch="${EDITION_BRANCH[$edition]:-}"
+  [[ -n $branch ]] || fail "no edition '$edition' (there are: ${EDITIONS[*]})"
+
+  local repo
+  repo="$(installer_repo)" ||
+    fail "no installer found; re-run the one-liner install to restore it"
+  git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 ||
+    fail "$repo is not a git checkout, so there is no other edition in it"
+  [[ ! -e $QS_PATH/.git ]] ||
+    fail "$QS_PATH is itself the checkout; switch its branch with git"
+
+  local cached=0 target
+  [[ $repo != "${NOOXSHELL_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/nooxshell}/repo" ]] || cached=1
+
+  # Where the checkout is, to go back to if this does not work out, and what
+  # is installed, which need not be the same.
+  local from from_commit installed
+  from_commit="$(git -C "$repo" rev-parse HEAD)" || fail "$repo has no commits"
+  from="$(git -C "$repo" symbolic-ref --quiet --short HEAD || true)"
+  installed="$(recorded_state commit)"
+  installed="$(git -C "$repo" rev-parse --verify --quiet "${installed%-dirty}^{commit}" || true)"
+  installed="${installed:-$from_commit}"
+  # The cached clone keeps the name of the branch it was made on.
+  if [[ $(recorded_state ref) == "$branch" && $theme == "--no-theme" ]] &&
+    { (( cached )) || [[ $from == "$branch" ]]; }; then
+    echo "nooxshell: already on $edition; \`nooxshell update\` brings its newest revision"
+    return 0
+  fi
+
+  save_cli
+  if (( cached )); then
+    # The installer's own shallow clone of one branch; see cmd_update.
+    git -C "$repo" fetch --quiet --depth 1 origin "$branch" || fail "could not fetch $edition"
+    target="$(git -C "$repo" rev-parse FETCH_HEAD)"
+    git -C "$repo" reset --quiet --hard "$target" || fail "could not switch $repo"
+  else
+    # A clone of one branch does not follow the others until it is told to.
+    git -C "$repo" config --get-all remote.origin.fetch 2>/dev/null | grep -qE "refs/heads/(\*|$branch):" ||
+      git -C "$repo" remote set-branches --add origin "$branch" 2>/dev/null || true
+    git -C "$repo" fetch --quiet origin "$branch" 2>/dev/null ||
+      warn "could not fetch $edition; using what is in $repo"
+    if git -C "$repo" show-ref --verify --quiet "refs/heads/$branch"; then
+      git -C "$repo" switch --quiet "$branch" || fail "could not switch $repo to $branch; nothing changed"
+      # Forward only: commits of the user's own are not touched.
+      if git -C "$repo" merge-base --is-ancestor HEAD '@{upstream}' 2>/dev/null; then
+        git -C "$repo" merge --quiet --ff-only '@{upstream}' >/dev/null ||
+          warn "could not bring $branch up to date; installing it as it is"
+      fi
+    else
+      git -C "$repo" show-ref --verify --quiet "refs/remotes/origin/$branch" ||
+        fail "there is no $branch in $repo or where it came from"
+      git -C "$repo" switch --quiet --track -c "$branch" "origin/$branch" ||
+        fail "could not switch $repo to $branch; nothing changed"
+    fi
+    target="$(git -C "$repo" rev-parse HEAD)"
+  fi
+
+  go_back() {
+    if (( cached )); then git -C "$repo" reset --quiet --hard "$from_commit"
+    elif [[ -n $from ]]; then git -C "$repo" switch --quiet "$from"
+    else git -C "$repo" switch --quiet --detach "$from_commit"; fi || warn "$repo was left on $branch"
+  }
+
+  # The lock screen with the rain needs its helper, to be taken off again and
+  # to follow Omarchy's updates, and an edition without the rain has none.
+  if [[ -x $QS_PATH/bin/rain-lock && $("$QS_PATH/bin/rain-lock" status 2>/dev/null) == on ]] &&
+    ! git -C "$repo" cat-file -e "$target:bin/rain-lock" 2>/dev/null; then
+    echo "nooxshell: $edition has no rain; taking it off the lock screen first"
+    "$QS_PATH/bin/rain-lock" off || {
+      go_back
+      fail "the lock screen could not be put back; nothing changed"
+    }
+  fi
+
+  # Not --skip-deps: an edition may need something the last one did not.
+  local status=0
+  NOOXSHELL_REPO_REF="$branch" bash "$repo/install.sh" --yes "$theme" || status=$?
+  keep_cli
+  (( status == 0 )) ||
+    fail "the installer stopped; run \`nooxshell switch $edition\` again, or switch back"
+  remove_leftovers "$repo" "$installed" "$target"
+  echo "nooxshell: now on $edition, $(installed_version)"
 }
 
 cmd_version() {
@@ -772,7 +945,11 @@ main() {
     react) cmd_react "$@" ;;
     ping) cmd_ping "$@" ;;
     update) cmd_update "$@" ;;
-    rain-lock) exec "$QS_PATH/bin/rain-lock" "$@" ;;
+    switch) cmd_switch "$@" ;;
+    rain-lock)
+      [[ -x $QS_PATH/bin/rain-lock ]] || fail "this edition has no rain"
+      exec "$QS_PATH/bin/rain-lock" "$@"
+      ;;
     uninstall) cmd_uninstall "$@" ;;
     version | -V | --version) cmd_version "$@" ;;
     help | -h | --help) usage ;;

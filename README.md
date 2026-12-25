@@ -134,6 +134,9 @@ NOOXSHELL_REPO_REF=nightly bash <(curl -fsSL https://github.com/whonoox/nooxshel
 From a clone, `git checkout nightly` and run `./install.sh`. The plain
 one-line install above goes back to `master`.
 
+Once it is installed, `nooxshell switch` goes from one edition to another;
+see [Editions](#editions).
+
 Options:
 
 ```bash
@@ -545,6 +548,7 @@ nooxshell toggle <module> # menu, wifi, bluetooth, agents, time, audio, battery,
 nooxshell react <mood>    # have Hoox take something that way; no mood lists them
 nooxshell rain-lock on|off # the rain on the lock screen
 nooxshell update          # pull the newest revision and restart
+nooxshell switch [edition] # main, nightly or wolayta; alone, lists them
 nooxshell uninstall       # remove the shell and restore the stock desktop
 nooxshell help
 ```
@@ -556,6 +560,30 @@ CLI scopes every operation to the islands instance with `qs --path`.
 If every panel appears twice, once in the live theme colors and once in the
 default palette, a stray instance is running. `nooxshell doctor`
 identifies it and `nooxshell doctor --fix` stops it.
+
+### Editions
+
+nooxshell comes in three, each a branch of this repository:
+
+| | |
+| --- | --- |
+| `main` | the released shell (the branch `master`) |
+| `nightly` | what is coming next |
+| `wolayta` | nightly, drawn like a dunguza, the cloth of Wolayta |
+
+```bash
+nooxshell switch                  # which there are, and which this is
+nooxshell switch wolayta          # install it
+nooxshell switch wolayta --theme  # and make its Omarchy theme the current one
+nooxshell switch main             # back to the release
+```
+
+It gets the newest revision, runs its installer and takes away the files only
+the edition before had. Your `config.toml` and your Omarchy theme stay, unless
+you ask for the theme. In a clone of your own it changes the branch, brings it
+forward if it only lags behind, and keeps your uncommitted edits; if they are
+in the way, it says so and changes nothing. The rain is taken off the lock
+screen on the way to an edition that does not have it.
 
 ## Configuration
 
