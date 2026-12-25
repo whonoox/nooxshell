@@ -228,6 +228,8 @@ A skin on a branch of its own, drawn like a dunguza. It has everything under Unr
 
 ### Fixed
 
+- `nooxshell update` in a clone with uncommitted edits works with
+  `pull.rebase` set in git, and keeps the edits.
 - An island no longer stays on screen for good after the focus goes to
   another monitor with the pointer on it. The volume, workspaces and
   toggles islands waited for a pointer that had left with their window;

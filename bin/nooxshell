@@ -703,15 +703,15 @@ cmd_update() {
     git -C "$repo" fetch --depth 1 origin "$ref" || fail "could not fetch $ref"
     git -C "$repo" reset --hard FETCH_HEAD || fail "could not update $repo"
   elif [[ -d $repo/.git ]]; then
-    # A dirty tree means the user has local edits that a pull could
-    # conflict with. Say so plainly instead of surfacing git's error.
-    if [[ -n $(git -C "$repo" status --porcelain) ]]; then
-      warn "uncommitted changes in $repo; commit or stash them before updating"
-    fi
+    # Not `git pull`: with pull.rebase set it refuses any uncommitted edit,
+    # one that is in nobody's way included. A fast-forward keeps the edits,
+    # and stops by itself, before it has changed anything, at one that is.
     # A branch that follows nothing (a fork kept on this machine) has
-    # nothing to pull: what is in the tree is the newest there is.
+    # nothing to fetch: what is in the tree is the newest there is.
     if git -C "$repo" rev-parse --abbrev-ref '@{upstream}' >/dev/null 2>&1; then
-      git -C "$repo" pull --ff-only || fail "git pull failed in $repo"
+      git -C "$repo" fetch --quiet || fail "could not fetch into $repo"
+      git -C "$repo" merge --ff-only '@{upstream}' ||
+        fail "could not update $repo; if your own edits are in the way, commit or stash them first"
     else
       echo "nooxshell: this branch of $repo follows no remote; installing it as it is"
     fi
