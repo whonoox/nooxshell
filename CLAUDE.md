@@ -18,8 +18,8 @@ those merges stay easy:
 - `rounding` is the islands' only; Hyprland gets `window_rounding` and
   `window_border`, read in both `Theme.qml` and the Hyprland module.
 - Hoox stands on the thread: `base` in `islands/Hoox.qml` is its width, and
-  `Ground.spans` gets no rim, as an island's border is opaque here. His
-  bubble is a `Plate`.
+  `Ground.spans` gets no rim, as an island's border is opaque here. So does
+  he on the score of his run (`HooxScore.top`). His bubble is a `Plate`.
 - `theme/wolayta` is the Omarchy theme that goes with it. It is not in the
   manifest's file lists: `install.sh --theme` copies it (`theme.src`), and
   `src/weave.py` draws its wallpapers.

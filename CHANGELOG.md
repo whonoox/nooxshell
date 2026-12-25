@@ -25,8 +25,8 @@ A skin on a branch of its own, drawn like a dunguza. It has everything under Unr
   was a near-invisible aperture for the compositor's blur.
 - Open panels end in a hem, dividers are stitches, controls are notched.
 - `rounding` is the islands' alone; the windows have `window_rounding`.
-- Hoox stands on the thread, round the screen and round the islands, and
-  his bubble is notched like the controls.
+- Hoox stands on the thread, round the screen, round the islands and round
+  the score of his run, and his bubble is notched like the controls.
 - `nooxshell update` installs the tree as it is when its branch follows no
   remote.
 

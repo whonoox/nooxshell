@@ -17,9 +17,10 @@ PanelWindow {
     required property int best
     required property bool shown
     // How much of the bottom edge it takes, out or not.
-    readonly property real breadth: Math.ceil(line.width + Theme.rounding + Theme.spacing * 4 + Theme.borderWidth)
-    // How high its flat top is now, which he stands on before he sets off.
-    readonly property real top: Math.max(0, scoop.depth - Theme.borderWidth - Theme.rounding * scoop.depthScale)
+    readonly property real breadth: Math.ceil(line.width + Theme.rounding + Theme.spacing * 2.5 + Theme.plateEndPad + Theme.borderWidth)
+    // How high its flat top is now, which he stands on before he sets off:
+    // the outside of the thread, which is drawn over him.
+    readonly property real top: Math.max(0, scoop.depth - Theme.rounding * scoop.depthScale)
 
     function cheer() { bump.restart() }
 
