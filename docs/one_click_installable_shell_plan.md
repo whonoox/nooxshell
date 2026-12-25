@@ -477,6 +477,7 @@ nooxshell doctor [--fix]       Check for stray instances and theme problems
 nooxshell toggle <module>      Toggle an island panel
 nooxshell ping                 Check that the shell answers
 nooxshell update               Pull the newest revision and restart
+nooxshell switch [edition]     Install main, nightly or wolayta; alone, list them
 nooxshell uninstall            Remove the shell, restore the desktop
 ```
 

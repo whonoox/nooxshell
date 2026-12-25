@@ -43,11 +43,16 @@ machine runs Quickshell 0.3.2 and Hyprland 0.57.2 (`qs --version`,
 one-line installer ships. At 1.1.0 the two were the same commit, and
 `blitz/next`, which held the 1.1.0 passes, was fast-forwarded into both. A
 release fast-forwards `master` to `nightly` and tags it; never commit to
-`master` directly. Branch blitz work from `nightly`.
+`master` directly. Branch blitz work from `nightly`. `wolayta` is a skin kept
+beside `nightly`: `nightly` is merged into it, never the other way.
+`nooxshell switch` installs any of the three (`EDITIONS` in `bin/nooxshell`,
+where `master` is called `main`). It puts its own CLI back over one too old
+to have `switch`, and removes what only the last edition's manifest had, so
+a new branch people should be able to pick needs an entry there and no more.
 
 **Scale:** 55 QML files (~21.8k lines: `shell.qml` and 54 in `islands/`,
 `components/`, `services/`, `rain/` and `dev/`), 14 JS modules in `models/` (~2.7k
-lines, one of them generated), a 793-line `bin/nooxshell` CLI, `install.sh` (1536 lines) and
+lines, one of them generated), a 970-line `bin/nooxshell` CLI, `install.sh` (1536 lines) and
 `uninstall.sh` (559 lines), Hyprland Lua (1009 lines), 14 command shims, 11
 helpers in `bin/` (10 scripts and one binary), one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
 `bin/cursor-tracker`) and one shader for Hyprland (`components/repel.frag`, shipped as
@@ -228,7 +233,7 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   `themePicker`, `notifications`, `cursorXRay`, `toggleBar`, `companion` (only while Hoox is on) (+ `scoopTest`, dev).
 - **CLI:** `start stop restart log status doctor [--fix] toggle <module>
   react <mood> [words] ping
-  update rain-lock on|off|status uninstall version help`. Toggle modules: `menu wifi bluetooth agents time
+  update switch [main|nightly|wolayta] [--theme] rain-lock on|off|status uninstall version help`. Toggle modules: `menu wifi bluetooth agents time
   audio battery brightness wallpaper theme notifications cursor xray notif mic
   awake fnlock airplane nightlight keys hoox`.
 - **Global shortcut names:** each `GlobalShortcut { name: … }` is bound as
@@ -389,7 +394,7 @@ asks in this session:
 
 - `install.sh` (including `--dry-run`, to keep the rule simple) and
   `uninstall.sh`
-- `bin/nooxshell start|stop|restart|update|uninstall|toggle` and
+- `bin/nooxshell start|stop|restart|update|switch <edition>|uninstall|toggle` and
   `doctor --fix`
 - any `qs` that starts or stops an instance (`qs -p "$PWD"`, `qs -d`,
   `qs kill`), and `qs ipc call` other than `ping`
