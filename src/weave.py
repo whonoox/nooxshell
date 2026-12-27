@@ -301,8 +301,9 @@ def walker(g, x, y, s=1, spear=True, shield=0, cape=False, flip=1, step=0):
         disc(g, cx, y - 13, 1.4, AMB, 1)
 
 
-def hem(g, y, cell=6):
-    """The three-row checker from the foot of the cloth."""
+def hem(g, y, cell):
+    """The three-row checker from the foot of the cloth. Only hems() has it: at
+    the foot of a picture it stood in the way of what is on the screen's edge."""
     yy, xx = np.mgrid[0:H, 0:W]
     odd = (xx // cell) % 2
     for row in range(3):
@@ -310,6 +311,14 @@ def hem(g, y, cell=6):
         a, b = (INK, YEL) if row != 1 else (YEL, RED)
         g[m & (odd == 0)] = a
         g[m & (odd == 1)] = b
+
+
+def foreground(g, y, near, far, cell=2, deep=6):
+    """The ground from y down to the edge, a shade darker by way of a dither."""
+    yy, xx = np.mgrid[0:H, 0:W]
+    g[y:] = near
+    m = (yy >= y) & (yy < y + deep) & ((xx // cell + yy // cell) % 2 == 1)
+    g[m] = far
 
 
 def landscape(night=False):
@@ -350,17 +359,16 @@ def landscape(night=False):
     g = enset(g, 206, 302, 74, 8)
     g = enset(g, 650, 318, 118, 12)
     lay_ridge(g, (np.round(np.repeat((306 + 4 * np.sin(xs / 60.))[::10], 10)[:W] / 2) * 2).astype(int), B4, VERM, 1, B3)
-    yy, xx = np.mgrid[0:H, 0:W]                # wheel ruts in the red road
+    xx = np.mgrid[0:H, 0:W][1]                 # wheel ruts in the red road
     for y in (322, 330):
         g[y, (xx[0] // 9 + y) % 3 != 0] = B2
-    g[332:338] = np.where((xx[332:338] // 2 + yy[332:338] // 2) % 2 == 0, B2, B3)
+    foreground(g, 332, B2, B3)
+    g[342, (xx[0] // 11) % 4 != 0] = B1
+    foreground(g, 348, B1, B2)
     # the walk to the gathering
     for i, (x, sh, cp, st) in enumerate([(262, 7, 0, 1), (292, 0, 0, 0), (322, 7, 0, 1), (356, 0, 1, 1),
                                          (388, 7, 0, 0), (418, 0, 0, 1), (446, 7, 0, 1)]):
         walker(g, x, 328 + (i % 2) * 3, shield=sh, cape=bool(cp), step=st)
-    hem(g, 338)
-    g[356:] = RED
-    g[336:338] = RED
     return g, (sx, sy)
 
 
@@ -374,16 +382,15 @@ def cloth():
     per, run = 168, 72
     p = (xx - 50) % per
     low = (p >= 0) & (p < 84)
-    ya = np.where(low, 122, 96)
-    yb = np.where(low, 220, 194)
+    ya = np.where(low, 156, 130)
+    yb = np.where(low, 254, 228)
     g[(yy >= ya) & (yy < yb + u)] = INK
-    for base in (96, 194):
+    for base in (130, 228):
         t = np.where(low, base + 26, base)
         g[(yy >= t) & (yy < t + u)] = YEL
         for edge in (0, 84):
             m = (p >= edge) & (p < edge + u) if edge == 0 else (p >= edge - 0) & (p < edge + u)
             g[m & (yy >= base) & (yy < base + 26 + u)] = YEL
-    hem(g, 306, 10)
     return g, None
 
 
@@ -491,10 +498,7 @@ def abaya():
     cloud(g, -20, 96, [40, 28, 40, 28, 14], B2, YEL)
     lay_ridge(g, ridge(12, 226, 66, 10, 4), B4, YEL, 2, B3)
     lay_ridge(g, ridge(17, 232, 26, 12, 4), B2, ORG, 2, B2)
-    lake(g, 232, 338, sx, sr)
-    hem(g, 338)
-    g[356:] = RED
-    g[336:338] = RED
+    lake(g, 232, H, sx, sr)
     return g, (sx, 176)
 
 
@@ -505,12 +509,11 @@ def homestead():
     lay_ridge(g, ridge(41, 250, 74, 8, 4), B4, YEL, 2, B3)
     lay_ridge(g, ridge(3, 300, 40, 10, 4), B2, ORG, 2, B1)
     fence(g, 0, 640, 336, 40)
+    lay_ridge(g, (np.round(np.repeat((335 + 2 * np.sin(np.arange(W) / 50.))[::10], 10)[:W] / 2) * 2).astype(int), B3, VERM, 1, B2)
+    foreground(g, 348, B2, B3)
     g = enset(g, 210, 340, 170, 5)
     house(g, 408, 340, 236, 296, -1, True, 11)
     g = enset(g, 590, 352, 190, 14)
-    hem(g, 338)
-    g[356:] = RED
-    g[336:338] = RED
     return g, (128, 120)
 
 
@@ -524,11 +527,9 @@ def procession():
     lay_ridge(g, ridge(21, 84, 26, 6, 2), B4, YEL, 1, B3)
     g[96:] = B4
     g[96] = VERM
+    foreground(g, 108, B3, B4, 1, 4)
     for i, (x, sh, cp, st) in enumerate([(18, 7, 0, 1), (48, 0, 0, 0), (78, 7, 0, 1), (112, 0, 1, 1), (146, 7, 0, 0), (178, 0, 0, 1)]):
         walker(g, x, 105 + i % 2, shield=sh, cape=bool(cp), step=st)
-    hem(g, 110, 3)
-    g[109] = RED
-    g[119] = RED
     H, W = hh, ww
     return np.repeat(np.repeat(g, 3, 0), 3, 1)[:H, :W], (366, 156)
 
