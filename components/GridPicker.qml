@@ -772,7 +772,7 @@ Scope {
                                 notch: mask.notch
                                 steps: mask.steps
                                 color: "transparent"
-                                border.width: (card.isSelected ? (Skin.threaded ? 4 : 3) : 1) * root.ui * (card.isFocus ? 1.0 - root.zoomProgress : 1.0)
+                                border.width: (card.isSelected ? (Skin.stepped ? 4 : 3) : 1) * root.ui * (card.isFocus ? 1.0 - root.zoomProgress : 1.0)
                                 border.color: card.isSelected ? Theme.accent : Theme.cardEdge
                                 visible: border.width > 0.01
                             }

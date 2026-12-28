@@ -56,7 +56,7 @@ flowchart TD
         Menu["islands/OmarchyMenu.qml (Bottom-Center)"]
         Notif["islands/NotificationPanel.qml (Bottom-Right)"]
         Picker["islands/WallpaperPicker.qml (Overlay)"]
-        Overlay["islands/RoundedOverlay.qml (Screen Corners, or the Thread)"]
+        Overlay["islands/RoundedOverlay.qml (Screen Corners)"]
     end
 
     HL_Autostart -->|Spawns| Core
@@ -103,7 +103,6 @@ The system is constructed on top of several native Linux graphics and Wayland sp
 ### 2.4 Compositor-Level X-Ray Blur
 - Hyprland's compositor shader pipeline is harnessed via custom layer rules (`blur = true, xray = true, ignore_alpha = 0.005`).
 - Panels specify a hairline border (`Theme.borderWidth`, the `gaps` value from `config.toml`, 4 by default) rendered with near-zero opacity (`Qt.rgba(0, 0, 0, 0.01)`). Hyprland's dual-Kawase blur engine treats this as an X-Ray aperture, creating frosted glass borders without blurring the panel's interior.
-- A threaded skin (§5.11) draws that border opaque in the accent instead, so nothing of it is see-through and the aperture is closed; the layer rules are the same.
 
 ---
 
@@ -488,20 +487,18 @@ The look belongs to the Omarchy theme. A theme may carry `nooxshell.toml` beside
 
 **From the theme to the windows.** Their corners and border are Hyprland's. When `window_rounding` or `window_border` differs from the last theme's, `loadSkin()` runs `loadConfig()` again, whose `hyprctl eval` sends `decoration.rounding` (the skin's, or `rounding` from `config.toml`) and `general.border_size` with the rest. A `hyprctl reload`, which Omarchy runs after a change of theme anyway, starts from the Lua: `hypr/quickshell-islands.lua` reads the same two keys from the same file into `M.skin`, by the same rules, so the two agree. The border's colors are Omarchy's (`hyprland_active_border` and `hyprland_inactive_border` in `colors.toml`).
 
-**The drawing.** Islands ask for a trait (`Skin.stepped`, `threaded`, `hemmed`, `stitched`, `barred`, `hidden`, `wolayttaDays`, `ethiopianDate`), never for a theme's name, and mostly do not ask at all, because these do:
+**The drawing.** Islands ask for a trait (`Skin.stepped`, `hemmed`, `stitched`, `barred`, `hidden`, `wolayttaDays`, `ethiopianDate`), never for a theme's name, and mostly do not ask at all, because these do:
 
 | Component | In the default look | In a skin |
 | :--- | :--- | :--- |
-| `components/ScoopContour.qml` | arcs, a near-invisible border | stairs (`stepped`); an opaque border in `Theme.edgeColor` (`threaded`) |
+| `components/ScoopContour.qml` | arcs, a near-invisible border | stairs (`stepped`), with the same border |
 | `components/ScoopV2.qml` | the island | places a `Hem` in it when it is on the top or bottom edge, not an L, and deeper than a bar (`hemmed`); the content gets out of its way by `hemRoom` |
-| `components/Hem.qml` | not shown | three rows of checks, `Theme.thread` and `Theme.weft`, run to whole checks |
+| `components/Hem.qml` | not shown | three rows of checks, `Theme.thread` and `Theme.weft`, from corner to corner: an odd number of them, the odd pixels shared out along the band, so that every hem ends as it began. The inner rows follow a corner outwards, and at the screen's side the band climbs the flare's stairs with the border. `ScoopV2` gives it the contour's own radii, rounded as the contour rounds them |
 | `components/Plate.qml` | a `Rectangle`, corner by corner | a `Shape` with its corners cut out in steps (`stepped`), loaded only then; a bar for `mark` (`barred`) |
 | `components/Divider.qml` | a 1 px `Rectangle` in `Theme.selection` | a dashed 2 px line in `Theme.dividerColor` (`stitched`), loaded only then |
-| `islands/RoundedOverlay.qml` | the screen's round corners | a line round every screen, as wide as the gap the windows leave (`threaded`). The islands lie over it and carry it on round themselves, so it reads as one line that steps aside for each |
+| `islands/RoundedOverlay.qml` | the screen's round corners | not there (`stepped`) |
 
-`Theme` holds what the traits come to in pixels: `hemDepth` (an island that opens is that much deeper), `cornerRoom` (what stands at an island's end keeps that much more from it) and `markRoom` (what a chosen row keeps clear for its bar). All are 0 in the default look, so the islands add them without asking. `components/repel.frag` draws the pixel beside its cells out over them, and not one from further in, because in a threaded skin what lies there is the line round the screen.
-
-Hoox stands on the line where there is one (`thread` in `islands/Hoox.qml`): it is opaque and drawn over him, on the screen's edge and on the islands' alike. A theme that brings or takes it while he stands there moves him by its width.
+`Theme` holds what the traits come to in pixels: `hemDepth` (an island that opens is that much deeper), `cornerRoom` (what stands at an island's end keeps that much more from it) and `markRoom` (what a chosen row keeps clear for its bar). All are 0 in the default look, so the islands add them without asking.
 
 **Two themes come with the shell** (`themes` in `manifest.json`): Nooxnpaints, from its own repository, and Wolayta, from `theme/wolayta`. `install.sh --theme` installs them.
 
@@ -530,7 +527,7 @@ The following diagram illustrates the screen positions of each component in this
 │                                │(bottomCenter│               │(bottomRight│ │
 │                                └─────────────┘               └────────────┘ │
 └─────────────────────────────────────────────────────────────────────────────┘
-  * RoundedOverlay runs on all 4 corners of every display, or all 4 edges in a threaded skin.
+  * RoundedOverlay runs on all 4 corners of every display, and not at all in a stepped skin.
   * WallpaperPicker opens as a centered modal surface over the active screen.
 ```
 
@@ -557,7 +554,7 @@ The following diagram illustrates the screen positions of each component in this
 | [`islands/KeySounds.qml`](islands/KeySounds.qml) | No Surface | `SUPER + ALT + K`, the toggle island, or IPC (`toggleBar toggleKeySounds`) |
 | [`islands/Hoox.qml`](islands/Hoox.qml) | Any edge | Off by default; `SUPER + ALT + H`, the toggle island, or IPC (`toggleBar toggleCompanion`; `companion react <mood>`) |
 | [`islands/HooxScore.qml`](islands/HooxScore.qml) | `bottomLeft` | Hoox's run, from him getting up on it until 2.4 s after the end: the points and the best score. No input |
-| [`islands/RoundedOverlay.qml`](islands/RoundedOverlay.qml) | All Corners | Persistent inward bezel rounding across all connected monitors; in a threaded skin (§5.11) a line round each instead |
+| [`islands/RoundedOverlay.qml`](islands/RoundedOverlay.qml) | All Corners | Persistent inward bezel rounding across all connected monitors; none in a stepped skin (§5.11) |
 
 Hover to open: `components/HotZone.qml` puts a 2 px strip (`Theme.hotZoneDepth`) on the edge where an island comes out, on the Top layer beneath the islands, on every screen (or BarVariants' primary one). Resting on it for `Theme.hotZoneDwell` calls the function the island's shortcut calls. Each island owns its zone and arms it only while closed; `hover_open = false` in `config.toml` removes them all. Edges: workspaces (top-left), time (top), network corner (top-right), battery (right), levels picker (left), toggles (bottom-left), menu picker (bottom), notification history (bottom-right). Where islands share an edge, or one is too much to open for a pointer at rest (the menu), `components/HoverPicker.qml` puts a small island of buttons there instead (`topRight`, `centerLeft` or `bottomCenter`), one per island; a button's glyph is a font glyph (in another font if the entry names one), or one of the two corner shapes. A button is its plate, `Theme.plateSize` (34 px) square with `Theme.plateRadius`, in a column or a row, `Theme.spacing / 2` apart, and a row keeps `Theme.platePad` from the island's inside across and at both ends; `islands/ToggleBar.qml` gives its toggles the same plate (`HoverPlate`) and spaces them for it. That works because every bar is one depth: `Theme.topIslandHeight` is `Theme.sidePanelWidth` (48 px at the default gaps), so a plate has the same room off any edge.
 

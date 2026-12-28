@@ -20,9 +20,8 @@ PanelWindow {
     // A stepped corner cuts deeper into its end than a round one.
     readonly property real breadth: Math.ceil(line.width + Theme.rounding + Theme.spacing * 2.5
         + (Skin.stepped ? Theme.plateEndPad : Theme.spacing * 1.5) + Theme.borderWidth)
-    // How high its flat top is now, which he stands on before he sets off:
-    // inside its border, or on it where that is opaque and drawn over him.
-    readonly property real top: Math.max(0, scoop.depth - (Skin.threaded ? 0 : Theme.borderWidth) - Theme.rounding * scoop.depthScale)
+    // How high its flat top is now, which he stands on before he sets off.
+    readonly property real top: Math.max(0, scoop.depth - Theme.borderWidth - Theme.rounding * scoop.depthScale)
 
     function cheer() { bump.restart() }
 

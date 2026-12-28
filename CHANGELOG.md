@@ -10,8 +10,7 @@ one in `manifest.json`.
 
 - Skins. How the shell is drawn can come with the Omarchy theme now, as its
   colors do: a theme may carry a `nooxshell.toml` beside its `colors.toml`
-  that chooses the corners (round or stepped), the islands' edge (frosted,
-  or a line that runs round the screen too), a hem on open panels, the
+  that chooses the corners (round or stepped), a hem on open panels, the
   dividers, how a chosen row is marked, the empty part of the meters, the
   windows' corners and border, and what the opened clock says. Setting a
   theme changes the look in the running shell, open islands included, and

@@ -3,8 +3,6 @@
 
 # A loom has no curves: the islands' corners are stairs, the controls' a notch.
 corners = "stepped"
-# One yellow thread round the screen, that steps aside for each island.
-edge = "thread"
 # An open panel ends in a checked hem, and its parts are sewn together.
 hem = "checks"
 divider = "stitch"

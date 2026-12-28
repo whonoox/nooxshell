@@ -21,12 +21,8 @@ QtObject {
 
     // corners: "round", or "stepped": stairs on the islands
     // (components/ScoopContour.qml), a notch on the controls
-    // (components/Plate.qml).
+    // (components/Plate.qml), and lines round them half a notch thick.
     readonly property bool stepped: root.corners === "stepped"
-    // edge: "hairline", the near-invisible border the compositor's blur
-    // shows through, or "thread": an opaque line in the accent, round every
-    // screen and round each island as it comes out.
-    readonly property bool threaded: root.edge === "thread"
     // hem: "none", or "checks": the band along an open panel's far side
     // (components/Hem.qml).
     readonly property bool hemmed: root.hem === "checks"
@@ -42,7 +38,6 @@ QtObject {
     readonly property bool wolayttaDays: root.dayNames === "wolaytta"
 
     property string corners: "round"
-    property string edge: "hairline"
     property string hem: "none"
     property string divider: "line"
     property string mark: "outline"
@@ -67,7 +62,6 @@ QtObject {
             return isFinite(value) && value >= 0 ? Math.min(most, value) : fallback
         }
         root.corners = one("corners", ["round", "stepped"])
-        root.edge = one("edge", ["hairline", "thread"])
         root.hem = one("hem", ["none", "checks"])
         root.divider = one("divider", ["line", "stitch"])
         root.mark = one("mark", ["outline", "bar"])

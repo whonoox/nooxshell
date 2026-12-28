@@ -73,8 +73,6 @@ Item {
         notch: 2 * Theme.check
         steps: 2
         color: Theme.bgc
-        border.width: Skin.threaded ? Theme.borderWidth : 0
-        border.color: Theme.thread
 
         MouseArea {
             anchors.fill: parent

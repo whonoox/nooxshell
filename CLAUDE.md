@@ -96,7 +96,8 @@ components/               shared pieces; `import qs.components`
   ScoopV2 / ScoopContour / ScoopShape.qml   island geometry; ScoopV2.offset draws the screen edge
                           swelling out to an island that is on its way in or out. ScoopContour describes
                           arcs and lines and turns them into stairs in one place, woven(), in a stepped skin
-  Hem.qml                 the checked band at the end of an open panel; ScoopV2 draws it by itself
+  Hem.qml                 the checked band at the end of an open panel; ScoopV2 draws it by itself, and gives it
+                          the contour's own radii and rounding, so that it meets the border at every step
   Plate.qml               the shell's box: a Rectangle, or one with notched corners in a stepped skin;
                           `mark` is the chosen row
   Divider.qml             the line between two parts of a panel: ruled, or stitched
@@ -242,8 +243,7 @@ the user's.
   theme without the file, Omarchy's or custom, must draw what it drew
   before; compare screenshots after touching a component below.
 - **Ask for the trait, never the theme's name**: `Skin.stepped` (corners),
-  `Skin.threaded` (opaque edge, 2 px borders), `Skin.hemmed`,
-  `Skin.stitched`, `Skin.barred`, `Skin.hidden` (empty meters),
+  `Skin.hemmed`, `Skin.stitched`, `Skin.barred`, `Skin.hidden` (empty meters),
   `Skin.wolayttaDays`, `Skin.ethiopianDate`. A skin mixes them freely, so
   take the one that causes the need.
 - **Everything is a live binding.** The theme changes under open islands;
@@ -257,9 +257,10 @@ the user's.
 - **A chosen row is `mark: <condition>`** on its `Plate`, which is the outline
   or the bar. Its content adds `Theme.markRoom` to its left margin, and a
   colour of its own on it goes through `Theme.onChosen(chosen, colour)`.
-- **An island's border is `Theme.edgeColor`**, which `ScoopV2` has already.
-  In a threaded skin it is opaque, `RoundedOverlay` draws the frame it
-  joins, and Hoox stands on it (`thread` in `Hoox.qml`, `HooxScore.top`).
+- **An island's border is the X-Ray hairline in every skin**, which `ScoopV2`
+  has already. The owner had an opaque line round the islands, and one round
+  the screen, taken out again: do not bring either back unasked.
+  `RoundedOverlay` draws nothing in a stepped skin.
 - **An island that opens on the top or bottom edge adds `Theme.hemDepth` to
   its depth** and keeps its content off the band with its scoop's `hemRoom`.
   Whether it has a hem follows from its depth.
@@ -386,8 +387,7 @@ the user's.
 - The pointer on an island is read with an `IslandHover { around:
   <window> }`, never a bare `HoverHandler`: that one stays `hovered` for
   good when its window is unmapped or moved under the pointer.
-- `ScoopContour` is one path string in a `PathSvg` (drawn a second time, as
-  the fill over the border, only in a threaded skin). Do not go back to
+- `ScoopContour` is one path string in a `PathSvg`. Do not go back to
   `PathLine`/`PathArc` elements with bound coordinates: each coordinate
   that changes rebuilds the whole path.
 - Layout: `shell.qml` alone at the root; singletons in `services/`, shared
@@ -510,7 +510,7 @@ lint_cats() {
   done | sort | uniq -c | awk '{print $2, $3, $1}'
   rm -rf "$T"
 }
-lint_cats > /tmp/lint-before.txt   # before editing; 1493 in all on nightly, 1445 at 1.1.0
+lint_cats > /tmp/lint-before.txt   # before editing; 1481 in all on nightly, 1445 at 1.1.0
 ```
 
 Run it from the repo root. It lints the working tree, so take the "before"

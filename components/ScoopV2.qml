@@ -20,9 +20,9 @@ Item {
     property real capRadius: Theme.scoopCapRadius
 
     // The border: a near-invisible hairline that the compositor's X-Ray blur
-    // shows through, or the skin's thread.
+    // shows through.
     property real borderWidth: Theme.borderWidth
-    property color borderColor: Theme.edgeColor
+    property color borderColor: Theme.hairline
 
     // The hem (hem in the skin): a checked band along the island's far side,
     // inside its border. An open panel has one, a bar is too shallow for it,
@@ -229,20 +229,29 @@ Item {
         borderWidth: root.d
     }
 
+    // Laid out in the contour's own coordinates and rounded as its stairs are
+    // (ScoopContour.woven), so that the band meets the border at every step.
     Hem {
         id: hemBand
-        readonly property bool cornered: !root.centred
-        // Past the flare and the corner: where the far side is flat.
-        readonly property real inset: root.d + 2 * root.radius
+        // An island in a corner of the screen has the one corner, above the
+        // flare it runs into the screen's side with.
+        readonly property real cornerX: root.centred ? innerShape.radiusX : innerShape.cornerRadiusX
+        readonly property real inset: root.d + innerShape.radiusX + hemBand.cornerX
+        readonly property real beyond: root.d + (root.centred ? 0 : innerShape.radiusY)
         visible: root.hemmed && opacity > 0
         opacity: root.contentOpacity
         atBottom: root.onTop
-        stepLeft: root.onLeft ? 0 : root.radius / 2
-        stepRight: root.onRight ? 0 : root.radius / 2
-        x: Math.round(innerShape.x + (root.onLeft ? 0 : hemBand.inset))
-        width: Math.round(innerShape.width - (root.onLeft ? 0 : hemBand.inset) - (root.onRight ? 0 : hemBand.inset))
-        y: Math.round(root.onTop
-            ? innerShape.y + innerShape.height - root.d - (hemBand.cornered ? root.radius : 0) - height
-            : innerShape.y + root.d + (hemBand.cornered ? root.radius : 0))
+        from: Math.round(root.onLeft ? innerShape.radiusX : hemBand.inset)
+        to: Math.round(innerShape.width - (root.onRight ? innerShape.radiusX : hemBand.inset))
+        leftCorner: root.onLeft ? 0 : hemBand.cornerX
+        rightCorner: root.onRight ? 0 : hemBand.cornerX
+        cornerRise: root.centred ? innerShape.radiusY : innerShape.cornerRadiusY
+        leftFlare: root.onLeft ? innerShape.radiusX : 0
+        rightFlare: root.onRight ? innerShape.radiusX : 0
+        flareRise: innerShape.radiusY
+        x: innerShape.x
+        width: innerShape.width
+        y: innerShape.y + (root.onTop ? Math.round(innerShape.height - hemBand.beyond) - height
+            : Math.round(hemBand.beyond))
     }
 }

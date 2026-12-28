@@ -690,7 +690,7 @@ Scope {
                                             notch: 2
                                             color: Theme.surface
                                             border.color: Theme.brand
-                                            border.width: Skin.threaded ? 2 : 1
+                                            border.width: Skin.stepped ? 2 : 1
 
                                             Text {
                                                 anchors.centerIn: parent
@@ -717,8 +717,8 @@ Scope {
                                         notch: 2
                                         color: pillMouse.pressed ? Theme.selectedFill : Theme.surface
                                         border.color: pillMouse.pressed ? Theme.selectedBorder
-                                            : Skin.threaded ? Theme.muted : Theme.selection
-                                        border.width: Skin.threaded ? 2 : 1
+                                            : Skin.stepped ? Theme.muted : Theme.selection
+                                        border.width: Skin.stepped ? 2 : 1
                                         scale: pillMouse.pressed ? 0.92 : 1
                                         Behavior on scale { NumberAnimation { duration: Theme.durationXs } }
 

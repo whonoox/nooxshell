@@ -25,7 +25,7 @@ nooxshell, takes no notice of the file.
 
 ```toml
 corners = "stepped"
-edge = "thread"
+hem = "checks"
 window_rounding = 0
 ```
 
@@ -47,9 +47,8 @@ The first value is the default.
 
 | Key | Values | What it does |
 | --- | --- | --- |
-| `corners` | `"round"`, `"stepped"` | Stepped: the islands' corners and the flares they leave the screen edge with are stairs of two steps, and controls (rows, buttons, fields, meters) have a 4 px notch cut out of each corner. `rounding` in `config.toml` still sets how far in an island's corner cuts |
-| `edge` | `"hairline"`, `"thread"` | Hairline: a border you hardly see, frosted by the blur behind it. Thread: an opaque line, as wide as `gaps` in `config.toml`, round every screen and round each island as it comes out. It takes the place of the screen's round corners. The plate round what is selected gets a 2 px line of the same color, and Hoox walks on the line |
-| `hem` | `"none"`, `"checks"` | Checks: an open panel on the top or bottom edge ends in a checked band three rows deep. Bars are too shallow for one and do not get it, nor do the islands on the sides |
+| `corners` | `"round"`, `"stepped"` | Stepped: the islands' corners and the flares they leave the screen edge with are stairs of two steps, controls (rows, buttons, fields, meters) have a 4 px notch cut out of each corner, and the screen loses its round corners. The line round what is selected is 2 px in the accent, and 1 px without `rounding` in `config.toml` still sets how far in an island's corner cuts |
+| `hem` | `"none"`, `"checks"` | Checks: an open panel on the top or bottom edge ends in a checked band three rows deep, which fits the panel from corner to corner and climbs the stairs with its edge at the screen's side. Bars are too shallow for one and do not get it, nor do the islands on the sides |
 | `divider` | `"line"`, `"stitch"` | The line between two parts of a panel: ruled, 1 px, or sewn, 2 px and dashed |
 | `mark` | `"outline"`, `"bar"` | The chosen row in the menu, the Wi-Fi list and the Bluetooth list: a line round it, or a bar down its left end. With the bar, a name or an icon on that row that has a color of its own is drawn in the foreground, which is sure to read on the row |
 | `meters` | `"accent"`, `"hide"` | What the empty part of a meter (volume, brightness, battery, the agents' limits) is filled with: a thin accent, or the brown that the theme's orange makes on its background. For themes whose accent goes muddy when it is thinned, as yellow does |
@@ -80,12 +79,20 @@ another cloth:
 
 | In `colors.toml` | What a skin draws with it |
 | --- | --- |
-| `accent` | the thread, the bar beside a chosen row, most of a hem |
+| `accent` | most of a hem, the bar beside a chosen row, the line round what is selected |
 | `red` | the other checks of a hem; the stitches, half way to the background |
 | `selection` | the fill of a chosen row, and the 1 px dividers |
 | `foreground` | the text on a chosen row |
 | `orange` | the empty part of a `"hide"` meter; the Ethiopian date |
 | `hyprland_active_border`, `hyprland_inactive_border` | the line round the focused window, and round the others (Omarchy's own keys) |
+
+## The wallpapers
+
+An island's border is the wallpaper, blurred, with nothing drawn on it. Where the
+wallpaper is as dark as the islands there is no border to be seen, so a theme with
+a dark `background` wants wallpapers that are not dark along the edges of the
+screen, where the islands come out. Small dark things do no harm: the blur takes
+in what is round them.
 
 ## Giving it to a theme you did not make
 
@@ -111,7 +118,7 @@ and is a key for every theme from then on. In this repository:
 1. **`services/Skin.qml`**: a property with nooxshell's own look as its first
    value, a line in `apply()` that reads the key, listing the values it may have
    with the default first, and a `readonly property bool` that the drawing can
-   ask for (`Skin.stepped`, `Skin.threaded`). Say above it what each value looks
+   ask for (`Skin.stepped`, `Skin.hemmed`). Say above it what each value looks
    like.
 2. **The component that draws it.** Most of a skin is in few places, and a trait
    belongs in one of them rather than in the islands:
@@ -122,10 +129,10 @@ and is a key for every theme from then on. In this repository:
    | a band along a panel's end | `components/Hem.qml`, placed by `ScoopV2` |
    | a box: a row, a button, a field, a meter | `components/Plate.qml` |
    | a line between two parts | `components/Divider.qml` |
-   | what runs round the screen | `islands/RoundedOverlay.qml` |
+   | the screen's own corners | `islands/RoundedOverlay.qml` |
 
 3. **Tokens, in `services/Theme.qml`**, for a color or a size the islands need to
-   know: `edgeColor`, `dividerColor`, `hemDepth`, `cornerRoom`, `markRoom`. A size
+   know: `dividerColor`, `hemDepth`, `cornerRoom`, `markRoom`. A size
    a trait adds is 0 without it, so that an island can add it to its layout with no
    condition.
 4. **Hyprland**, only for something of the windows': `M.skin` in

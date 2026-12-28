@@ -76,8 +76,8 @@ QtObject {
     // switch that is on, a Connect button) keeps that fill, and the plate
     // shows as a halo around it instead; see components/SelectionHalo.qml.
     readonly property color selectedFill: selection
-    readonly property color selectedBorder: Skin.threaded ? thread : darkForeground
-    readonly property real selectedBorderWidth: Skin.threaded ? 2 : 1
+    readonly property color selectedBorder: Skin.stepped ? thread : darkForeground
+    readonly property real selectedBorderWidth: Skin.stepped ? 2 : 1
     readonly property real selectedHaloPad: spacing / 2
     // The plate under an icon in a bar (the hover pickers, the toggles):
     // plateSize square, the width of the side islands' meters, and rounded
@@ -92,14 +92,12 @@ QtObject {
     readonly property real plateRadius: Math.max(4, rounding - spacing)
 
     // What the skin draws with (services/Skin.qml).
-    //   thread     the accent: the line round the screen and the islands, the
-    //              bar beside a chosen row
+    //   thread     the accent: most of a hem, the bar beside a chosen row,
+    //              the line round one in a stepped skin
     //   weft       the theme's red: the checks of a hem
-    //   edgeColor  the islands' border: the thread, or the hairline
     //   divider    the line between two parts of a panel
     readonly property color thread: accent
     readonly property color weft: red
-    readonly property color edgeColor: Skin.threaded ? thread : hairline
     readonly property color dividerColor: Skin.stitched ? mix(red, bgc, 0.5) : selection
     function mix(a, b, t) {
         return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1)

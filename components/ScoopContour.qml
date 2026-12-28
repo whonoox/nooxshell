@@ -40,7 +40,7 @@ Item {
 
     // Visual attributes
     property color fillColor: Theme.bgc
-    property color borderColor: Theme.edgeColor
+    property color borderColor: Theme.hairline
     property real borderWidth: Theme.borderWidth
     property real radius: Theme.rounding
     property real cornerRadius: Theme.rounding
@@ -308,24 +308,13 @@ Item {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 
-        // A thread is seen, where a hairline is not: the fill then goes over
-        // the inner half of the stroke, so the line is borderWidth wide and
-        // lies wholly outside the fill, in the gap the windows leave, and the
-        // frame round the screen (RoundedOverlay) runs into it at either end
-        // of the island.
         ShapePath {
             strokeWidth: root.borderWidth * 2
             strokeColor: root.borderWidth > 0 ? root.borderColor : "transparent"
             joinStyle: Skin.stepped ? ShapePath.MiterJoin : ShapePath.BevelJoin
             capStyle: Skin.stepped ? ShapePath.FlatCap : ShapePath.SquareCap
-            fillColor: Skin.threaded ? "transparent" : root.fillColor
+            fillColor: root.fillColor
             PathSvg { path: root.drawnPath }
-        }
-        ShapePath {
-            strokeWidth: 0
-            strokeColor: "transparent"
-            fillColor: Skin.threaded ? root.fillColor : "transparent"
-            PathSvg { path: Skin.threaded ? root.drawnPath : "" }
         }
     }
 }

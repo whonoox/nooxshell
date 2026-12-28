@@ -539,9 +539,9 @@ Scope{
 
                                 color: current ? Theme.brand : "transparent"
                                 border.width: current ? 0 : Theme.selectedBorderWidth
-                                // Held back as a hairline is, and not where every
-                                // other edge is an opaque line.
-                                border.color: Skin.threaded ? Theme.muted : Theme.tint(Theme.muted, 0.6)
+                                // Held back, but not where every other box has
+                                // a line of the full strength.
+                                border.color: Skin.stepped ? Theme.muted : Theme.tint(Theme.muted, 0.6)
                                 Behavior on color { ColorAnimation { duration: Theme.durationXs } }
 
                                 // The selection, for the arrow keys and the
