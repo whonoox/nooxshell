@@ -7,8 +7,8 @@
 #   ./install.sh --yes           accept all defaults, no prompts
 #   ./install.sh --skip-deps     assume dependencies are already installed
 #   ./install.sh --no-start      do not start the shell afterwards
-#   ./install.sh --theme         also install the Nooxnpaints theme, no prompt
-#   ./install.sh --no-theme      do not offer the theme
+#   ./install.sh --theme         also install the shell's themes, no prompt
+#   ./install.sh --no-theme      do not offer the themes
 #   ./install.sh --no-font       do not install NooxFont (or remove it)
 #   ./install.sh --fn-lock       on a Dell, show the Fn lock (adds a system file)
 #   ./install.sh --no-fn-lock    on a Dell, do not (or remove that file)
@@ -40,7 +40,7 @@ DRY_RUN=0
 ASSUME_YES=0
 SKIP_DEPS=0
 NO_START=0
-# The companion theme: "" asks, "yes" installs it, "no" skips it.
+# The companion themes: "" asks, "yes" installs them, "no" skips them.
 THEME_CHOICE=""
 # NooxFont: "" follows the last install's answer, or asks (default yes);
 # "yes" installs it, "no" skips it and removes a copy an earlier install
@@ -134,8 +134,10 @@ Options:
   --yes, -y     accept all defaults, no prompts
   --skip-deps   assume dependencies are already installed
   --no-start    do not start the shell afterwards
-  --theme       also install the Nooxnpaints theme and make it current
-  --no-theme    do not offer the theme
+  --theme       also install the shell's themes, Nooxnpaints and Wolayta, and
+                make Nooxnpaints current unless one of them is; one that is
+                already installed is left as it is
+  --no-theme    do not offer the themes
   --font        install NooxFont, the shell's typeface, without asking
   --no-font     do not install NooxFont; removes it if an earlier
                 install added it (titles use the system font)
@@ -1199,84 +1201,251 @@ check_decoration_blur() {
   warn "  check with: hyprctl getoption decoration:blur:enabled"
 }
 
-# Offers the companion theme named in the manifest. It lives in its own
-# repository and is opt-in: the prompt defaults to no, and --yes does not
-# count as a yes here, only --theme or an answer at the prompt does.
-#
-# A theme that is not installed yet goes through `omarchy theme install`,
-# which clones it into ~/.config/omarchy/themes and makes it current. One
-# that is already there is only made current: `omarchy theme install`
-# deletes the theme directory before cloning, which would throw away any
-# local work in it.
-offer_theme() {
-  local name label repo
-  name="$(manifest_get '.theme.name')"
-  label="$(manifest_get '.theme.label // .theme.name')"
-  repo="$(manifest_get '.theme.repo')"
-  [[ -n $name && -n $repo ]] || return 0
+current_theme() {
+  cat "$HOME_DIR/.local/state/omarchy/current/theme.name" 2>/dev/null || true
+}
 
+theme_dir() {
+  printf '%s' "$HOME_DIR/.config/omarchy/themes/$1"
+}
+
+# A link counts, dangling or not: the name is taken, and by the user.
+theme_installed() {
+  [[ -e $(theme_dir "$1") || -L $(theme_dir "$1") ]]
+}
+
+# "a", "a and b", "a, b and c".
+join_names() {
+  local last="${*: -1}"
+  (( $# > 1 )) || { printf '%s' "$last"; return 0; }
+  local rest
+  rest="$(printf ', %s' "${@:1:$#-1}")"
+  printf '%s and %s' "${rest#, }" "$last"
+}
+
+# A theme carries its look in a nooxshell.toml (services/Skin.qml), and a
+# copy of one of ours from before there were skins has none: the shell would
+# draw it plain. It gets that one file, whatever is said to the themes
+# themselves; a file already there is the user's, and so is everything else
+# in the directory. A link or a checkout is somebody's working copy and is
+# left alone.
+#
+# The current theme is a copy Omarchy made when it was set, so there the file
+# goes into the copy as well, before the shell that will read it starts.
+add_missing_skins() {
+  local entry name src label dir skin staged
+  while IFS= read -r entry; do
+    name="$(jq -r '.name // empty' <<<"$entry")"
+    label="$(jq -r '.label // .name // empty' <<<"$entry")"
+    src="$(jq -r '.src // empty' <<<"$entry")"
+    skin="$REPO_DIR/$src/nooxshell.toml"
+    [[ -n $name && -n $src && -f $skin ]] || continue
+
+    dir="$(theme_dir "$name")"
+    [[ -d $dir && ! -e $dir/nooxshell.toml && ! -L $dir/nooxshell.toml ]] || continue
+    if [[ -L $dir || -e $dir/.git ]]; then
+      info "The $label theme in $dir is a link or a git checkout; not adding its skin"
+      info "  to wear it: cp $skin $dir/ && omarchy theme set $name"
+      continue
+    fi
+
+    staged=""
+    if [[ $(current_theme) == "$name" ]]; then
+      staged="$HOME_DIR/.local/state/omarchy/current/theme"
+      [[ -d $staged && ! -e $staged/nooxshell.toml && ! -L $staged/nooxshell.toml ]] || staged=""
+    fi
+
+    if (( DRY_RUN )); then
+      printf '  would add the %s theme'\''s skin: %s\n' "$label" "$dir/nooxshell.toml"
+      [[ -z $staged ]] || printf '  would add it to the current theme: %s\n' "$staged/nooxshell.toml"
+      continue
+    fi
+
+    cp -- "$skin" "$dir/nooxshell.toml" || {
+      warn "could not add the $label theme's skin to $dir"
+      continue
+    }
+    [[ -z $staged ]] || cp -- "$skin" "$staged/nooxshell.toml" ||
+      warn "could not add the $label theme's skin to the current theme; run: omarchy theme set $name"
+    ok "Added the $label theme's skin: $dir/nooxshell.toml"
+  done < <(manifest_list '.themes')
+}
+
+# How to ask for the themes later. The cached clone does not know which
+# branch it was fetched for, so there it goes through the CLI, which does.
+themes_hint() {
+  if [[ $REPO_DIR == "$CACHE_DIR/repo" ]]; then
+    case "$REPO_REF" in
+      master) printf 'nooxshell switch main --theme'; return 0 ;;
+      nightly) printf 'nooxshell switch nightly --theme'; return 0 ;;
+    esac
+    printf 'NOOXSHELL_REPO_REF=%s ' "$REPO_REF"
+  fi
+  printf '%s/install.sh --theme' "$REPO_DIR"
+}
+
+# install_theme NAME LABEL REPO SRC: one that is not there yet.
+#
+# One with a repository goes through `omarchy theme install`, which clones it
+# into ~/.config/omarchy/themes and makes it current. One that ships here is
+# only copied. Neither is ever run over a theme that is there: `omarchy theme
+# install` deletes the directory before cloning, and with it any local work.
+install_theme() {
+  local name="$1" label="$2" repo="$3" src="$4" dir part
+  dir="$(theme_dir "$name")"
+
+  if [[ -n $src ]]; then
+    [[ -d $REPO_DIR/$src ]] || { warn "manifest source missing: $src"; return 1; }
+    info "Installing the $label theme"
+    if (( DRY_RUN )); then
+      printf '  would copy: %s to %s\n' "$REPO_DIR/$src" "$dir"
+      return 0
+    fi
+    # Into place in one step: half a theme would pass for an installed one.
+    mkdir -p "$(dirname "$dir")" &&
+      part="$(mktemp -d "$(dirname "$dir")/.$name.XXXXXX")" ||
+      { warn "could not write to $(dirname "$dir")"; return 1; }
+    if cp -r -- "$REPO_DIR/$src" "$part/theme" && mv -T -- "$part/theme" "$dir"; then
+      rmdir -- "$part"
+      return 0
+    fi
+    rm -rf -- "$part"
+    warn "could not copy the $label theme to $dir"
+    return 1
+  fi
+
+  info "Installing the $label theme from $repo"
+  run omarchy theme install "$repo" || {
+    warn "omarchy theme install failed; try it again with:"
+    warn "  omarchy theme install $repo"
+    return 1
+  }
+}
+
+# Offers the themes named in the manifest. They are opt-in: the prompt
+# defaults to no, and --yes does not count as a yes here, only --theme or an
+# answer at the prompt does.
+#
+# A yes installs every one that is missing, and then makes the default
+# current, unless one of them already was: that one stays.
+offer_themes() {
+  local entries=() missing=() missing_labels=() labels=()
+  local entry name label current keep="" keep_label="" default="" default_label=""
+  current="$(current_theme)"
+
+  while IFS= read -r entry; do
+    name="$(jq -r '.name // empty' <<<"$entry")"
+    label="$(jq -r '.label // .name // empty' <<<"$entry")"
+    [[ -n $name && $(jq -r '.repo // .src // empty' <<<"$entry") ]] || continue
+    entries+=("$entry")
+    labels+=("$label")
+    if [[ -z $default || $(jq -r '.default // false' <<<"$entry") == "true" ]]; then
+      default="$name"
+      default_label="$label"
+    fi
+    if [[ $name == "$current" ]]; then
+      keep="$name"
+      keep_label="$label"
+    fi
+    theme_installed "$name" || {
+      missing+=("$entry")
+      missing_labels+=("$label")
+    }
+  done < <(manifest_list '.themes')
+  (( ${#entries[@]} > 0 )) || return 0
+
+  local what="theme"
+  (( ${#labels[@]} == 1 )) || what="themes"
   if [[ $THEME_CHOICE == "no" ]]; then
-    info "Skipping the $label theme (--no-theme)"
+    info "Skipping the $(join_names "${labels[@]}") $what (--no-theme)"
     return 0
   fi
 
   # Setting a theme restyles the running desktop, which a test install
   # pointed at a scratch HOME must not do.
   if (( NO_START )); then
-    info "Skipping the $label theme (--no-start)"
+    info "Skipping the $(join_names "${labels[@]}") $what (--no-start)"
     return 0
   fi
 
   if ! command -v omarchy >/dev/null 2>&1; then
-    warn "omarchy not found; skipping the $label theme"
+    warn "omarchy not found; skipping the $(join_names "${labels[@]}") $what"
     return 0
   fi
 
-  local current=""
-  current="$(cat "$HOME_DIR/.local/state/omarchy/current/theme.name" 2>/dev/null || true)"
-  if [[ $current == "$name" ]]; then
-    ok "The $label theme is already the current theme"
-    return 0
-  fi
-
-  if [[ $THEME_CHOICE != "yes" ]]; then
-    if (( ASSUME_YES )) || ! [[ -t 0 ]]; then
-      info "Skipping the $label theme; install it later with:"
-      info "  omarchy theme install $repo"
+  if (( ${#missing[@]} == 0 )); then
+    if [[ -n $keep ]]; then
+      ok "The $keep_label theme is already the current theme"
       return 0
     fi
-    if (( ! DRY_RUN )); then
-      local reply
-      read -r -p "Also install the $label theme and make it the current theme? [y/N] " reply
-      if [[ $reply != "y" && $reply != "Y" ]]; then
-        info "Skipping the $label theme; install it later with:"
-        info "  omarchy theme install $repo"
-        return 0
-      fi
+    # With all of them there, wearing another is a choice already made.
+    if [[ $THEME_CHOICE != "yes" ]]; then
+      info "The $(join_names "${labels[@]}") $what: installed; pick one with: nooxshell toggle theme"
+      return 0
+    fi
+  elif [[ $THEME_CHOICE != "yes" ]]; then
+    what="theme"
+    (( ${#missing[@]} == 1 )) || what="themes"
+    local reply=""
+    if (( ! ASSUME_YES && ! DRY_RUN )) && [[ -t 0 ]]; then
+      local question
+      question="Also install the $(join_names "${missing_labels[@]}") $what"
+      [[ -n $keep ]] || question+=" and make $default_label the current theme"
+      read -r -p "$question? [y/N] " reply || true
+    elif (( DRY_RUN && ! ASSUME_YES )) && [[ -t 0 ]]; then
+      reply="y"
+    fi
+    if [[ $reply != "y" && $reply != "Y" ]]; then
+      info "Skipping the $(join_names "${missing_labels[@]}") $what; install later with:"
+      info "  $(themes_hint)"
+      return 0
     fi
   fi
 
-  if [[ -d $HOME_DIR/.config/omarchy/themes/$name ]]; then
-    info "The $label theme is already installed; making it the current theme"
-    run omarchy theme set "$name" || {
-      warn "omarchy theme set $name failed"
-      return 0
+  if [[ -z $keep ]]; then
+    keep="$default"
+    keep_label="$default_label"
+  fi
+
+  local repo src failed=0 restored=0
+  for entry in "${missing[@]}"; do
+    name="$(jq -r '.name' <<<"$entry")"
+    label="$(jq -r '.label // .name' <<<"$entry")"
+    repo="$(jq -r '.repo // empty' <<<"$entry")"
+    src="$(jq -r '.src // empty' <<<"$entry")"
+    install_theme "$name" "$label" "$repo" "$src" || {
+      failed=1
+      continue
     }
-  else
-    info "Installing the $label theme from $repo"
-    run omarchy theme install "$repo" || {
-      warn "omarchy theme install failed; try it again with:"
-      warn "  omarchy theme install $repo"
+    # The current theme, whose folder was gone: what is on the screen is
+    # still the copy Omarchy made of the old one.
+    [[ $name != "$current" || -z $src ]] || restored=1
+    # `omarchy theme install` has made it the current one.
+    if (( DRY_RUN )) && [[ -z $src ]]; then
+      current="$name"
+    fi
+  done
+  (( DRY_RUN )) || current="$(current_theme)"
+
+  if [[ $current != "$keep" ]] || (( restored )); then
+    if (( ! DRY_RUN )) && ! theme_installed "$keep"; then
+      return 0
+    fi
+    info "Making $keep_label the current theme"
+    run omarchy theme set "$keep" || {
+      warn "omarchy theme set $keep failed"
       return 0
     }
   fi
 
   (( DRY_RUN )) && return 0
-  current="$(cat "$HOME_DIR/.local/state/omarchy/current/theme.name" 2>/dev/null || true)"
-  if [[ $current == "$name" ]]; then
-    ok "The $label theme is now the current theme"
+  current="$(current_theme)"
+  if [[ $current != "$keep" ]]; then
+    warn "The $keep_label theme did not become current (current: ${current:-unknown})"
+  elif (( failed == 0 )); then
+    ok "The $(join_names "${labels[@]}") $what: installed; the current theme is $keep_label"
   else
-    warn "The $label theme did not become current (current: ${current:-unknown})"
+    ok "The current theme is $keep_label"
   fi
 }
 
@@ -1467,6 +1636,9 @@ main() {
   install_cli
   check_path_order
   write_state
+  # Before the hooks: they reload Hyprland and restart the shell, and both
+  # read the current theme's skin.
+  add_missing_skins
 
   # The manifest declares the activation hooks; they are run from there so
   # the manifest stays the single source of truth.
@@ -1486,7 +1658,7 @@ main() {
   done < <(manifest_list '.hooks.post_install')
 
   # After the hooks, so the theme lands on the shell they just started.
-  offer_theme
+  offer_themes
 
   if (( DRY_RUN )); then
     info "Dry run complete"

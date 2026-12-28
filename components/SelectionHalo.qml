@@ -6,7 +6,7 @@ import QtQuick
 // something and must not change: a switch that is on, a Connect button. Put
 // it inside the control; it sits behind it and reaches selectedHaloPad past
 // its edges, with its corners kept concentric with the control's.
-Rectangle {
+Plate {
     id: halo
 
     property bool active: false
@@ -19,6 +19,9 @@ Rectangle {
     anchors.fill: parent
     anchors.margins: -pad
     radius: (host && host.radius !== undefined ? host.radius : 0) + pad
+    // As round as the control is: a shield's halo is a shield.
+    steps: host && host.steps !== undefined ? host.steps : 1
+    notch: host && host.notch > 0 ? host.notch : Theme.check
     color: Theme.selectedFill
     border.width: Theme.selectedBorderWidth
     border.color: Theme.selectedBorder

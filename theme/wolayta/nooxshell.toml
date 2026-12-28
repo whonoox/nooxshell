@@ -1,0 +1,23 @@
+# The skin nooxshell wears with this theme (services/Skin.qml there has what
+# each key may be). A theme without this file wears nooxshell's own look.
+
+# A loom has no curves: the islands' corners are stairs, the controls' a notch.
+corners = "stepped"
+# One yellow thread round the screen, that steps aside for each island.
+edge = "thread"
+# An open panel ends in a checked hem, and its parts are sewn together.
+hem = "checks"
+divider = "stitch"
+# The chosen row has a bar of thread down its left end.
+mark = "bar"
+# An empty meter is the brown of the hide a shield is cut from.
+meters = "hide"
+
+# Cloth is cut square. The line is in the theme's border colours.
+window_rounding = 0
+window_border = 2
+
+# The opened clock: the day by its name in Wolaytta, and the date in the
+# Ethiopian calendar under the Gregorian one.
+day_names = "wolaytta"
+ethiopian_date = true

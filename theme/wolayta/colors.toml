@@ -1,0 +1,39 @@
+# Wolayta: the dunguza cloth of Wolayta and the Gamo highlands, red and
+# yellow on black, and the country it is woven in.
+mode = "dark"
+
+# The yarns: yellow, and the red it is woven against.
+accent = "#fcdd09"
+selection = "#9c1119"
+muted = "#7d503b"
+
+background = "#0c0405"
+dark_background = "#080203"
+darker_background = "#040102"
+lighter_background = "#1f090b"
+
+foreground = "#f8ead0"
+dark_foreground = "#96714f"
+light_foreground = "#c9a27e"
+bright_foreground = "#fff7e4"
+
+hyprland_active_border = "rgba(da121aff)"
+hyprland_inactive_border = "rgba(38090bff)"
+
+red = "#da121a"
+yellow = "#fcdd09"
+orange = "#ee780d"
+# Not in the cloth: the enset gardens, Lake Abaya and the coffee blossom
+# hills. A terminal has to tell added from removed.
+green = "#8aa83c"
+cyan = "#7fb8a4"
+blue = "#7d9fc0"
+magenta = "#cf6d7e"
+brown = "#8f4d17"
+
+bright_red = "#ff4a3d"
+bright_yellow = "#ffec6b"
+bright_green = "#b2cf5c"
+bright_cyan = "#a8d8c4"
+bright_blue = "#a9c4dc"
+bright_magenta = "#ec97a3"

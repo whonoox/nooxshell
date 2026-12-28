@@ -10,6 +10,8 @@ QtObject {
     readonly property string home: Quickshell.env("HOME")
     readonly property string colorsPath: home + "/.local/state/omarchy/current/theme/colors.toml"
     readonly property string themeNamePath: home + "/.local/state/omarchy/current/theme.name"
+    // The theme's skin, if it has one (services/Skin.qml).
+    readonly property string skinPath: home + "/.local/state/omarchy/current/theme/nooxshell.toml"
     // User settings shared with the Hyprland module (see config.toml).
     readonly property string configPath: Quickshell.shellPath("config.toml")
 
@@ -24,7 +26,11 @@ QtObject {
     // Primary Accents
     property color accent: "#82FB9C"
     property color brand: accent
-    readonly property color brandBgc: Qt.rgba(accent.r, accent.g, accent.b, isLight ? 0.2 : 0.25)
+    // What a meter's empty bar is filled with: a quarter of the accent, or
+    // the theme's orange thinned to brown (meters in the skin), as a quarter
+    // of a yellow is a sour olive.
+    readonly property color brandBgc: Skin.hidden ? mix(bgc, orange, isLight ? 0.25 : 0.32)
+        : Qt.rgba(accent.r, accent.g, accent.b, isLight ? 0.2 : 0.25)
 
     // Full Palette Colors
     property color red: "#50f872"
@@ -70,19 +76,50 @@ QtObject {
     // switch that is on, a Connect button) keeps that fill, and the plate
     // shows as a halo around it instead; see components/SelectionHalo.qml.
     readonly property color selectedFill: selection
-    readonly property color selectedBorder: darkForeground
-    readonly property real selectedBorderWidth: 1
+    readonly property color selectedBorder: Skin.threaded ? thread : darkForeground
+    readonly property real selectedBorderWidth: Skin.threaded ? 2 : 1
     readonly property real selectedHaloPad: spacing / 2
     // The plate under an icon in a bar (the hover pickers, the toggles):
     // plateSize square, the width of the side islands' meters, and rounded
     // as the meters' ends are, a little rounder than the island's own
     // corner seen from platePad inside it. Across a bar it keeps platePad
     // from the island's inside on both sides, the screen's edge included,
-    // and the plate at a bar's end keeps as much from that. Every bar is
+    // and the plate at a bar's end plateEndPad from that. Every bar is
     // deep enough for one (see topIslandHeight).
     readonly property int plateSize: 34
     readonly property real platePad: (topIslandHeight - borderWidth - plateSize) / 2
+    readonly property real plateEndPad: platePad + cornerRoom
     readonly property real plateRadius: Math.max(4, rounding - spacing)
+
+    // What the skin draws with (services/Skin.qml).
+    //   thread     the accent: the line round the screen and the islands, the
+    //              bar beside a chosen row
+    //   weft       the theme's red: the checks of a hem
+    //   edgeColor  the islands' border: the thread, or the hairline
+    //   divider    the line between two parts of a panel
+    readonly property color thread: accent
+    readonly property color weft: red
+    readonly property color edgeColor: Skin.threaded ? thread : hairline
+    readonly property color dividerColor: Skin.stitched ? mix(red, bgc, 0.5) : selection
+    function mix(a, b, t) {
+        return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1)
+    }
+    // A check of the hem, and the notch cut out of each corner of a control:
+    // one size, so the small steps answer each other and the big ones of the
+    // islands' corners, which are twice that.
+    readonly property int check: 4
+    // The hem is three checks deep, with one more left clear above it. An
+    // island that opens adds this to its depth; 0 without a hem.
+    readonly property int hemDepth: Skin.hemmed ? 4 * check : 0
+    // What a stepped corner cuts deeper into an island than a round one: the
+    // content keeps this much more from it. 0 with round corners.
+    readonly property int cornerRoom: Skin.stepped ? 2 * check : 0
+    // What a chosen row's content keeps clear for the bar down its left end.
+    readonly property int markRoom: Skin.barred ? 5 : 0
+    // An icon or a name with a colour of its own, on a chosen row: a plate
+    // that comes with a bar is a strong colour, and only the foreground is
+    // sure to read on it.
+    function onChosen(chosen, c) { return chosen && Skin.barred ? foreground : c }
 
     // Shades and tints that carry no theme colour of their own.
     //   hairline   the near-invisible scoop border Hyprland's X-Ray blur
@@ -287,7 +324,7 @@ QtObject {
     readonly property int topIslandHeight: Math.max(Math.ceil(titleLineHeight) + unit + borderWidth, sidePanelWidth)
     // The battery, volume and brightness panels share one height: four
     // bars of sideSegmentHeight, each with a gap, and one readout line,
-    // plus the flares above and below (rounding + 2 * spacing each) and
+    // plus the flares above and below (sidePanelPad each) and
     // room for the scoop's edge caps.
     readonly property int sideSegmentHeight: 18
     // Their width: a plateSize column of bars, the spacing on the inner
@@ -296,7 +333,9 @@ QtObject {
     // island does.
     readonly property int sidePanelWidth: plateSize + spacing + 2 * borderWidth
     readonly property int sidePanelHeight: 4 * (sideSegmentHeight + spacing / 2) + Math.ceil(titleLineHeight)
-        + 2 * (rounding + spacing * 2) + 2 * scoopCapOverhang
+        + 2 * sidePanelPad + 2 * scoopCapOverhang
+    // From the panel's end to its column: past the flare.
+    readonly property real sidePanelPad: rounding + spacing * 2 + cornerRoom
     property TextMetrics titleCaps: TextMetrics {
         font.family: root.displayFont
         font.pixelSize: root.titleSize
@@ -305,7 +344,8 @@ QtObject {
     }
 
     function parseToml(raw) {
-        var map = {}
+        // No prototype: a theme's file may have any key, __proto__ too.
+        var map = Object.create(null)
         var lines = String(raw || "").split("\n")
         for (var i = 0; i < lines.length; i++) {
             var line = lines[i].trim()
@@ -348,6 +388,21 @@ QtObject {
         if (d.magenta) root.magenta = d.magenta
         if (d.brown) root.brown = d.brown
         root.revision += 1
+    }
+
+    // The skin of the theme that is set. Read in one go with its colours, so
+    // no frame has the one theme's shapes in the other's palette. Without a
+    // file, which is most themes, text() is empty and the look nooxshell's.
+    property bool bordered: false
+    function loadSkin() {
+        const windows = Skin.windowRounding + " " + Skin.windowBorder
+        root.skinFile.reload()
+        // reload() alone leaves the last theme's file in text(), and in
+        // loaded, until it has read this one's.
+        root.skinFile.waitForJob()
+        Skin.apply(root.parseToml(root.skinFile.loaded ? root.skinFile.text() : ""))
+        // Hyprland is told of the windows' corners and border with the rest.
+        if (windows !== Skin.windowRounding + " " + Skin.windowBorder) root.loadConfig(root.configFile.text())
     }
 
     function loadConfig(text) {
@@ -407,8 +462,9 @@ QtObject {
         if (isFinite(r) && r >= 0) {
             r = Math.min(r, root.unit)
             root.rounding = r
-            decoration.push("rounding = " + r)
         }
+        // The windows' corners are the islands', or the skin's own.
+        decoration.push("rounding = " + (Skin.windowRounding >= 0 ? Skin.windowRounding : root.rounding))
 
         // How see-through windows are, focused and not: 0.3-1, 1 for solid.
         // Missing or unreadable is 0.87.
@@ -419,8 +475,15 @@ QtObject {
         var g = clampGaps(parseInt(d.gaps, 10)) || 4
         root.borderWidth = g
 
+        // The line round the windows is told only for a skin that has one,
+        // and once more to take it away: without, a border_size of the
+        // user's own in Hyprland's config is not the shell's to change.
+        var general = "gaps_in = " + (g / 2) + ", gaps_out = " + g
+        if (Skin.windowBorder > 0 || root.bordered) general += ", border_size = " + Skin.windowBorder
+        root.bordered = Skin.windowBorder > 0
+
         Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { " + decoration.join(", ")
-            + " }, general = { gaps_in = " + (g / 2) + ", gaps_out = " + g + " } })"])
+            + " }, general = { " + general + " } })"])
 
         // The windows' own motion is Hyprland's: its spring takes bounce,
         // and its wobble takes wobble (0-1; missing or unreadable is 0.5).
@@ -477,11 +540,20 @@ QtObject {
         interval: 50
         repeat: false
         onTriggered: {
+            root.loadSkin()
             root.colorsFile.reload()
+            root.colorsFile.waitForJob()
             if (root.colorsFile.text()) {
                 root.loadColors(root.colorsFile.text())
             }
         }
+    }
+
+    // Not watched: it is there or not with the theme, whose name is.
+    property FileView skinFile: FileView {
+        path: root.skinPath
+        blockLoading: true
+        printErrors: false
     }
 
     property FileView colorsFile: FileView {
@@ -498,6 +570,7 @@ QtObject {
     }
 
     Component.onCompleted: {
+        root.loadSkin()
         root.themeNameFile.reload()
         root.colorsFile.reload()
         if (root.colorsFile.text()) {

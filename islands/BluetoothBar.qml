@@ -790,6 +790,10 @@ Scope {
                     width: widthSpring.value
                     height: heightSpring.value
 
+                    // From the island's end to its label. A stepped corner
+                    // cuts deeper in beside it than a round one.
+                    readonly property real labelInset: Theme.spacing * (Skin.stepped ? 2 : 1)
+
                     // In and out of the top edge; see Reveal and ScoopV2.
                     // The size is held while it leaves, so a panel closed
                     // while it is open goes back into the edge as the panel
@@ -803,13 +807,13 @@ Scope {
                         id: widthSpring
                         animated: islandReveal.value > 0
                         held: !islandReveal.shown
-                        target: root.isExpanded ? 390 + Theme.borderWidth : btLabel.implicitWidth + btGlyph.width + Theme.spacing * 2.5 + Theme.rounding + Theme.borderWidth
+                        target: root.isExpanded ? 390 + Theme.borderWidth : btLabel.implicitWidth + btGlyph.width + cardContainer.labelInset + Theme.spacing * 1.5 + Theme.rounding + Theme.borderWidth
                     }
                     Spring {
                         id: heightSpring
                         animated: islandReveal.value > 0
                         held: !islandReveal.shown
-                        target: root.isExpanded ? Math.min(520, summaryHeader.height + detailsColumn.implicitHeight + Theme.rounding + Theme.spacing * 2) + Theme.borderWidth : Theme.topIslandHeight + Theme.rounding
+                        target: root.isExpanded ? Math.min(520, summaryHeader.height + detailsColumn.implicitHeight + Theme.rounding + Theme.spacing * 2) + Theme.hemDepth + Theme.borderWidth : Theme.topIslandHeight + Theme.rounding
                     }
 
                     // Unified single-vector background contour (position: topRight)
@@ -828,7 +832,7 @@ Scope {
                         id: background
                         anchors.fill: parent
                         anchors.leftMargin: Theme.rounding + Theme.borderWidth
-                        anchors.bottomMargin: Theme.rounding + Theme.borderWidth
+                        anchors.bottomMargin: Theme.rounding + Theme.borderWidth + backgroundShape.hemRoom
                         clip: true
                         opacity: backgroundShape.contentOpacity
 
@@ -873,7 +877,7 @@ Scope {
                             Text {
                                 id: btLabel
                                 anchors.left: parent.left
-                                anchors.leftMargin: Theme.spacing
+                                anchors.leftMargin: cardContainer.labelInset
                                 anchors.baseline: parent.top
                                 anchors.baselineOffset: summaryHeader.labelCenter + Theme.titleCapHeight / 2
                                 text: {
@@ -941,10 +945,8 @@ Scope {
                                 NumberAnimation { duration: Theme.durationMd; easing.type: Easing.OutCubic }
                             }
 
-                            Rectangle {
+                            Divider {
                                 Layout.fillWidth: true
-                                height: 1
-                                color: Theme.selection
                             }
 
                             // --- Quick Actions / Controls Bar (Status on Left, Actions on Right) ---
@@ -977,7 +979,7 @@ Scope {
                                 }
 
                                 // Scan / Discovery Toggle Button
-                                Rectangle {
+                                Plate {
                                     width: 26
                                     height: 26
                                     radius: 6
@@ -1011,7 +1013,7 @@ Scope {
                                 }
 
                                 // Master Bluetooth Power Switch
-                                Rectangle {
+                                Plate {
                                     width: 40
                                     height: 22
                                     radius: 11
@@ -1023,7 +1025,7 @@ Scope {
                                         active: root.focusSection === "header" && root.headerIndex === 1
                                     }
 
-                                    Rectangle {
+                                    Plate {
                                         width: 16
                                         height: 16
                                         radius: 8
@@ -1043,10 +1045,8 @@ Scope {
                                 }
                             }
 
-                            Rectangle {
+                            Divider {
                                 Layout.fillWidth: true
-                                height: 1
-                                color: Theme.selection
                             }
 
                             // --- Device Section Title ---
@@ -1097,11 +1097,13 @@ Scope {
 
                                 model: root.flattenedDevices
 
-                                delegate: Rectangle {
+                                delegate: Plate {
                                     required property var modelData
                                     required property int index
                                     readonly property var dev: modelData.data
                                     readonly property bool isSelected: root.focusSection === "devices" && root.selectedDeviceIndex === index
+                                    // The row itself, not its Forget button.
+                                    readonly property bool isChosen: isSelected && !root.deviceActionFocused
 
                                     width: deviceList.width
                                     height: 32
@@ -1109,19 +1111,20 @@ Scope {
                                     // No fill at rest, like the menu's rows: only the
                                     // selected row sits on the selection plate. A
                                     // connected device is told by its green icon and name.
-                                    color: (isSelected && !root.deviceActionFocused) ? Theme.selectedFill : "transparent"
-                                    border.color: Theme.selectedBorder
-                                    border.width: (isSelected && !root.deviceActionFocused) ? Theme.selectedBorderWidth : 0
+                                    color: isChosen ? Theme.selectedFill : "transparent"
+                                    mark: isChosen
 
                                     RowLayout {
                                         anchors.fill: parent
                                         anchors.margins: 5
+                                        anchors.leftMargin: 5 + Theme.markRoom
                                         spacing: 6
 
                                         // Device Type Icon
                                         Text {
                                             text: Model.deviceIcon(dev)
-                                            color: dev.connected ? Theme.green : (modelData.section === "discovered" ? Theme.cyan : Theme.blue)
+                                            color: Theme.onChosen(isChosen,
+                                                dev.connected ? Theme.green : (modelData.section === "discovered" ? Theme.cyan : Theme.blue))
                                             font.family: Theme.fontFamily
                                             font.pixelSize: 13
                                         }
@@ -1148,7 +1151,7 @@ Scope {
                                         }
 
                                         // Battery Percentage Pill Badge
-                                        Rectangle {
+                                        Plate {
                                             visible: dev.batteryAvailable && dev.battery > 0
                                             height: 18
                                             width: rowBatteryText.implicitWidth + 8
@@ -1174,7 +1177,7 @@ Scope {
                                         }
 
                                         // Forget / Unpair Button (For paired devices)
-                                        Rectangle {
+                                        Plate {
                                             width: 20
                                             height: 20
                                             radius: 4
@@ -1240,7 +1243,7 @@ Scope {
                                     Layout.alignment: Qt.AlignVCenter
                                 }
 
-                                Rectangle {
+                                Plate {
                                     Layout.fillWidth: true
                                     height: 22
                                     radius: 4

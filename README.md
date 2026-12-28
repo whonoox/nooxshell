@@ -92,6 +92,52 @@ The Omarchy menu as an island card, with the apps grid
   </tr>
 </table>
 
+## Skins
+
+![The shell with the Wolayta theme: the clock and the menu over a woven dusk](docs/screenshots/wolayta.webp)
+
+The islands take their colors from any Omarchy theme, and a theme can say
+how they are drawn as well: round corners or stepped ones, a frosted edge
+or a line, plain dividers or stitches. It does so in a file of its own,
+`nooxshell.toml`, beside its `colors.toml`. A theme without that file,
+Omarchy's or anybody's, wears nooxshell's own look, the one in the pictures
+above. Set another theme and the look changes with the colors, in the
+running shell.
+
+Two themes come with nooxshell:
+
+| | |
+| --- | --- |
+| [Nooxnpaints](https://github.com/whonoox/omarchy-nooxnpaints-theme) | nooxshell's own look and colors |
+| [Wolayta](theme/wolayta) | drawn like a dunguza, the red, yellow and black cloth of Wolayta and the Gamo highlands |
+
+```bash
+./install.sh --theme              # installs whichever of the two is missing
+nooxshell switch nightly --theme  # the same, without a clone
+omarchy theme set wolayta         # or the theme picker, Super+Shift+Ctrl+Space
+omarchy theme set nooxnpaints     # and back
+```
+
+In Wolayta:
+
+- One yellow thread runs round the screen, in the gap the windows leave,
+  and steps aside for each island. A loom has no curves, so the islands'
+  corners are stairs and the controls' are notched. The workspaces are
+  shields.
+- An open panel at the top or the bottom ends in a checked hem, and its
+  parts are sewn together with red stitches. The chosen row has a bar of
+  thread down its left end.
+- The opened clock names the day in Wolaytta and gives the date in the
+  Ethiopian calendar too. The day names are from the Wolaytta phrasebook on
+  Wikivoyage and have not been checked by a speaker.
+- Windows are square, with a line round each: red round the focused one,
+  dark round the others.
+- Nine woven wallpapers come with it.
+
+The islands, keys, commands and settings are the same in every skin. To make
+one, or to give another theme this one's, see [docs/skins.md](docs/skins.md):
+it is a few lines of settings and no code.
+
 ## Install
 
 Needs Omarchy 4.0 or newer. Video wallpapers and background intros are
@@ -143,8 +189,8 @@ Options:
 ./install.sh              # interactive
 ./install.sh --dry-run    # show what would change, touch nothing
 ./install.sh --yes        # accept defaults
-./install.sh --theme      # also install the Nooxnpaints theme, no prompt
-./install.sh --no-theme   # do not offer the theme
+./install.sh --theme      # also install the two themes, no prompt
+./install.sh --no-theme   # do not offer the themes
 ./install.sh --font       # install NooxFont without asking
 ./install.sh --no-font    # leave NooxFont out (and remove it if installed)
 ```
@@ -155,15 +201,20 @@ The answer is remembered, so `nooxshell update` keeps the font current
 without asking again and never brings it back if you said no. An install
 from before the font shipped is asked once, on its next update.
 
-At the end, the installer offers the companion
-[Nooxnpaints theme](https://github.com/whonoox/omarchy-nooxnpaints-theme),
-which lives in its own repository. It is opt-in: the prompt defaults to no,
-and `--yes` leaves it out. On yes, it runs
-`omarchy theme install <repo>`, which clones the theme into
-`~/.config/omarchy/themes/nooxnpaints` and makes it the current theme. If
-the theme is already there, it is only made current with
-`omarchy theme set nooxnpaints`, so local changes in it are kept. The
-repository URL is set in `manifest.json` under `theme`.
+At the end, the installer offers the [two themes](#skins) that go with the
+shell, Nooxnpaints and Wolayta. They are opt-in: the prompt defaults to no,
+and `--yes` leaves them out. On yes, or with `--theme`, it installs the ones
+you do not have, and makes Nooxnpaints the current theme unless one of the
+two already is. Nooxnpaints lives in its own repository and is installed
+with `omarchy theme install <repo>`; Wolayta is copied from
+[`theme/wolayta`](theme/wolayta). Both go to `~/.config/omarchy/themes`,
+where one that is already there is left as it is, local changes and all. The
+list is `themes` in `manifest.json`.
+
+A Wolayta theme from when the look was a branch of its own has no
+`nooxshell.toml` and would be drawn plain. The installer gives it that one
+file on every install, `--no-theme` or not, unless the theme's directory is
+a link or a git checkout.
 
 Newer Ghostty, foot and GTK 4 apps (Files and the rest) ask Hyprland not
 to blur behind their windows, which leaves the wallpaper sharp behind them.
@@ -538,7 +589,7 @@ one to disable first.
 
 ```bash
 nooxshell version         # installed version, branch and commit (also --version)
-nooxshell status          # instance, IPC health, available targets
+nooxshell status          # instance, theme and skin, IPC health, available targets
 nooxshell doctor [--fix]  # check for stray instances, stale files and theme problems
 nooxshell start | stop | restart
 nooxshell ping            # does the shell answer over IPC
@@ -549,7 +600,7 @@ nooxshell toggle <module> # menu, wifi, bluetooth, agents, time, audio, battery,
 nooxshell react <mood>    # have Hoox take something that way; no mood lists them
 nooxshell rain-lock on|off # the rain on the lock screen
 nooxshell update          # pull the newest revision and restart
-nooxshell switch [edition] # main, nightly or wolayta; alone, lists them
+nooxshell switch [edition] # main or nightly; alone, lists them
 nooxshell uninstall       # remove the shell and restore the stock desktop
 nooxshell help
 ```
@@ -564,27 +615,30 @@ identifies it and `nooxshell doctor --fix` stops it.
 
 ### Editions
 
-nooxshell comes in three, each a branch of this repository:
+nooxshell comes in two, each a branch of this repository:
 
 | | |
 | --- | --- |
 | `main` | the released shell (the branch `master`) |
 | `nightly` | what is coming next |
-| `wolayta` | nightly, drawn like a dunguza, the cloth of Wolayta |
 
 ```bash
 nooxshell switch                  # which there are, and which this is
-nooxshell switch wolayta          # install it
-nooxshell switch wolayta --theme  # and make its Omarchy theme the current one
+nooxshell switch nightly          # install it
+nooxshell switch nightly --theme  # and the shell's themes, as install.sh --theme does
 nooxshell switch main             # back to the release
 ```
 
 It gets the newest revision, runs its installer and takes away the files only
 the edition before had. Your `config.toml` and your Omarchy theme stay, unless
-you ask for the theme. In a clone of your own it changes the branch, brings it
+you ask for the themes. In a clone of your own it changes the branch, brings it
 forward if it only lags behind, and keeps your uncommitted edits; if they are
 in the way, it says so and changes nothing. The rain is taken off the lock
 screen on the way to an edition that does not have it.
+
+`wolayta` was an edition too, before a theme could carry the look. It is a
+[theme](#skins) now. An install of that edition made with the one-line
+installer moves to `nightly` at its next `nooxshell update`.
 
 ## Configuration
 
@@ -613,7 +667,9 @@ primary_monitor = "DP-1"     # where Wi-Fi, Bluetooth and notifications open (`h
 ```
 
 Hyprland's window rounding, gaps and opacity follow these values, so set
-them here rather than in `looknfeel.lua`. The see-through windows are what
+them here rather than in `looknfeel.lua`. A theme with a [skin](#skins) can
+give the windows a rounding of their own, and a line round each; `rounding`
+is then the islands' alone. The see-through windows are what
 let the blurred, grainy wallpaper show behind them, as behind the islands;
 Omarchy's own per-app opacity (terminals, Glassy windows) multiplies on
 top, so its Opaque window mode no longer makes windows solid: set both
@@ -631,7 +687,7 @@ shell.qml                     the root: mounts every island
 islands/                      one file per island (and the key sounds, and Hoox)
 rain/                         the rain: screensaver, and what the lock screen gets
 components/                   shared pieces: monitor targeting, scoops, the picker grid, hover strips
-services/                     the theme, the toggle state, reminders, popout coordination
+services/                     the theme, the skin, the toggle state, reminders, popout coordination
 models/                       plain JavaScript the islands use
 dev/                          the scoop geometry test panel
 bin/nooxshell                 management CLI
@@ -640,10 +696,11 @@ hypr/                         Hyprland bindings, layer rules, autostart
 shims/                        command interceptors for ~/.local/bin
 system/                       the one system file, added on Dells only
 decorations/                  vector assets, and Hoox's poses
-src/                          what the prebuilt helper and Hoox's poses are made from
+theme/wolayta/                the Omarchy theme that brings the Wolayta look
+src/                          what the prebuilt helper, Hoox's poses and Wolayta's wallpapers are made from
 sounds/                       key and lock sounds
 fonts/                        NooxFont and Hibur Mono, with their licenses
-docs/                         the distribution plan, the release plan, the README screenshots and the logo
+docs/                         how to make a skin, the distribution plan, the release plan, the README screenshots and the logo
 ```
 
 ## Fonts
@@ -670,5 +727,6 @@ The Ethiopic letters in the rain are set in **Hibur Mono** by the
 
 ## Documentation
 
+- [docs/skins.md](docs/skins.md) — how to make a skin for a theme
 - [docs/one_click_installable_shell_plan.md](docs/one_click_installable_shell_plan.md) — distribution plan and the verified facts behind it
 - [QUICKSHELL_ARCHITECTURE.md](QUICKSHELL_ARCHITECTURE.md) — how the shell works internally

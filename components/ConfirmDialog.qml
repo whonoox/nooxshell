@@ -64,12 +64,17 @@ Item {
         }
     }
 
-    Rectangle {
+    Plate {
         anchors.centerIn: parent
         width: Math.min(360, parent.width - Theme.spacing * 4)
         height: confirmColumn.implicitHeight + Theme.spacing * 4
         radius: Theme.rounding
+        // A panel of its own, so its corners step as an island's do.
+        notch: 2 * Theme.check
+        steps: 2
         color: Theme.bgc
+        border.width: Skin.threaded ? Theme.borderWidth : 0
+        border.color: Theme.thread
 
         MouseArea {
             anchors.fill: parent
@@ -98,7 +103,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Theme.spacing
 
-                Rectangle {
+                Plate {
                     width: 110
                     height: 32
                     radius: 6
@@ -123,7 +128,7 @@ Item {
                     }
                 }
 
-                Rectangle {
+                Plate {
                     width: 110
                     height: 32
                     radius: 6

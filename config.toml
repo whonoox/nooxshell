@@ -7,7 +7,8 @@
 # Corner radius in pixels. Drives the island scoops and their inner
 # corners, the screen bezel corners, and Hyprland's window rounding, so
 # the islands and the windows keep the same curve. Range 0-20; larger
-# values are treated as 20, the most the islands are laid out for.
+# values are treated as 20, the most the islands are laid out for. A theme
+# with a skin (a nooxshell.toml of its own) can give the windows theirs.
 rounding = 16
 
 # Gap in pixels between a window and the screen edge, and between two

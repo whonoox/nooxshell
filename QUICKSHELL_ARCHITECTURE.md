@@ -40,6 +40,7 @@ flowchart TD
     subgraph Core ["Quickshell Engine (qs / Qt6 QML)"]
         Shell["shell.qml (Root Scope)"]
         Theme["services/Theme.qml (Live TOML Colors)"]
+        Skin["services/Skin.qml (How It Is Drawn, From the Theme)"]
         Popouts["services/PopoutCoordinator.qml (Mutual Exclusion)"]
         Variants["components/BarVariants.qml (Monitor Targeting)"]
         Scoop["components/ScoopV2.qml / components/ScoopContour.qml (Vector Shapes)"]
@@ -55,7 +56,7 @@ flowchart TD
         Menu["islands/OmarchyMenu.qml (Bottom-Center)"]
         Notif["islands/NotificationPanel.qml (Bottom-Right)"]
         Picker["islands/WallpaperPicker.qml (Overlay)"]
-        Overlay["islands/RoundedOverlay.qml (Screen Corners)"]
+        Overlay["islands/RoundedOverlay.qml (Screen Corners, or the Thread)"]
     end
 
     HL_Autostart -->|Spawns| Core
@@ -69,7 +70,9 @@ flowchart TD
     S_Shell -->|osd / toggle events| Core
 
     Shell --> WS & Time & Wifi & BT & Audio & Bat & Menu & Notif & Picker & Overlay
+    Theme -->|loadSkin| Skin
     Theme -.-> Panels
+    Skin -.-> Panels
     Popouts -.-> Panels
     Variants -.-> Panels
     Scoop -.-> Panels
@@ -100,6 +103,7 @@ The system is constructed on top of several native Linux graphics and Wayland sp
 ### 2.4 Compositor-Level X-Ray Blur
 - Hyprland's compositor shader pipeline is harnessed via custom layer rules (`blur = true, xray = true, ignore_alpha = 0.005`).
 - Panels specify a hairline border (`Theme.borderWidth`, the `gaps` value from `config.toml`, 4 by default) rendered with near-zero opacity (`Qt.rgba(0, 0, 0, 0.01)`). Hyprland's dual-Kawase blur engine treats this as an X-Ray aperture, creating frosted glass borders without blurring the panel's interior.
+- A threaded skin (§5.11) draws that border opaque in the accent instead, so nothing of it is see-through and the aperture is closed; the layer rules are the same.
 
 ---
 
@@ -119,7 +123,7 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
 │   │   ├── config.toml                       <- User settings (rounding, app grid, hide delays), shared with Hyprland
 │   │   ├── islands/                          <- One file per island (and KeySounds), `import qs.islands`
 │   │   ├── components/                       <- Shared pieces (BarVariants, scoops, GridPicker), `import qs.components`
-│   │   ├── services/                         <- The six singletons (Theme: live TOML theme), `import qs.services`
+│   │   ├── services/                         <- The seven singletons (Theme: live TOML theme; Skin: how it is drawn), `import qs.services`
 │   │   ├── models/                           <- Plain JS, imported as "../models/X.js" from an island
 │   │   ├── dev/                              <- ScoopTestPanel, `import qs.dev`
 │   │   ├── bin/                              <- Helpers the islands run (pickers, audio outputs, cursor tracker)
@@ -139,6 +143,7 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
 │   └── state/
 │       └── omarchy/
 │           ├── current/theme/colors.toml     <- Read reactively by services/Theme.qml for live palette
+│           ├── current/theme/nooxshell.toml  <- The theme's skin, if it has one: services/Skin.qml, and the Hyprland module for the windows
 │           ├── current/theme.name            <- Watched by services/Theme.qml to detect theme switches
 │           ├── current/background            <- Watched by islands/WallpaperPicker.qml
 │           └── notifications.json            <- DND and sound settings for NotificationPanel
@@ -181,7 +186,7 @@ To integrate cleanly with the host system without fighting existing Omarchy defa
    - Using `global` shortcuts eliminates intermediate shell spawns, routing keystrokes straight to Quickshell's event loop.
 4. **`looknfeel.lua`**:
    - Holds the user's own compositor preferences (decoration, opacity).
-   - Gaps, blur, `decoration:rounding` and the window opacity (`active_opacity`, `inactive_opacity`) are owned by `quickshell-islands.lua`, which loads after it. They are read from `~/.config/quickshell/config.toml`, so set them there, not here.
+   - Gaps, blur, `decoration:rounding` and the window opacity (`active_opacity`, `inactive_opacity`) are owned by `quickshell-islands.lua`, which loads after it. They are read from `~/.config/quickshell/config.toml`, so set them there, not here. A theme's skin may give the windows a rounding of their own and a border (`M.rounding()`, `M.border()`, §5.11); `general:border_size` is 0 otherwise.
    - The X-Ray layer rule for the island panels now lives in `quickshell-islands.lua`. It is built from `M.island_namespaces`, one rule per namespace:
       ```lua
       M.island_namespaces = {
@@ -207,6 +212,7 @@ Because Omarchy ships with built-in scripts and hotkeys that target `/usr/share/
 
 ### 3.3 Dynamic State & Theme Files (`~/.local/state/omarchy/`)
 - **`colors.toml` & `theme.name`**: `services/Theme.qml` attaches `Quickshell.Io.FileView` watchers with a 50ms debounce timer to these paths. Changing themes via the Omarchy CLI immediately updates all colors across every active bar without restarting Quickshell.
+- **`nooxshell.toml`**: the skin a theme may carry, in the same directory, read together with the colors (§5.11).
 - **`~/.config/quickshell/config.toml`**: `services/Theme.qml` watches this file too. `rounding` (0-20; larger values are capped, since the panels are laid out for radii up to `Theme.unit`) drives `Theme.rounding`, which every scoop, island corner and the screen bezel derive from, and on each load the shell pushes the same value to Hyprland with `hyprctl eval`, so window corners change live. Content sizing (padding, header heights, label sizes) uses the fixed `Theme.unit` instead, so only the curves and the room each panel leaves for them change with the rounding. `quickshell-islands.lua` reads it as well, so a `hyprctl reload` keeps the value. `two_column_app_grid` (`true`/`false`, default `true`) drives `Theme.twoColumnAppGrid`, which switches the apps menu between a two-column grid and the single list; it is shell-only. `hide_delay` (seconds, default 3.5) drives `Theme.hideDelay`, the auto-hide wait of the time, Wi-Fi, Bluetooth, audio, brightness and battery islands; the toggle HUD waits 5/7 of it (`Theme.toggleHideDelay`). `workspace_hide_factor` (0-1, or a percentage above 1, default 0.43) sets the workspace bar's wait as a fraction of it (`Theme.workspaceHideDelay`). The installer ships a default but never overwrites an existing copy.
 - **`current/background`**: the pickers read this symlink to open on the wallpaper on screen, and repoint it when they apply one.
 
@@ -339,6 +345,7 @@ Screen Top Edge
 - **Concave Curves**: `PathArc` with counterclockwise direction anchors flush to the screen edge.
 - **Convex Curves**: `PathArc` with clockwise direction rounds the floating corner.
 - **Inset Stroke Math**: Non-screen edges are indented by `borderWidth`, and a centered stroke of `2 * borderWidth` is rendered flush with the bounding box, preventing clipping artifacts.
+- **Stepped corners** (a skin's `corners = "stepped"`): `outlinePath()` describes the outline with the same arcs and lines, and `woven()` turns that string into a flight of steps, a quarter turn at a time and on whole pixels. The turn at the end of a flare (`cap()`) becomes a step of its own.
 - **Positions Supported**: `topLeft`, `topCenter`, `topRight`, `centerLeft`, `centerRight`, `bottomCenter`, `bottomLeft`, `bottomRight`.
 
 #### Coming out of the edge (`components/Spring.qml`, `components/Reveal.qml`)
@@ -468,6 +475,36 @@ A switch sound on every key press and release, and a lock sound as the screen lo
 - **Senses.** `components/HorseSenses.qml` listens to the services the shell has anyway. Only `/proc/stat` (every 10 s) and `/proc/meminfo` (every minute) are read on a timer, and not while he sleeps. To have him react to something new: `Companion.tell("<kind>")` where it happens, and an entry for the kind in `HorseMind.reactions`.
 - **Loading.** A `LazyLoader` in `shell.qml`, active only while `ToggleState.companion` is on (`~/.local/state/nooxshell/companion`; missing is off).
 
+### 5.11 Skins (`services/Skin.qml`)
+
+The look belongs to the Omarchy theme. A theme may carry `nooxshell.toml` beside its `colors.toml`; one that does not, Omarchy's or custom, wears nooxshell's own look. `docs/skins.md` has every key, for whoever makes a theme.
+
+**From the theme to the shell:**
+
+1. `omarchy theme set` lays Omarchy's theme of that name, if there is one, and the user's (`~/.config/omarchy/themes/<name>`) into one directory and puts it in place of `~/.local/state/omarchy/current/theme`. Then it writes `theme.name`. A theme cloned from a repository loses its Lua files, terminal configurations and symbolic links on the way; `nooxshell.toml` is not among them.
+2. The shell hears of it in one or both of two ways: `theme.name` changes, which `services/Theme.qml` watches (the directory itself is replaced, which would break a watch on the file in it), or Omarchy calls `shell applyTheme`, which `shims/omarchy-shell` passes on. A theme set with its wallpaper transition is handed to the stock shell alone, so there it is `theme.name` that counts; the theme picker's way brings both.
+3. Both call `Theme.loadSkin()` before the colors are read. It reads the file in one go (`blockLoading`) and hands its keys to `Skin.apply()`, with an empty object when there is no file. Each key is matched against a list of values, or held within bounds, and whatever is missing or unknown is nooxshell's own: a key left out by the new theme goes back to the default and does not keep the old theme's. It is data only; nothing in it is ever run or opened.
+4. The properties of `Skin` change, and everything drawn is bound to them, or to the tokens `Theme` derives from them. Islands that are open change where they are.
+
+**From the theme to the windows.** Their corners and border are Hyprland's. When `window_rounding` or `window_border` differs from the last theme's, `loadSkin()` runs `loadConfig()` again, whose `hyprctl eval` sends `decoration.rounding` (the skin's, or `rounding` from `config.toml`) and `general.border_size` with the rest. A `hyprctl reload`, which Omarchy runs after a change of theme anyway, starts from the Lua: `hypr/quickshell-islands.lua` reads the same two keys from the same file into `M.skin`, by the same rules, so the two agree. The border's colors are Omarchy's (`hyprland_active_border` and `hyprland_inactive_border` in `colors.toml`).
+
+**The drawing.** Islands ask for a trait (`Skin.stepped`, `threaded`, `hemmed`, `stitched`, `barred`, `hidden`, `wolayttaDays`, `ethiopianDate`), never for a theme's name, and mostly do not ask at all, because these do:
+
+| Component | In the default look | In a skin |
+| :--- | :--- | :--- |
+| `components/ScoopContour.qml` | arcs, a near-invisible border | stairs (`stepped`); an opaque border in `Theme.edgeColor` (`threaded`) |
+| `components/ScoopV2.qml` | the island | places a `Hem` in it when it is on the top or bottom edge, not an L, and deeper than a bar (`hemmed`); the content gets out of its way by `hemRoom` |
+| `components/Hem.qml` | not shown | three rows of checks, `Theme.thread` and `Theme.weft`, run to whole checks |
+| `components/Plate.qml` | a `Rectangle`, corner by corner | a `Shape` with its corners cut out in steps (`stepped`), loaded only then; a bar for `mark` (`barred`) |
+| `components/Divider.qml` | a 1 px `Rectangle` in `Theme.selection` | a dashed 2 px line in `Theme.dividerColor` (`stitched`), loaded only then |
+| `islands/RoundedOverlay.qml` | the screen's round corners | a line round every screen, as wide as the gap the windows leave (`threaded`). The islands lie over it and carry it on round themselves, so it reads as one line that steps aside for each |
+
+`Theme` holds what the traits come to in pixels: `hemDepth` (an island that opens is that much deeper), `cornerRoom` (what stands at an island's end keeps that much more from it) and `markRoom` (what a chosen row keeps clear for its bar). All are 0 in the default look, so the islands add them without asking. `components/repel.frag` draws the pixel beside its cells out over them, and not one from further in, because in a threaded skin what lies there is the line round the screen.
+
+Hoox stands on the line where there is one (`thread` in `islands/Hoox.qml`): it is opaque and drawn over him, on the screen's edge and on the islands' alike. A theme that brings or takes it while he stands there moves him by its width.
+
+**Two themes come with the shell** (`themes` in `manifest.json`): Nooxnpaints, from its own repository, and Wolayta, from `theme/wolayta`. `install.sh --theme` installs them.
+
 ---
 
 ## 6. Component Map & Screen Geometry
@@ -493,7 +530,7 @@ The following diagram illustrates the screen positions of each component in this
 │                                │(bottomCenter│               │(bottomRight│ │
 │                                └─────────────┘               └────────────┘ │
 └─────────────────────────────────────────────────────────────────────────────┘
-  * RoundedOverlay runs on all 4 corners of every display.
+  * RoundedOverlay runs on all 4 corners of every display, or all 4 edges in a threaded skin.
   * WallpaperPicker opens as a centered modal surface over the active screen.
 ```
 
@@ -520,7 +557,7 @@ The following diagram illustrates the screen positions of each component in this
 | [`islands/KeySounds.qml`](islands/KeySounds.qml) | No Surface | `SUPER + ALT + K`, the toggle island, or IPC (`toggleBar toggleKeySounds`) |
 | [`islands/Hoox.qml`](islands/Hoox.qml) | Any edge | Off by default; `SUPER + ALT + H`, the toggle island, or IPC (`toggleBar toggleCompanion`; `companion react <mood>`) |
 | [`islands/HooxScore.qml`](islands/HooxScore.qml) | `bottomLeft` | Hoox's run, from him getting up on it until 2.4 s after the end: the points and the best score. No input |
-| [`islands/RoundedOverlay.qml`](islands/RoundedOverlay.qml) | All Corners | Persistent inward bezel rounding across all connected monitors |
+| [`islands/RoundedOverlay.qml`](islands/RoundedOverlay.qml) | All Corners | Persistent inward bezel rounding across all connected monitors; in a threaded skin (§5.11) a line round each instead |
 
 Hover to open: `components/HotZone.qml` puts a 2 px strip (`Theme.hotZoneDepth`) on the edge where an island comes out, on the Top layer beneath the islands, on every screen (or BarVariants' primary one). Resting on it for `Theme.hotZoneDwell` calls the function the island's shortcut calls. Each island owns its zone and arms it only while closed; `hover_open = false` in `config.toml` removes them all. Edges: workspaces (top-left), time (top), network corner (top-right), battery (right), levels picker (left), toggles (bottom-left), menu picker (bottom), notification history (bottom-right). Where islands share an edge, or one is too much to open for a pointer at rest (the menu), `components/HoverPicker.qml` puts a small island of buttons there instead (`topRight`, `centerLeft` or `bottomCenter`), one per island; a button's glyph is a font glyph (in another font if the entry names one), or one of the two corner shapes. A button is its plate, `Theme.plateSize` (34 px) square with `Theme.plateRadius`, in a column or a row, `Theme.spacing / 2` apart, and a row keeps `Theme.platePad` from the island's inside across and at both ends; `islands/ToggleBar.qml` gives its toggles the same plate (`HoverPlate`) and spaces them for it. That works because every bar is one depth: `Theme.topIslandHeight` is `Theme.sidePanelWidth` (48 px at the default gaps), so a plate has the same room off any edge.
 

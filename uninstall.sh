@@ -30,6 +30,9 @@ recorded_state() {
 REPO_URL="${NOOXSHELL_REPO_URL:-$(recorded_state repo_url)}"
 REPO_URL="${REPO_URL:-https://github.com/whonoox/nooxshell.git}"
 REPO_REF="${NOOXSHELL_REPO_REF:-$(recorded_state ref)}"
+# Wolayta was a branch before it was a theme. nightly took over from it, and
+# its manifest knows what that branch installed (retiredFiles).
+[[ $REPO_REF != wolayta || -n ${NOOXSHELL_REPO_REF:-} ]] || REPO_REF=nightly
 REPO_REF="${REPO_REF:-master}"
 BACKUP_ROOT="$STATE_DIR/backups"
 PRISTINE_DIR="$STATE_DIR/pristine"

@@ -31,6 +31,7 @@ Scope {
                 colorsRaw = ""
             }
 
+            Theme.loadSkin()
             if (colorsRaw) {
                 Theme.loadColors(colorsRaw)
             }

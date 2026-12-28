@@ -583,7 +583,10 @@ Scope {
                     id: widthSpring
                     animated: islandReveal.value > 0
                     held: !islandReveal.shown
-                    target: contentRow.implicitWidth + Theme.rounding + Theme.spacing * 4 + Theme.borderWidth
+                    // The row's left margin, and what it keeps from the far
+                    // end: a stepped corner cuts in there, as in every bar.
+                    target: contentRow.implicitWidth + Theme.rounding + Theme.spacing * 2.5
+                        + (Skin.stepped ? Theme.plateEndPad : Theme.spacing * 1.5) + Theme.borderWidth
                 }
 
                 IslandHover {
@@ -642,7 +645,7 @@ Scope {
                                         Repeater {
                                             model: modelData.toplevels
 
-                                            Rectangle {
+                                            Plate {
                                                 required property var modelData
                                                 required property int index
 
@@ -677,14 +680,17 @@ Scope {
                                         }
 
                                         // Empty Active Workspace Badge: Circled Workspace Number
-                                        Rectangle {
+                                        Plate {
                                             visible: modelData.toplevels.length === 0
                                             width: 24
                                             height: 24
                                             radius: 12
+                                            // A shield, where corners are stepped.
+                                            steps: 3
+                                            notch: 2
                                             color: Theme.surface
                                             border.color: Theme.brand
-                                            border.width: 1
+                                            border.width: Skin.threaded ? 2 : 1
 
                                             Text {
                                                 anchors.centerIn: parent
@@ -698,18 +704,21 @@ Scope {
                                         }
                                     }
 
-                                    // Inactive Workspace: Compact Circle Badge with App Count.
+                                    // Inactive Workspace: Compact Circle Badge (or Shield) with App Count.
                                     // A click switches to it, the same Lua dispatch
                                     // Omarchy's own workspace bindings use. The active
                                     // workspace's pill is already there: no click.
-                                    Rectangle {
+                                    Plate {
                                         visible: !modelData.isActive
                                         width: 24
                                         height: 24
                                         radius: 12
+                                        steps: 3
+                                        notch: 2
                                         color: pillMouse.pressed ? Theme.selectedFill : Theme.surface
-                                        border.color: pillMouse.pressed ? Theme.selectedBorder : Theme.selection
-                                        border.width: 1
+                                        border.color: pillMouse.pressed ? Theme.selectedBorder
+                                            : Skin.threaded ? Theme.muted : Theme.selection
+                                        border.width: Skin.threaded ? 2 : 1
                                         scale: pillMouse.pressed ? 0.92 : 1
                                         Behavior on scale { NumberAnimation { duration: Theme.durationXs } }
 
@@ -739,11 +748,10 @@ Scope {
                                 }
 
                                 // 2. Sleek Vertical Divider Between Workspace Sections
-                                Rectangle {
+                                Divider {
                                     visible: index < root.workspacesData.length - 1
-                                    width: 1
+                                    vertical: true
                                     height: 18
-                                    color: Theme.selection
                                     Layout.alignment: Qt.AlignVCenter
                                 }
                             }

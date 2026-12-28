@@ -131,12 +131,31 @@ Scope {
         return is("fullscreen") || !is("maximized")
     }
     readonly property var edges: Ground.allowed(Theme.companionEdges)
-    // Something docked to the edge, such as Omarchy's bar: he walks on it.
+    // How thick a border is that shows (edge in the skin): the one round the
+    // screen (RoundedOverlay), and the same round each island. It is opaque
+    // and drawn over him, so he stands on the outside of it. A hairline is
+    // not there to be stood on.
+    readonly property real thread: Skin.threaded ? Theme.borderWidth : 0
+    // A theme set while he stands there changes the ground under him by those
+    // few pixels: his feet stay on it, and he makes nothing of it. Later, once
+    // base and the rest have followed.
+    property bool shifting: false
+    onThreadChanged: {
+        root.shifting = true
+        Qt.callLater(root.footing)
+    }
+    function footing() {
+        root.shifting = false
+        root.survey()
+        if (!root.loose && !root.aloft && !root.perched) root.v = root.groundAt(root.u)
+    }
+    // That border, and under it anything docked to the edge, such as
+    // Omarchy's bar: he walks on them.
     readonly property real base: {
         const all = monitor && monitor.lastIpcObject ? monitor.lastIpcObject.reserved : null
-        if (!all || all.length < 4) return 0
+        if (!all || all.length < 4) return root.thread
         const own = { left: all[0], top: all[1], right: all[2], bottom: all[3] }[edge]
-        return own > 0 && own <= 64 ? own : 0
+        return (own > 0 && own <= 64 ? own : 0) + root.thread
     }
 
     // ------------------------------------------------------------------
@@ -162,7 +181,7 @@ Scope {
             const ledge = Companion.ledges[i]
             if (ledge.last.width > 0 && ledge.screenName === name) boxes.push.apply(boxes, ledge.boxes())
         }
-        root.spans = Ground.spans(root.edge, boxes, root.wide, root.tall, Theme.borderWidth)
+        root.spans = Ground.spans(root.edge, boxes, root.wide, root.tall, Theme.borderWidth - root.thread)
     }
 
     Connections {
@@ -188,7 +207,7 @@ Scope {
         const now = Date.now()
         const dt = Math.max(0.008, Math.min(0.05, (now - root.terrainAt) / 1000))
         root.terrainAt = now
-        if (root.loose) return
+        if (root.loose || root.shifting) return
         if (root.called && !root.travelling) {
             // His run is over flat ground. Before it he stays on his feet
             // whatever comes out under them.

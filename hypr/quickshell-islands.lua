@@ -141,9 +141,14 @@ end
 -- needed, so this is not a full TOML parser.
 M.config_path = (home or "") .. "/.config/quickshell/config.toml"
 
-local function read_config()
+-- The skin the current Omarchy theme carries, if it does (nooxshell.toml
+-- beside its colors.toml; services/Skin.qml in the shell). Only what it says
+-- of the windows is read here, for the same reason.
+M.skin_path = (home or "") .. "/.local/state/omarchy/current/theme/nooxshell.toml"
+
+local function read_config(path)
   local config = {}
-  local file = io.open(M.config_path, "r")
+  local file = io.open(path, "r")
   if not file then
     return config
   end
@@ -162,16 +167,26 @@ local function read_config()
   return config
 end
 
-M.config = read_config()
+M.config = read_config(M.config_path)
+M.skin = read_config(M.skin_path)
 
--- rounding in config.toml, as services/Theme.qml reads it: whole pixels, capped at
--- 20, the most the islands are laid out for. Missing or negative gives 20.
+-- The skin's window_rounding, or else rounding in config.toml, as
+-- services/Theme.qml reads them: whole pixels, capped at 20, the most the
+-- islands are laid out for. Missing or negative gives 20.
 function M.rounding()
-  local r = M.config.rounding
+  local own = tonumber(M.skin.window_rounding)
+  local r = own and own >= 0 and own or tonumber(M.config.rounding)
   if not r or r < 0 then
     return 20
   end
   return math.floor(math.min(r, 20))
+end
+
+-- The skin's window_border, the line round each window: 0-6 px, and none
+-- without a skin that asks for one.
+function M.border()
+  local b = tonumber(M.skin.window_border)
+  return b and math.floor(math.min(math.max(b, 0), 6)) or 0
 end
 
 -- active_opacity and inactive_opacity in config.toml, as services/Theme.qml reads
@@ -221,7 +236,7 @@ function M.decorations()
       -- so the islands and the windows sit in one rhythm.
       gaps_in = math.floor(gaps / 2),
       gaps_out = gaps,
-      border_size = 0,
+      border_size = M.border(),
     },
     decoration = {
       rounding = M.rounding(),

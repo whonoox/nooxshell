@@ -90,14 +90,14 @@ Commands:
   stop                 Stop this shell's Quickshell instance
   restart              Stop and start again
   log [-f] [-n N]      Show shell logs; -f follows, -n limits to N lines
-  status               Show instance, IPC health and available targets
+  status               Show instance, theme, IPC health and available targets
   doctor [--fix]       Check for stray instances, stale files and theme problems
   toggle <module>      Toggle an island panel
   react <mood> [words] Have Hoox take something that way, saying the words
   ping                 Check that the shell answers over IPC
   update               Pull the newest revision and restart the shell
-  switch [edition]     Install another edition: main, nightly or wolayta;
-                       with --theme its Omarchy theme too. Alone, lists them
+  switch [edition]     Install another edition, main or nightly; with
+                       --theme its Omarchy themes too. Alone, lists them
   rain-lock on|off     The rain on the lock screen (also: status)
   uninstall            Remove the shell and restore the stock desktop
   version              Show the installed version (also --version, -V)
@@ -421,6 +421,23 @@ report_stale_files() {
   fi
 }
 
+# The current Omarchy theme and the skin the shell wears with it: the theme's
+# own (its nooxshell.toml, see services/Skin.qml) or nooxshell's. An edition
+# from before there were skins has only the one look, so nothing is said of it.
+theme_and_skin() {
+  local current="$HOME/.local/state/omarchy/current" name
+  name="$(cat "$current/theme.name" 2>/dev/null || true)"
+  [[ -n $name ]] || name="unknown"
+  if [[ ! -f $QS_PATH/services/Skin.qml ]]; then
+    printf '%s' "$name"
+  # A file that sets nothing leaves the shell in its own look.
+  elif grep -qE '^[[:space:]]*[A-Za-z_]+[[:space:]]*=' "$current/theme/nooxshell.toml" 2>/dev/null; then
+    printf "%s, wearing the theme's own skin" "$name"
+  else
+    printf "%s, wearing nooxshell's own skin" "$name"
+  fi
+}
+
 cmd_status() {
   if [[ ! -f $QS_PATH/shell.qml ]]; then
     echo "config:  $QS_PATH/shell.qml (missing)"
@@ -437,6 +454,7 @@ cmd_status() {
   else
     echo "instance: not running"
   fi
+  echo "theme:    $(theme_and_skin)"
 
   local ping_reply
   ping_reply="$(ipc_call "${IPC_TARGETS[menu]}" ping)"
@@ -681,6 +699,24 @@ recorded_state() {
   jq -r --arg key "$1" '.[$key] // empty' "$state" 2>/dev/null || true
 }
 
+# Wolayta was an edition, a branch of its own, before a theme could carry the
+# look. Where the branch cannot be counted on any more, nightly stands in.
+current_branch_for() {
+  if [[ $1 == wolayta ]]; then printf 'nightly'; else printf '%s' "$1"; fi
+}
+
+# The commands that lead to the Wolayta look from here, one per line.
+wolayta_steps() {
+  local themed=0
+  [[ ! -d $HOME/.config/omarchy/themes/wolayta ]] || themed=1
+  if (( ! themed )); then
+    echo "  nooxshell switch nightly --theme"
+  elif [[ ! -f $QS_PATH/services/Skin.qml ]]; then
+    echo "  nooxshell switch nightly"
+  fi
+  echo "  omarchy theme set wolayta"
+}
+
 cmd_update() {
   local repo
   repo="$(installer_repo)" ||
@@ -689,6 +725,7 @@ cmd_update() {
 
   local cache="${NOOXSHELL_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/nooxshell}/repo"
   local ref="${NOOXSHELL_REPO_REF:-$(recorded_state ref)}"
+  local moved=0
   if [[ $repo == "$cache" ]]; then
     # Installed with the one-liner: the cache is a shallow clone of one
     # branch, which a pull cannot move to another, nor follow across a
@@ -700,6 +737,11 @@ cmd_update() {
       [[ $ref != HEAD ]] || ref=""
     fi
     ref="${ref:-master}"
+    if [[ $(current_branch_for "$ref") != "$ref" ]]; then
+      echo "nooxshell: the $ref edition is a theme now; updating to $(current_branch_for "$ref")"
+      ref="$(current_branch_for "$ref")"
+      moved=1
+    fi
     git -C "$repo" fetch --depth 1 origin "$ref" || fail "could not fetch $ref"
     git -C "$repo" reset --hard FETCH_HEAD || fail "could not update $repo"
   elif [[ -d $repo/.git ]]; then
@@ -729,6 +771,14 @@ cmd_update() {
   keep_cli
 
   cmd_restart
+
+  # The look goes with the theme now, and the edition was worn with any.
+  local current
+  current="$(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null || true)"
+  if (( moved )) && [[ $current != wolayta ]]; then
+    echo "nooxshell: for the Wolayta look:"
+    wolayta_steps
+  fi
 }
 
 # The installed version as the installer recorded it, with the branch and
@@ -745,12 +795,11 @@ installed_version() {
 }
 
 # The editions, each a branch of the repository, and what they are.
-EDITIONS=(main nightly wolayta)
-declare -A EDITION_BRANCH=([main]=master [nightly]=nightly [wolayta]=wolayta)
+EDITIONS=(main nightly)
+declare -A EDITION_BRANCH=([main]=master [nightly]=nightly)
 declare -A EDITION_ABOUT=(
   [main]="the released shell"
   [nightly]="what is coming next"
-  [wolayta]="nightly, drawn like a dunguza"
 )
 
 list_editions() {
@@ -761,6 +810,8 @@ list_editions() {
     [[ ${EDITION_BRANCH[$edition]} != "$current" ]] || mark="*"
     printf '%s %-9s %s\n' "$mark" "$edition" "${EDITION_ABOUT[$edition]}"
   done
+  [[ $current != wolayta ]] ||
+    echo "* wolayta   a theme now, not an edition; \`nooxshell update\` moves to nightly"
 }
 
 # An installer brings its own copy of this file, and one from before `switch`
@@ -828,7 +879,14 @@ cmd_switch() {
     list_editions
     return 0
   fi
-  case "$edition" in master | stable) edition="main" ;; esac
+  case "$edition" in
+    master | stable) edition="main" ;;
+    wolayta)
+      warn "Wolayta is a theme now, not an edition; nothing was changed. To wear it:"
+      wolayta_steps >&2
+      return 1
+      ;;
+  esac
   local branch="${EDITION_BRANCH[$edition]:-}"
   [[ -n $branch ]] || fail "no edition '$edition' (there are: ${EDITIONS[*]})"
 
@@ -928,7 +986,7 @@ cmd_uninstall() {
     echo "nooxshell: no installer found; fetching the uninstaller" >&2
     local url="${NOOXSHELL_REPO_URL:-$(recorded_state repo_url)}"
     url="${url:-https://github.com/whonoox/nooxshell.git}"
-    local ref="${NOOXSHELL_REPO_REF:-$(recorded_state ref)}"
+    local ref="${NOOXSHELL_REPO_REF:-$(current_branch_for "$(recorded_state ref)")}"
     bash <(curl -fsSL "${url%.git}/raw/${ref:-master}/uninstall.sh")
     return
   }

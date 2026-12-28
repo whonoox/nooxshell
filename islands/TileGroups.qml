@@ -1,3 +1,4 @@
+import qs.components
 import qs.services
 import Quickshell
 import Quickshell.Hyprland
@@ -500,7 +501,7 @@ Scope {
                 }
 
                 // Where a drag would land.
-                Rectangle {
+                Plate {
                     readonly property var r: panel.dropNode
                         ? (TileTree.isLeaf(panel.dropNode) ? panel.dropNode.rect : panel.groupRect(panel.dropNode))
                         : null
@@ -530,7 +531,7 @@ Scope {
                         width: root.hitSize
                         height: root.hitSize
 
-                        Rectangle {
+                        Plate {
                             anchors.centerIn: parent
                             width: dot.picked || mouse.containsMouse ? root.pickedDotSize : root.dotSize
                             height: width
@@ -599,7 +600,7 @@ Scope {
                 }
 
                 // The dragged dot, under the pointer.
-                Rectangle {
+                Plate {
                     visible: panel.dragging
                     x: panel.dragPoint.x - width / 2
                     y: panel.dragPoint.y - height / 2

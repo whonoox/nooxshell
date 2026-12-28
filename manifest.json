@@ -71,6 +71,9 @@
     { "src": "islands/RoundedOverlay.qml", "dest": "~/.config/quickshell/islands/RoundedOverlay.qml" },
     { "src": "components/ScoopContour.qml", "dest": "~/.config/quickshell/components/ScoopContour.qml" },
     { "src": "components/ScoopShape.qml", "dest": "~/.config/quickshell/components/ScoopShape.qml" },
+    { "src": "components/Plate.qml", "dest": "~/.config/quickshell/components/Plate.qml" },
+    { "src": "components/Divider.qml", "dest": "~/.config/quickshell/components/Divider.qml" },
+    { "src": "components/Hem.qml", "dest": "~/.config/quickshell/components/Hem.qml" },
     { "src": "dev/ScoopTestPanel.qml", "dest": "~/.config/quickshell/dev/ScoopTestPanel.qml" },
     { "src": "components/ScoopV2.qml", "dest": "~/.config/quickshell/components/ScoopV2.qml" },
     { "src": "components/SelectionHalo.qml", "dest": "~/.config/quickshell/components/SelectionHalo.qml" },
@@ -83,6 +86,7 @@
     { "src": "components/Repel.qml", "dest": "~/.config/quickshell/components/Repel.qml" },
     { "src": "components/repel.frag", "dest": "~/.config/quickshell/components/repel.frag" },
     { "src": "services/Theme.qml", "dest": "~/.config/quickshell/services/Theme.qml" },
+    { "src": "services/Skin.qml", "dest": "~/.config/quickshell/services/Skin.qml" },
     { "src": "components/GridPicker.qml", "dest": "~/.config/quickshell/components/GridPicker.qml" },
     { "src": "islands/ThemePicker.qml", "dest": "~/.config/quickshell/islands/ThemePicker.qml" },
     { "src": "islands/TimeBar.qml", "dest": "~/.config/quickshell/islands/TimeBar.qml" },
@@ -98,6 +102,7 @@
     { "src": "islands/WifiBar.qml", "dest": "~/.config/quickshell/islands/WifiBar.qml" },
     { "src": "components/WifiGlyph.qml", "dest": "~/.config/quickshell/components/WifiGlyph.qml" },
     { "src": "models/WifiModel.js", "dest": "~/.config/quickshell/models/WifiModel.js" },
+    { "src": "models/Calendar.js", "dest": "~/.config/quickshell/models/Calendar.js" },
     { "src": "models/AgentsModel.js", "dest": "~/.config/quickshell/models/AgentsModel.js" },
     { "src": "models/RepelSlots.js", "dest": "~/.config/quickshell/models/RepelSlots.js" },
     { "src": "islands/WorkspaceBar.qml", "dest": "~/.config/quickshell/islands/WorkspaceBar.qml" },
@@ -136,6 +141,7 @@
     { "src": "decorations/gauge.svg", "dest": "~/.config/quickshell/decorations/gauge.svg" },
     { "src": "decorations/keyboard.svg", "dest": "~/.config/quickshell/decorations/keyboard.svg" },
     { "src": "decorations/lightning-fill-red.svg", "dest": "~/.config/quickshell/decorations/lightning-fill-red.svg" },
+    { "src": "decorations/lightning-fill-dark.svg", "dest": "~/.config/quickshell/decorations/lightning-fill-dark.svg" },
     { "src": "decorations/lock.svg", "dest": "~/.config/quickshell/decorations/lock.svg" },
     { "src": "decorations/lightning-fill.svg", "dest": "~/.config/quickshell/decorations/lightning-fill.svg" },
     { "src": "decorations/microphone-fill.svg", "dest": "~/.config/quickshell/decorations/microphone-fill.svg" },
@@ -305,6 +311,7 @@
     "~/.config/quickshell/KeySounds.qml",
     "~/.config/quickshell/ScoopTestPanel.qml",
     "~/.config/quickshell/components/repel.frag.qsb",
+    "~/.config/quickshell/components/Stitch.qml",
     "~/.config/quickshell/decorations/hoox/love.png",
     "~/.config/quickshell/decorations/hoox/sign-heart.png"
   ],
@@ -339,11 +346,19 @@
     "mode": "0755"
   },
 
-  "theme": {
-    "name": "nooxnpaints",
-    "label": "Nooxnpaints",
-    "repo": "https://github.com/whonoox/omarchy-nooxnpaints-theme.git"
-  },
+  "themes": [
+    {
+      "name": "nooxnpaints",
+      "label": "Nooxnpaints",
+      "repo": "https://github.com/whonoox/omarchy-nooxnpaints-theme.git",
+      "default": true
+    },
+    {
+      "name": "wolayta",
+      "label": "Wolayta",
+      "src": "theme/wolayta"
+    }
+  ],
 
   "hooks": {
     "post_install": [

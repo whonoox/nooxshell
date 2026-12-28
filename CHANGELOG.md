@@ -8,9 +8,26 @@ one in `manifest.json`.
 
 ### Added
 
-- `nooxshell switch main|nightly|wolayta` installs another edition of the
+- Skins. How the shell is drawn can come with the Omarchy theme now, as its
+  colors do: a theme may carry a `nooxshell.toml` beside its `colors.toml`
+  that chooses the corners (round or stepped), the islands' edge (frosted,
+  or a line that runs round the screen too), a hem on open panels, the
+  dividers, how a chosen row is marked, the empty part of the meters, the
+  windows' corners and border, and what the opened clock says. Setting a
+  theme changes the look in the running shell, open islands included, and
+  the windows with it. A theme without the file, Omarchy's or custom, wears
+  nooxshell's own look, which is drawn as it was, to the pixel. The file is
+  settings and no code. [docs/skins.md](docs/skins.md) says how to make one.
+- `theme/wolayta`, an Omarchy theme drawn like a dunguza, the red, yellow
+  and black cloth of Wolayta, with nine woven wallpapers. The opened clock
+  names the day in Wolaytta and gives the date in the Ethiopian calendar.
+  Install it with `--theme` and set it like any theme:
+  `omarchy theme set wolayta`.
+- `nooxshell status` names the current theme and says whose skin the shell
+  wears with it.
+- `nooxshell switch main|nightly` installs another edition of the
   shell, and `nooxshell switch` lists them. It keeps `config.toml` and the
-  Omarchy theme (`--theme` takes the edition's own), removes what only the
+  Omarchy theme (`--theme` installs the shell's own), removes what only the
   edition before installed, and stays available on a release that is older
   than it.
 - Rain. The screensaver is a calm matrix rain on a fogged window: the letters
@@ -95,6 +112,12 @@ one in `manifest.json`.
 
 ### Changed
 
+- `install.sh --theme` installs the shell's two themes, Nooxnpaints and
+  Wolayta, whichever is missing, and makes Nooxnpaints current unless one of
+  the two already is. The prompt asks for both. One that is installed is
+  left as it is, with one exception, on every install: a Wolayta theme from
+  before there were skins gets the `nooxshell.toml` it lacks.
+  `manifest.json` lists them under `themes`, where it had one `theme`.
 - The shell does less work while something moves. An island's outline is
   one path, made once a frame, where it was nine shapes (eight of them
   hidden) and a rebuild for every point in them that moved. What is
@@ -204,6 +227,17 @@ one in `manifest.json`.
   another monitor with the pointer on it. The volume, workspaces and
   toggles islands waited for a pointer that had left with their window;
   time and battery had a guard of their own. All of them now share one.
+
+### Removed
+
+- Wolayta as an edition. It was a branch of its own, picked with
+  `nooxshell switch wolayta`; it is a theme now. That command says how to
+  get it, and `nooxshell update` moves an install made from the branch with
+  the one-line installer to `nightly`. The branch itself points at
+  `nightly`, for the installs that follow it.
+  `window_rounding`, `window_border`, `day_names` and `ethiopian_date`, which
+  that edition read from `config.toml`, are the theme's to set and are
+  ignored there.
 
 ## [1.1.0] — 2026-12-10
 

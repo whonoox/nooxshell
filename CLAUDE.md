@@ -17,20 +17,24 @@ machine runs Quickshell 0.3.2 and Hyprland 0.57.2 (`qs --version`,
 one-line installer ships. At 1.1.0 the two were the same commit, and
 `blitz/next`, which held the 1.1.0 passes, was fast-forwarded into both. A
 release fast-forwards `master` to `nightly` and tags it; never commit to
-`master` directly. Branch blitz work from `nightly`. `wolayta` is a skin kept
-beside `nightly`: `nightly` is merged into it, never the other way.
-`nooxshell switch` installs any of the three (`EDITIONS` in `bin/nooxshell`,
-where `master` is called `main`). It puts its own CLI back over one too old
-to have `switch`, and removes what only the last edition's manifest had, so
-a new branch people should be able to pick needs an entry there and no more.
+`master` directly. Branch blitz work from `nightly`. The branch `wolayta`
+held a look of its own until a theme could carry one (see Skins). It is not
+developed any more and only points at `nightly`, for the installs that still
+follow it; nothing is merged into it or out of it.
+`nooxshell switch` installs either of the two (`EDITIONS` in `bin/nooxshell`,
+where `master` is called `main`); `nooxshell update` moves a one-line
+install of `wolayta` to `nightly` (`current_branch_for`). `switch` puts its
+own CLI back over one too old to have `switch`, and removes what only the
+last edition's manifest had, so a new branch people should be able to pick
+needs an entry there and no more.
 
-**Scale:** 53 QML files (~21.5k lines: `shell.qml` and 52 in `islands/`,
-`components/`, `services/`, `rain/` and `dev/`), 13 JS modules in `models/` (~2.7k
-lines, one of them generated), a 970-line `bin/nooxshell` CLI, `install.sh` (1522 lines) and
-`uninstall.sh` (559 lines), Hyprland Lua (998 lines), 14 command shims, 11
+**Scale:** 57 QML files (~22.1k lines: `shell.qml` and 56 in `islands/`,
+`components/`, `services/`, `rain/` and `dev/`), 14 JS modules in `models/` (~2.7k
+lines, one of them generated), a 1028-line `bin/nooxshell` CLI, `install.sh` (1694 lines) and
+`uninstall.sh` (562 lines), Hyprland Lua (1013 lines), 14 command shims, 11
 helpers in `bin/` (10 scripts and one binary), one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
-`bin/cursor-tracker`) and one shader for Hyprland (`components/repel.frag`, shipped as
-source). The manifest installs 198 files: 178 `files` entries
+`bin/cursor-tracker`), one shader for Hyprland (`components/repel.frag`, shipped as
+source) and one Omarchy theme (`theme/wolayta`). The manifest installs 204 files: 184 `files` entries
 plus `fonts` (4), `shims` (14), `hypr.module`, and `cli`.
 
 **Do not touch:** `fonts/NooxFont-Regular.ttf` is modified in the working tree.
@@ -68,8 +72,10 @@ you edit here is live until the user reinstalls.
 shell.qml                 root Scope, the only QML file at the root: mounts every island;
                           shell IPC (applyTheme, ping); imports qs.services, qs.islands, qs.dev
 config.toml               user settings, applied live (manifest `preserve: true`: never overwritten)
-services/                 the six singletons (`pragma Singleton`), and only those; `import qs.services`
+services/                 the seven singletons (`pragma Singleton`), and only those; `import qs.services`
   Theme.qml               live colours from Omarchy + IPC; reads config.toml via Quickshell.shellPath
+  Skin.qml                how the shell is drawn: the traits of the theme's nooxshell.toml, which
+                          Theme.loadSkin() reads and hands it; nooxshell's own look without one
   PopoutCoordinator.qml   mutual exclusion: claim/release (wifi, bluetooth, agents, menu, audio while
                           expanded), claimHud (audio, brightness)
   ToggleState.qml         shared toggle state for ToggleBar (11 `property Process` probes/subscribers)
@@ -88,7 +94,12 @@ components/               shared pieces; `import qs.components`
   TwinDismiss.qml         click-to-close overlays on the other monitors while a panel is open
                           (Wi-Fi, Bluetooth, volume, battery, notification history)
   ScoopV2 / ScoopContour / ScoopShape.qml   island geometry; ScoopV2.offset draws the screen edge
-                          swelling out to an island that is on its way in or out
+                          swelling out to an island that is on its way in or out. ScoopContour describes
+                          arcs and lines and turns them into stairs in one place, woven(), in a stepped skin
+  Hem.qml                 the checked band at the end of an open panel; ScoopV2 draws it by itself
+  Plate.qml               the shell's box: a Rectangle, or one with notched corners in a stepped skin;
+                          `mark` is the chosen row
+  Divider.qml             the line between two parts of a panel: ruled, or stitched
   Spring.qml              a value on a damped spring (bind target, read value); frame-stepped,
                           keeps its velocity, runs only while it moves
   Reveal.qml              a Spring from 0 (gone) to 1 (in place): an island's way in and out
@@ -100,7 +111,7 @@ components/               shared pieces; `import qs.components`
   HorseCourse.qml         his run along the bottom edge: the course and the keys; loaded into his
                           band only while there is one
   HorseSenses.qml         what Hoox notices (battery, music, network, load, ...); starts no process
-  SelectionHalo.qml       shared selection plate (a Rectangle drawn behind a control)
+  SelectionHalo.qml       shared selection plate (a Plate drawn behind a control)
   GridPicker.qml          the pickers' zooming grid, apply process and IPC handler (ipcTarget); the pointer
                           is read on its floor and the card under it worked out (cardAt), never by hover on
                           a card, and selecting by pointer never scrolls
@@ -124,6 +135,7 @@ models/                   plain JS, imported by path from an island: `import "..
   HorseGround HorseMind   Hoox: the four edges and the islands as ground; his reactions, quips and ideas
   HorseRun                the rules of his run; `node src/hoox/test-run.js` after any change
   HooxSprites             generated by src/hoox/build.js with decorations/hoox/; never edited by hand
+  Calendar                the day's name in Wolaytta and the date in the Ethiopian calendar, for TimeBar
   RepelSlots              `.pragma library`, shared by every Repel: the shader's four slots
 rain/                     the screensaver, a Quickshell instance of its own (Screensaver.qml), and the rain
                           both it and the lock screen use (Rain.qml). drop.frag is a Qt shader: after a
@@ -133,7 +145,10 @@ dev/ScoopTestPanel.qml    geometry test panel (IPC `scoopTest`); `import qs.dev`
                           and shipped; "dev only" in purpose, not removable without the owner
 decorations/              SVG icons, hoox/ (his poses, generated)   sounds/{keys,lock}/   key and lock sounds
 fonts/                    NooxFont             src/                  cursor_tracker.c + its build script;
-                          hoox/ (Hoox's drawing; `node src/hoox/build.js` bakes the poses, no packages)
+                          hoox/ (Hoox's drawing; `node src/hoox/build.js` bakes the poses, no packages);
+                          weave.py (draws theme/wolayta's wallpapers; how to run it is in its header)
+theme/wolayta/            an Omarchy theme with a skin; not in the manifest's file lists but in its `themes`:
+                          `install.sh --theme` copies it to ~/.config/omarchy/themes
 system/                   nooxshell-dell-fnlock.conf (installed by install.sh with sudo, not via the manifest)
 hooks/font-set.d/         Omarchy font hook
 hypr/quickshell-islands.lua   bindings, layer rules (M.island_namespaces), autostart (`qs --no-duplicate`),
@@ -146,15 +161,15 @@ bin/*                     helpers installed to ~/.config/quickshell/bin: audio-o
                           Omarchy's lock screen), picker-* (the scans also keep card-size copies of the
                           pictures in ~/.cache/nooxshell/thumbnails), cursor-tracker (ELF) + cursor-tracker.py fallback
 install.sh / uninstall.sh timestamped backups + manifest-driven install/rollback
-manifest.json             version, dependencies, files/fonts/shims/hypr/cli install lists, retiredShims, retiredFiles, hooks
-docs/                     logo, screenshots, one-click install plan, release plan and checklist
+manifest.json             version, dependencies, files/fonts/shims/hypr/cli install lists, retiredShims, retiredFiles, themes, hooks
+docs/                     skins.md (how to make a skin; every key of nooxshell.toml), logo, screenshots, one-click install plan, release plan and checklist
 QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural changes
 ```
 
 ## The install manifest is the source of truth
 
 `install.sh` installs the `{src, dest}` entries of five manifest sections:
-`files` (178; `config.toml` has `preserve: true`), `fonts`, `shims` (with
+`files` (184; `config.toml` has `preserve: true`), `fonts`, `shims` (with
 `mode`), `hypr.module`, and `cli`. It fails on a `src` that is not a regular
 file. It also removes `retiredShims` and `retiredFiles`, edits
 `~/.config/hypr/hyprland.lua` (`hypr.require`) and
@@ -163,6 +178,15 @@ file. It also removes `retiredShims` and `retiredFiles`, edits
 listed in the **current** manifest, plus its `retiredFiles`. Adding, renaming,
 or moving any shipped file means updating `manifest.json` in the **same
 commit**, plus `uninstall.sh` behaviour if it special-cases the file.
+
+`themes` is a list of its own and none of the five: the Omarchy themes that
+go with the shell, each from a `repo` or from a `src` directory here, one of
+them the `default`. `offer_themes` installs the ones that are missing, on
+`--theme` or a yes at the prompt, and makes the default current unless one of
+them already is; one that is there is never overwritten. `add_missing_skins`
+runs on every install, whatever was said to the themes: a theme with a `src`
+that was installed before it had a `nooxshell.toml` gets that one file.
+`uninstall.sh` leaves the themes alone.
 
 **A `dest` that changes or is dropped goes into `retiredFiles` in the same
 commit.** Otherwise the old copy stays in `~/.config/quickshell` after an
@@ -200,6 +224,50 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   the Hyprland module, which the module calls as it loads and `Theme`
   calls over `hyprctl eval` on every read of the file.
 
+## Skins — the look comes with the theme
+
+An Omarchy theme may carry `nooxshell.toml` beside its `colors.toml`.
+Omarchy copies it with the rest to `~/.local/state/omarchy/current/theme/`,
+`Theme.loadSkin()` reads it on every change of theme, `services/Skin.qml`
+holds it, and `hypr/quickshell-islands.lua` reads `window_rounding` and
+`window_border` from it (`M.skin`) for a `hyprctl reload`. The keys, their
+values and what they do are in `docs/skins.md`; `theme/wolayta` is the
+example. It is data, never code: a value is one of a list in `Skin.apply()`,
+or a number held within bounds. These keys are not `config.toml`'s, which is
+the user's.
+
+- **The default look is pixel-identical** with and without the skin code. A
+  theme without the file, Omarchy's or custom, must draw what it drew
+  before; compare screenshots after touching a component below.
+- **Ask for the trait, never the theme's name**: `Skin.stepped` (corners),
+  `Skin.threaded` (opaque edge, 2 px borders), `Skin.hemmed`,
+  `Skin.stitched`, `Skin.barred`, `Skin.hidden` (empty meters),
+  `Skin.wolayttaDays`, `Skin.ethiopianDate`. A skin mixes them freely, so
+  take the one that causes the need.
+- **Everything is a live binding.** The theme changes under open islands;
+  nothing about the look is read once.
+- **A new box is a `Plate`**, not a `Rectangle` with a `radius`: any radius
+  above 0 is a notched corner in a stepped skin. Its `border.width` starts
+  at 0 where a `Rectangle`'s is 1, so set it, and it has no gradient. Small
+  round dots stay `Rectangle`s.
+- **A new 1 px line between two parts is a `Divider`** (`vertical` for an
+  upright one). Its thickness is its own: give it a length only.
+- **A chosen row is `mark: <condition>`** on its `Plate`, which is the outline
+  or the bar. Its content adds `Theme.markRoom` to its left margin, and a
+  colour of its own on it goes through `Theme.onChosen(chosen, colour)`.
+- **An island's border is `Theme.edgeColor`**, which `ScoopV2` has already.
+  In a threaded skin it is opaque, `RoundedOverlay` draws the frame it
+  joins, and Hoox stands on it (`thread` in `Hoox.qml`, `HooxScore.top`).
+- **An island that opens on the top or bottom edge adds `Theme.hemDepth` to
+  its depth** and keeps its content off the band with its scoop's `hemRoom`.
+  Whether it has a hem follows from its depth.
+- **What stands at an island's end keeps `Theme.cornerRoom` more from it**,
+  as `Theme.plateEndPad` and `Theme.sidePanelPad` do. `hemDepth`, `hemRoom`,
+  `cornerRoom` and `markRoom` are 0 in the default look: add them without a
+  condition. `Theme.check` is always 4: never add it to a layout without one.
+- A trait nobody has drawn yet: "Adding a trait" in `docs/skins.md`. A new
+  key is a row in its table in the same commit.
+
 ## Public surface — do not rename casually
 
 - **IPC targets:** `shell`, `omarchyMenu`, `wifiBar`, `bluetoothBar`, `agentsBar`,
@@ -207,7 +275,7 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   `themePicker`, `notifications`, `cursorXRay`, `toggleBar`, `companion` (only while Hoox is on) (+ `scoopTest`, dev).
 - **CLI:** `start stop restart log status doctor [--fix] toggle <module>
   react <mood> [words] ping
-  update switch [main|nightly|wolayta] [--theme] rain-lock on|off|status uninstall version help`. Toggle modules: `menu wifi bluetooth agents time
+  update switch [main|nightly] [--theme] rain-lock on|off|status uninstall version help`. Toggle modules: `menu wifi bluetooth agents time
   audio battery brightness wallpaper theme notifications cursor xray notif mic
   awake fnlock airplane nightlight keys hoox`.
 - **Global shortcut names:** each `GlobalShortcut { name: … }` is bound as
@@ -215,7 +283,10 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   them too.
 - **Layer-shell namespaces:** `WlrLayershell.namespace` strings are matched by
   the blur/X-Ray and `no_anim` layer rule (`M.island_namespaces`, around
-  `hypr/quickshell-islands.lua:98`). Renaming one silently drops its blur.
+  `hypr/quickshell-islands.lua:109`). Renaming one silently drops its blur.
+- **Skin keys:** the keys and values of `nooxshell.toml` (`docs/skins.md`).
+  They are in themes other people keep, so one that goes away is a change
+  of its own with a changelog entry.
 - **Installed paths:** code hardcodes `$HOME/.config/quickshell/…`: the
   `bin/` helpers in `shims/omarchy-theme-bg-next:50`; `config.toml` and
   `components/repel.frag` in `hypr/quickshell-islands.lua`; and the config root in every shim and in
@@ -281,7 +352,7 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
   `Theme.sidePanelWidth`. The plate under an icon in a bar (a hover
   picker's buttons, the toggles) is a `SelectionHalo` `Theme.plateSize`
   square with `Theme.plateRadius`, `Theme.platePad` from the island's
-  inside across the bar and at its ends; no button draws a plate of its
+  inside across the bar and `Theme.plateEndPad` at its ends; no button draws a plate of its
   own size. Icons in bars are 16 px (`font.pixelSize: 16`, ToggleBar's
   `listIconSize`, the Wi-Fi and Bluetooth glyphs' `span` + `stroke`).
 - Hoox must cost next to nothing. No process for him but `bin/hoox-coat`
@@ -313,7 +384,8 @@ moved QML/JS/asset file whose `dest` did not move breaks the installed shell.
 - The pointer on an island is read with an `IslandHover { around:
   <window> }`, never a bare `HoverHandler`: that one stays `hovered` for
   good when its window is unmapped or moved under the pointer.
-- `ScoopContour` is one `ShapePath` with one `PathSvg`. Do not go back to
+- `ScoopContour` is one path string in a `PathSvg` (drawn a second time, as
+  the fill over the border, only in a threaded skin). Do not go back to
   `PathLine`/`PathArc` elements with bound coordinates: each coordinate
   that changes rebuilds the whole path.
 - Layout: `shell.qml` alone at the root; singletons in `services/`, shared
@@ -436,7 +508,7 @@ lint_cats() {
   done | sort | uniq -c | awk '{print $2, $3, $1}'
   rm -rf "$T"
 }
-lint_cats > /tmp/lint-before.txt   # before editing; 1478 in all on nightly, 1445 at 1.1.0
+lint_cats > /tmp/lint-before.txt   # before editing; 1493 in all on nightly, 1445 at 1.1.0
 ```
 
 Run it from the repo root. It lints the working tree, so take the "before"
@@ -475,8 +547,8 @@ lint_cats > /tmp/lint-after.txt && diff /tmp/lint-before.txt /tmp/lint-after.txt
 ./bin/nooxshell help >/dev/null && echo cli-ok
 srcs() { jq -r '[.files[].src, .fonts[].src, .shims[].src, .hypr.module.src, .cli.src][]' manifest.json; }
 srcs | while read -r f; do [ -f "$f" ] || echo "manifest missing: $f"; done
-# tracked files that ship nowhere (expected: docs, src, system, scripts, top-level docs)
-comm -13 <(srcs | sort) <(git ls-files | sort) | grep -vE '^(docs/|src/|system/|shims/README\.md$|README\.md$|QUICKSHELL_ARCHITECTURE\.md$|CLAUDE\.md$|CHANGELOG\.md$|install\.sh$|uninstall\.sh$|manifest\.json$|\.gitignore$)' || echo unlisted-ok
+# tracked files that ship nowhere (expected: docs, src, system, theme, scripts, top-level docs)
+comm -13 <(srcs | sort) <(git ls-files | sort) | grep -vE '^(docs/|src/|system/|theme/|shims/README\.md$|README\.md$|QUICKSHELL_ARCHITECTURE\.md$|CLAUDE\.md$|CHANGELOG\.md$|install\.sh$|uninstall\.sh$|manifest\.json$|\.gitignore$)' || echo unlisted-ok
 # a retired path must never be a current dest (prints nothing)
 comm -12 <(jq -r '.retiredFiles[]' manifest.json | sort) \
   <(jq -r '[.files[].dest, .fonts[].dest, .shims[].dest, .hypr.module.dest, .cli.dest][]' manifest.json | sort)

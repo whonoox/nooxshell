@@ -530,6 +530,37 @@ must print nothing afterwards.
 | 10.11.18a | In a run: hold `Right`; let go; hold `Left`; tap both by turns while he jumps | he speeds up and moves up to the middle of the screen and no further; he stays where he is, at that speed; he slows down and drops back to the start; smooth throughout, and the fences pass him evenly |
 | 10.11.19 | `companion_size = 94` and `companion_edges = "right"`, and a run with each; `nooxshell react play` | the course is twice as big and nothing of a jump is cut off; he comes down for the run and goes home by himself; it starts |
 
+### 10.12 Skins (after 1.1.0, on `nightly`)
+
+How the shell is drawn comes with the Omarchy theme now
+([skins.md](skins.md)). `omarchy theme set` in a terminal and the theme
+picker tell the shell in different ways, so both are here. The pictures
+were compared in a headless Hyprland; real windows, the blur, two monitors
+and the hardware's islands (battery, brightness, Wi-Fi) are yours. "Your
+look" below is nooxshell's own, as it was before this pass.
+
+| # | Do | Expected |
+| --- | --- | --- |
+| 10.12.1 | `./install.sh --yes --skip-deps --theme` with `nooxnpaints` current; then `ls ~/.config/omarchy/themes/wolayta`; `nooxshell status` | nothing of either theme you had is replaced; `nooxshell.toml` is in Wolayta's folder; Nooxnpaints is still current, and the `theme:` line says it wears nooxshell's own skin |
+| 10.12.2 | Open every island once | your look, as before: round corners, frosted edges, no line round the screen or the windows |
+| 10.12.3 | `omarchy theme set wolayta` in a terminal, all islands closed | with the new colors and wallpaper: a yellow line round the screen in the gap the windows leave, square windows, a red line round the focused one. The first time, not at the second switch |
+| 10.12.4 | Open every island | stairs for corners, notched controls, a hem on the open panels of the top and bottom edges and no content on it, stitches for dividers. Wi-Fi, Bluetooth and the menu: a bar at the left of the chosen row, and all its text to be read. The opened clock: the day in Wolaytta, two dates |
+| 10.12.5 | `omarchy theme set nooxnpaints` | your look at once, nothing of the line, the square windows or the red border left |
+| 10.12.6 | Open the clock (Super+Ctrl+T twice), open the battery (Super+Ctrl+P), and switch both ways from a terminal; the same with the Wi-Fi island expanded | each changes where it is: corners, border, hem and depth, with no content outside it at any time; it still closes |
+| 10.12.7 | Super+Shift+Ctrl+Space, choose Wolayta; again, choose Nooxnpaints; again, and Esc | the picker opens in the look of the theme that is set, lists both, and lands on the wallpaper with the new look already there; Esc changes nothing |
+| 10.12.8 | In Wolayta: `hyprctl reload`; then `hyprctl getoption decoration:rounding` and `general:border_size`. The same in Nooxnpaints | 0 and 2, and no flicker to round corners; `rounding` from `config.toml` and 0 |
+| 10.12.9 | In Wolayta, change `rounding` in `~/.config/quickshell/config.toml` and save; change `gaps`; put both back | the islands' stairs get deeper or shallower and the windows stay square; the line round the screen is as wide as the gap |
+| 10.12.10 | One of Omarchy's own themes, light and dark, if any are installed; then a theme of yours that has no `nooxshell.toml` (after Wolayta each time) | your look in their colors |
+| 10.12.11 | `mkdir -p ~/.config/omarchy/themes/mixed`, copy the `colors.toml` and `preview.png` of a theme you know into it and write `edge = "thread"` and `window_rounding = 8` to its `nooxshell.toml`; `omarchy theme set mixed` | round islands with a line in the accent, joined to the one round the screen; windows at 8, no border. A nonsense value (`edge = "rope"`) and the theme set again: the frosted edge. Delete the folder afterwards |
+| 10.12.12 | With two monitors, in Wolayta: look at both; open an island on each; move the focus while one leaves; unplug one and plug it in again | the line runs round both, whole, and steps aside for the island where it is; it is there on the monitor that comes back |
+| 10.12.13 | Wolayta with windows tiled next to the edge: open and close the menu and the clock, watching the left edge of the screen | the windows give way as before; the line at the left edge has no gap and no dots in it |
+| 10.12.14 | In Wolayta a window fullscreen, then not; Super+Alt+C over an island; the screensaver and the lock screen | no line over the fullscreen window; the rest as in your look |
+| 10.12.15 | Hoox on, in Wolayta: let him walk along the bottom, up a side and over an open island; then `nooxshell react play` | his feet are on the yellow line and on the islands' line, not in it; he stands on the score before he leaps |
+| 10.12.16 | Hoox standing on the bottom edge: `omarchy theme set nooxnpaints`, and back | he comes down by the line's width and goes up again, without a jump, and his coat takes the new color |
+| 10.12.17 | `nooxshell switch`; `nooxshell switch wolayta` | `main` and `nightly`; a sentence that Wolayta is a theme now and what to type, and nothing changes |
+| 10.12.18 | Restart the shell in Wolayta, and log out and in | it comes up in the look, not first in the other one; the windows too |
+| 10.12.19 | `nooxshell log -n 200` after all of it | no warning that was not there before; a theme without `nooxshell.toml` is no warning |
+
 ## Static checks run for these passes
 
 - Qt 6 `qmllint` per touched file against the `nightly` baseline. The raw

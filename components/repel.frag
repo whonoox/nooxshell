@@ -82,12 +82,13 @@ float box(vec2 p, vec4 corners, float radius) {
     return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
 }
 
-// The frame at a place. The column of cells is not part of it: what is
-// next to the column is shown in its stead.
+// The frame at a place. The column of cells is not part of it: the pixel
+// next to the column is drawn out over it. That one is still thread, which
+// is as wide as the gap; read as far again inside, it would be window.
 vec4 look(vec2 at) {
     at = clamp(at, vec2(0.5), size - vec2(0.5));
     if (at.x < hidden && at.y > FIRST * size.y - 1.0 && at.y < (FIRST + float(SLOTS * CELLS) * STEP) * size.y + 1.0)
-        at.x += hidden;
+        at.x = hidden + 0.5;
     return texture(tex, at / size);
 }
 

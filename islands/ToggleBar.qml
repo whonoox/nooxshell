@@ -602,8 +602,8 @@ Scope {
                 // width and the gap the side islands' bars keep.
                 readonly property real gap: Theme.plateSize + Theme.spacing / 2 - slot
                 // What a list keeps from its arm's end: its last plate is
-                // Theme.platePad from the island's inside there too.
-                readonly property real tail: Theme.platePad + (Theme.plateSize - slot) / 2
+                // Theme.plateEndPad from the island's inside there.
+                readonly property real tail: Theme.plateEndPad + (Theme.plateSize - slot) / 2
                 // The groups start one more gap out than the grid's next
                 // slot, leaving room around the large icon in the corner.
                 readonly property real cornerSlot: pad + root.iconSize + gap * 2

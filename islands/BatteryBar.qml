@@ -399,8 +399,8 @@ Scope{
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
                     anchors.right: parent.right
-                    anchors.topMargin: Theme.rounding + Theme.spacing * 2
-                    anchors.bottomMargin: Theme.rounding + Theme.spacing * 2
+                    anchors.topMargin: Theme.sidePanelPad
+                    anchors.bottomMargin: Theme.sidePanelPad
                     anchors.rightMargin: Theme.borderWidth
                     width: Theme.sidePanelWidth - Theme.spacing - 2 * Theme.borderWidth
                     direction: FlexboxLayout.Column
@@ -408,17 +408,16 @@ Scope{
                     gap: Theme.spacing / 2
                     opacity: backgroundShape.contentOpacity
 
-                    Rectangle {
+                    Plate {
+                        radius: 4
                         topLeftRadius: Theme.rounding
                         topRightRadius: Theme.rounding
-                        bottomLeftRadius: 4
-                        bottomRightRadius: 4
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.highBattery ? Theme.brandBgc : Theme.brand
                         Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                     }
-                    Rectangle {
+                    Plate {
                         radius: 4
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -433,17 +432,16 @@ Scope{
                         font.weight: Theme.titleWeight
                         font.capitalization: Font.AllUppercase
                     }
-                    Rectangle {
+                    Plate {
                         radius: 4
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: root.lowBattery ? Theme.brandBgc : Theme.brand
                         Behavior on color { ColorAnimation { duration: Theme.durationXs } }
                     }
-                    Rectangle {
+                    Plate {
                         id: batteryBottom
-                        topLeftRadius: 4
-                        topRightRadius: 4
+                        radius: 4
                         bottomLeftRadius: Theme.rounding
                         bottomRightRadius: Theme.rounding
                         Layout.fillWidth: true
@@ -466,7 +464,11 @@ Scope{
                     // Not criticalBattery: that is never true on the
                     // mains, the only place the bolt shows, so the red
                     // bolt had been unreachable.
-                    source: root.percent <= 20 ? Quickshell.shellPath("decorations/lightning-fill-red.svg") : Quickshell.shellPath("decorations/lightning-fill.svg")
+                    // Any other charge has the green one. A skin with brown
+                    // meters has a warm accent under the bolt, where green
+                    // reads as mud, so there it is near black.
+                    source: Quickshell.shellPath(root.percent <= 20 ? "decorations/lightning-fill-red.svg"
+                        : Skin.hidden ? "decorations/lightning-fill-dark.svg" : "decorations/lightning-fill.svg")
                     width: 14
                     height: 14
                     sourceSize.width: 14
@@ -517,7 +519,7 @@ Scope{
 
                         Repeater {
                             model: panelWindow.island.profiles
-                            delegate: Rectangle {
+                            delegate: Plate {
                                 id: profileButton
                                 required property var modelData
                                 required property int index
@@ -528,6 +530,7 @@ Scope{
                                 width: parent.width
                                 // The column's spacing: qmllint takes parent for the Repeater.
                                 height: (parent.height - Theme.spacing / 2 * (modelData.count - 1)) / modelData.count
+                                radius: 4
                                 topLeftRadius: first ? Theme.rounding : 4
                                 topRightRadius: first ? Theme.rounding : 4
                                 bottomLeftRadius: last ? Theme.rounding : 4
@@ -536,7 +539,9 @@ Scope{
 
                                 color: current ? Theme.brand : "transparent"
                                 border.width: current ? 0 : Theme.selectedBorderWidth
-                                border.color: Theme.tint(Theme.muted, 0.6)
+                                // Held back as a hairline is, and not where every
+                                // other edge is an opaque line.
+                                border.color: Skin.threaded ? Theme.muted : Theme.tint(Theme.muted, 0.6)
                                 Behavior on color { ColorAnimation { duration: Theme.durationXs } }
 
                                 // The selection, for the arrow keys and the
@@ -546,7 +551,9 @@ Scope{
                                     id: halo
                                     active: profileButton.selected
                                     // Concentric with each of the button's own
-                                    // corners, which differ top to bottom.
+                                    // corners, which differ top to bottom. A
+                                    // stepped skin cuts all of them alike and
+                                    // takes no notice of these.
                                     topLeftRadius: profileButton.topLeftRadius + halo.pad
                                     topRightRadius: profileButton.topRightRadius + halo.pad
                                     bottomLeftRadius: profileButton.bottomLeftRadius + halo.pad
