@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Sets one of Omarchy's reminders for a time of day.
+#
+#   remind-at <seconds since the epoch> [message]
+#
+# omarchy-reminder only takes whole minutes from now. Rounded to those, a
+# reminder for 1:45 goes off up to a minute late, and its timer counts on a
+# clock that stands still while the machine sleeps. This one is a calendar
+# timer: it goes off on the second, and right after waking if the time went
+# by asleep.
+#
+# Everything else is as omarchy-reminder has it (the unit's name, the message
+# file, the glyph), so `omarchy reminder show` and `clear`, the indicator in
+# the bar and the time island take it for one of their own.
+
+set -euo pipefail
+
+at=${1:-}
+message=${2:-}
+if [[ ! $at =~ ^[0-9]+$ ]]; then
+  echo "Usage: remind-at <seconds since the epoch> [message]" >&2
+  exit 1
+fi
+
+# The time can come while the message is being typed.
+now=$(date +%s)
+((at > now + 1)) || at=$((now + 2))
+
+unit="omarchy-reminder-$(((at - now + 59) / 60))m-$now"
+clock=$(LC_ALL=C date -d "@$at" "+%-I:%M %p")
+reminder_dir="${XDG_RUNTIME_DIR:-/tmp}/omarchy-reminders"
+message_file="$reminder_dir/$unit.message"
+
+mkdir -p "$reminder_dir"
+[[ -z $message ]] || printf "%s" "$message" >"$message_file"
+
+systemd-run --user --quiet --collect --on-calendar="@$at" --timer-property=AccuracySec=1s --unit="$unit" \
+  bash -c 'omarchy-notification-send -g 󰢌 "$(omarchy-i18n reminder.title)" "$1"; rm -f "$2"; omarchy-shell -q omarchy.indicators refresh >/dev/null 2>&1 || true' \
+  bash "${message:-It is $clock}" "$message_file"
+
+omarchy-shell -q omarchy.indicators refresh >/dev/null 2>&1 || true
+omarchy-notification-send -g 󰢌 "${message:-$(omarchy-i18n reminder.title)}" "$(omarchy-i18n reminder.willRemindAt "$clock")"

@@ -369,6 +369,8 @@ closed.
 | 10.5b.3 | Hover the alarm; then the time | on the alarm: a hand cursor, and the alarm grows a little; off it, it is back to size |
 | 10.5b.4 | Click the alarm | the reminder input opens beneath the time, exactly as Super+Ctrl+R: the alarm shakes once, typing goes to it, Esc or a click outside puts it away |
 | 10.5b.5 | Again, and set one: `1`, Enter, `test`, Enter | the confirmation shows on the island; a minute later the reminder goes off, the alarm rings, and a click anywhere on the island (the alarm too) puts it away and opens nothing |
+| 10.5b.5a | Again, with a time two minutes off as the clock shows it (`1:47 PM`), Enter, Enter | "At 1:47 PM" above the message; the reminder goes off as the clock turns 1:47:00 and says "It is 1:47 PM"; `omarchy reminder show` listed it until then |
+| 10.5b.5b | `1h 30m`; `1:45` with 1:45 PM gone by; `25:00` | "In 90 minutes"; "At 1:45 AM tomorrow"; "Enter minutes or a time" and the field stays |
 | 10.5b.6 | Super+Ctrl+T with the pointer away, then move the pointer onto the island | the island widens once, the alarm fades in and the time moves aside; moving on and off the island does not take it away again |
 | 10.5b.7 | Keep the pointer on the island for longer than `hide_delay`, then move it off | it stays as long as the pointer is on it, and goes `hide_delay` after it leaves |
 | 10.5b.8 | Let it go after 10.5b.6, then Super+Ctrl+T with the pointer away | the time alone again, no alarm, and no sideways slide as it comes out |

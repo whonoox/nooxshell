@@ -1,5 +1,6 @@
 import qs.components
 import qs.services
+import "../models/ReminderTime.js" as ReminderTime
 import Quickshell
 import QtQuick
 import QtQuick.Controls
@@ -63,14 +64,18 @@ Scope {
     // ------------------------------------------------------------------
     // Reminder input (Super+Ctrl+R), beneath the time
     // ------------------------------------------------------------------
-    // The same two steps as Omarchy's own reminder window: how many
-    // minutes, then an optional message, each confirmed with Enter. An
-    // empty first step, Escape or a click outside puts it away. It then
-    // runs omarchy-reminder exactly as that window does, and the
-    // confirmation shows here like any other reminder notice.
+    // The same two steps as Omarchy's own reminder window: when, then an
+    // optional message, each confirmed with Enter. When is a number of
+    // minutes, as in that window, or a time of day (models/ReminderTime.js).
+    // An empty first step, Escape or a click outside puts it away. It then
+    // runs omarchy-reminder exactly as that window does, or bin/remind-at
+    // for a time of day, and the confirmation shows here like any other
+    // reminder notice.
     property bool inputOpen: false
-    property string inputStep: "minutes"
-    property string inputMinutes: ""
+    property string inputStep: "when"
+    // What the first step came to: { minutes } or { at }, and in words.
+    property var inputWhen: null
+    property string inputWhenText: ""
     property string inputError: ""
     // Bumped to clear the field: on opening and between the steps.
     property int inputSerial: 0
@@ -80,8 +85,9 @@ Scope {
         root.clearNotice()
         root.isExpanded = false
         root.hudVisible = true
-        root.inputStep = "minutes"
-        root.inputMinutes = ""
+        root.inputStep = "when"
+        root.inputWhen = null
+        root.inputWhenText = ""
         root.inputError = ""
         root.inputOpen = true
         root.inputSerial++
@@ -102,24 +108,36 @@ Scope {
         root.inputError = ""
     }
 
+    // "In 44 minutes", "At 1:45 PM", "At 1:45 AM tomorrow".
+    function whenText(when, now) {
+        if (when.minutes) return "In " + when.minutes + (when.minutes === 1 ? " minute" : " minutes")
+        const at = new Date(when.at)
+        return "At " + Qt.formatDateTime(at, "h:mm AP") + (at.getDate() === now.getDate() ? "" : " tomorrow")
+    }
+
     function submitReminderInput(value) {
         var text = String(value || "").trim()
-        if (root.inputStep === "minutes") {
+        if (root.inputStep === "when") {
             if (!text) {
                 root.closeReminderInput()
                 return
             }
-            if (!/^[0-9]+$/.test(text) || Number(text) <= 0) {
-                root.inputError = "Enter the number of minutes"
+            const now = new Date()
+            const when = ReminderTime.parse(text, now)
+            if (!when) {
+                root.inputError = "Enter minutes or a time"
                 return
             }
-            root.inputMinutes = String(Number(text))
+            root.inputWhen = when
+            root.inputWhenText = root.whenText(when, now)
             root.inputError = ""
             root.inputStep = "message"
             root.inputSerial++
             return
         }
-        var args = ["omarchy-reminder", root.inputMinutes]
+        var args = root.inputWhen.at
+            ? [Quickshell.shellPath("bin/remind-at"), String(root.inputWhen.at / 1000)]
+            : ["omarchy-reminder", String(root.inputWhen.minutes)]
         if (text) args.push(text)
         Quickshell.execDetached(args)
         // The island stays up: the confirmation lands on it in a moment.
@@ -775,15 +793,14 @@ Scope {
                         }
 
                         // What was wrong with the last try, or on the message
-                        // step how long the reminder is for. The minutes step
-                        // has only its placeholder.
+                        // step when the reminder is for, which is where a time
+                        // typed without AM or PM shows which it was taken for.
+                        // The first step has only its placeholder.
                         Text {
                             Layout.fillWidth: true
                             visible: text !== ""
                             text: root.inputError
-                                || (root.inputStep === "message"
-                                    ? "In " + root.inputMinutes + (root.inputMinutes === "1" ? " minute" : " minutes")
-                                    : "")
+                                || (root.inputStep === "message" ? root.inputWhenText : "")
                             textFormat: Text.PlainText
                             horizontalAlignment: Text.AlignHCenter
                             color: root.inputError ? Theme.urgent : Theme.lightForeground
@@ -810,8 +827,8 @@ Scope {
                                 font.pixelSize: 13
                                 clip: true
                                 selectByMouse: true
-                                inputMethodHints: root.inputStep === "minutes" ? Qt.ImhDigitsOnly : Qt.ImhNone
-                                maximumLength: root.inputStep === "minutes" ? 5 : 200
+                                inputMethodHints: root.inputStep === "when" ? Qt.ImhNoPredictiveText : Qt.ImhNone
+                                maximumLength: root.inputStep === "when" ? 24 : 200
 
                                 onTextEdited: root.inputError = ""
                                 onAccepted: root.submitReminderInput(text)
@@ -824,7 +841,7 @@ Scope {
                                 Text {
                                     anchors.fill: parent
                                     visible: !reminderField.text
-                                    text: root.inputStep === "message" ? "Reminder message..." : "Remind in minutes..."
+                                    text: root.inputStep === "message" ? "Reminder message..." : "Minutes, or a time like 1:45 PM"
                                     horizontalAlignment: Text.AlignHCenter
                                     color: Theme.darkForeground
                                     font: reminderField.font

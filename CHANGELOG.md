@@ -25,6 +25,12 @@ one in `manifest.json`.
   `omarchy theme set wolayta`.
 - `nooxshell status` names the current theme and says whose skin the shell
   wears with it.
+- The reminder input takes a time of day as well as minutes. `44`, `1h 30m`
+  and `in 20 minutes` count from now; `1:45 PM`, `1pm`, `13:45` and `at 5`
+  are the next time the clock shows that, and without AM or PM the nearer of
+  the two. The message step says which was understood. A reminder for a time
+  goes off on the minute, and straight after waking if the machine slept
+  through it.
 - `nooxshell switch main|nightly` installs another edition of the
   shell, and `nooxshell switch` lists them. It keeps `config.toml` and the
   Omarchy theme (`--theme` installs the shell's own), removes what only the

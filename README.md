@@ -297,7 +297,8 @@ to leave the edge before the same island opens again.
 
 The time comes out with an alarm beside it, as it has when a reminder is
 pending. Click the alarm to set a reminder: it opens the input
-`Super+Ctrl+R` opens. The alarm also appears when the pointer comes onto
+`Super+Ctrl+R` opens. Type minutes from now (`44`, `1h 30m`) or a time of
+day (`1:45 PM`, `13:45`, `at 5`), then a message if you want one. The alarm also appears when the pointer comes onto
 a time island that something else brought out, and the island stays for
 as long as the pointer is on it.
 
