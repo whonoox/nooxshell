@@ -54,7 +54,7 @@ A skin on a branch of its own, drawn like a dunguza. It has everything under Unr
   the network, music, agents out of tokens, a new theme, the toggles, you
   coming back. The islands are ground to him: one that comes out under
   him throws him into the air. Right-click to send him to bed, drag to
-  carry or throw him.
+  carry him, to another monitor too, or throw him.
 
   Click him and he gallops to the bottom left corner, neighs on top of the
   score, an island of its own, leaps off it in slow motion and runs: an

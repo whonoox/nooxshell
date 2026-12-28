@@ -513,6 +513,7 @@ must print nothing afterwards.
 | 10.11.4 | Wait for him to go round a corner, or throw him at a side | he leaves the one edge whole and comes in on the next, feet to the edge; the bubble and the signs are upright |
 | 10.11.5 | Right-click him; right-click again; middle-click | to bed; up again; nothing. A click next to him reaches the window there |
 | 10.11.6 | Drag him about, let go; throw him at the right side; put him at the top | he hangs from the pointer, falls, sticks to the side, hangs from the top; he never shows twice |
+| 10.11.6a | With two monitors, a window open on one: drag him from one to the other and let go; the same with a fullscreen window on the other | he is whole on the line between them, and falls, sticks and strolls where he was let go; with the fullscreen window he stays on his own monitor |
 | 10.11.7 | `notify-send hi`, `notify-send -u critical hi`, Caps Lock, unplug and plug in the charger, play music, change the theme | he takes each his own way, and wears the new theme's brand colour |
 | 10.11.8 | Rest the pointer on the bottom centre and the corners with him there | hover to open still works, and he is not in the way of its picker |
 | 10.11.9 | Fullscreen a window on his monitor; leave it. Then maximize one | he is gone, `hyprctl layers \| grep companion` prints nothing, and he walks in again; he stays for a maximized one |

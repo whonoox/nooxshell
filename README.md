@@ -484,8 +484,9 @@ He takes things as they come:
   morning.
 
 Click him and he [runs](#his-run). Right-click sends him to bed, or gets him
-up. Drag him and he is carried by the scruff: let go and he falls, throw him
-at a side and he holds on to it. Everything around him stays click-through.
+up. Drag him and he is carried by the scruff, to another monitor too: let
+go and he falls, throw him at a side and he holds on to it. Everything
+around him stays click-through.
 
 ### His run
 
