@@ -94,11 +94,11 @@ The Omarchy menu as an island card, with the apps grid
 
 ## Skins
 
-![The shell with the Wolayta theme: the clock and the menu over a woven dusk](docs/screenshots/wolayta.webp)
+![The shell with the Wolayta theme: the clock and the menu over a hat on the hills of Wolayta](docs/screenshots/wolayta.webp)
 
 The islands take their colors from any Omarchy theme, and a theme can say
-how they are drawn as well: round corners or stepped ones, a frosted edge
-or a line, plain dividers or stitches. It does so in a file of its own,
+how they are drawn as well: round corners or stepped ones, plain
+dividers or stitches, a hem. It does so in a file of its own,
 `nooxshell.toml`, beside its `colors.toml`. A theme without that file,
 Omarchy's or anybody's, wears nooxshell's own look, the one in the pictures
 above. Set another theme and the look changes with the colors, in the
@@ -120,10 +120,8 @@ omarchy theme set nooxnpaints     # and back
 
 In Wolayta:
 
-- One yellow thread runs round the screen, in the gap the windows leave,
-  and steps aside for each island. A loom has no curves, so the islands'
-  corners are stairs and the controls' are notched. The workspaces are
-  shields.
+- A loom has no curves, so the islands' corners are stairs and the controls'
+  are notched. The workspaces are shields.
 - An open panel at the top or the bottom ends in a checked hem, and its
   parts are sewn together with red stitches. The chosen row has a bar of
   thread down its left end.
@@ -132,7 +130,7 @@ In Wolayta:
   Wikivoyage and have not been checked by a speaker.
 - Windows are square, with a line round each: red round the focused one,
   dark round the others.
-- Nine woven wallpapers come with it.
+- Nine woven wallpapers come with it, one of them with an intro that dances.
 
 The islands, keys, commands and settings are the same in every skin. To make
 one, or to give another theme this one's, see [docs/skins.md](docs/skins.md):
