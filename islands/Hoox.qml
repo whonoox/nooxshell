@@ -36,10 +36,15 @@ Scope {
     // ------------------------------------------------------------------
     // Sizes and speeds
     // ------------------------------------------------------------------
-    property real dpr: 1
+    // The ratio of the screen his band is on, and of another he is carried
+    // over (0: none).
+    property real bandDpr: 1
+    property real skyDpr: 0
+    readonly property real dpr: skyDpr > 0 ? skyDpr : bandDpr
     // One art pixel: he stands 47 of them tall, and it is a whole number of
     // the screen's.
-    readonly property real pixel: Math.max(1, Math.round(Theme.companionSize * root.dpr / 47)) / root.dpr
+    readonly property real pixel: root.pixelAt(root.dpr)
+    function pixelAt(ratio) { return Math.max(1, Math.round(Theme.companionSize * ratio / 47)) / ratio }
     readonly property real reach: 30 * pixel
     // Past the end of an edge, where nothing of him shows.
     readonly property real beyond: 42 * pixel
@@ -48,8 +53,9 @@ Scope {
     // From the screen's edge up to an island's far side: its two curves.
     readonly property real flare: 2 * Theme.rounding
     // The band: him at his tallest on top of an island, and his bubble; or,
-    // when he is a big one, on top of a jump in his run.
-    readonly property int depth: Math.ceil(Math.max(58 * pixel + 116, 102 * pixel))
+    // when he is a big one, on top of a jump in his run. By its own screen's
+    // ratio: it must not change size while it holds the pointer for him.
+    readonly property int depth: Math.ceil(Math.max(58 * root.pixelAt(root.bandDpr) + 116, 102 * root.pixelAt(root.bandDpr)))
     // A small one still gets across the screen: he takes longer leaps.
     readonly property real gallopSpeed: Math.max(220, 150 * pixel)
     // Further than this he does not walk.
@@ -61,7 +67,9 @@ Scope {
     // ------------------------------------------------------------------
     // u along the edge and v in from it, to the point he stands on; see
     // models/HorseGround.js. In the air between edges (held, or thrown) it
-    // is airX and airY on the screen instead.
+    // is airX and airY on the screen instead, and past its sides while he is
+    // carried over another one: `screen` stays the one he was picked up on
+    // until he is let go, as his band there has the pointer.
     property var screen: null
     readonly property real wide: screen ? screen.width : 0
     readonly property real tall: screen ? screen.height : 0
@@ -91,8 +99,19 @@ Scope {
     // sight, and under a fullscreen window.
     property bool mapped: false
     property bool crossing: false
-    // The whole-screen window he is carried and thrown in.
+    // The whole-screen window he is carried and thrown in, one on every
+    // screen he can be carried to.
     property bool airborne: false
+    property bool carried: false
+    // The screen the pointer has carried him over.
+    property var overScreen: null
+    onAirborneChanged: {
+        if (root.airborne) return
+        root.skyUp = false
+        root.carried = false
+        root.overScreen = null
+        root.skyDpr = 0
+    }
     // That window is up. Until then he is still drawn in his band, and
     // after it only there, or he would show twice, a frame apart.
     property bool skyUp: false
@@ -628,6 +647,7 @@ Scope {
     // His monitor was unplugged.
     readonly property var screens: Quickshell.screens
     onScreensChanged: {
+        if (root.overScreen && root.screens.indexOf(root.overScreen) < 0) root.overScreen = root.screen
         if (!root.screen || root.screens.indexOf(root.screen) >= 0) return
         root.abandon()
         root.held = false
@@ -775,9 +795,42 @@ Scope {
         else root.act([{ pose: "yawn" }, { pose: "sleep", ms: 300000 }], 1, true)
     }
 
+    // The screen that has this point, given on his own one, or is the nearest
+    // to it: they need not lie edge to edge. Never one with a fullscreen
+    // window, which he would be under.
+    function screenAt(x, y) {
+        let best = root.screen
+        let least = Infinity
+        for (const one of root.screens) {
+            if (one !== root.screen && root.covered(one)) continue
+            const left = one.x - root.screen.x
+            const top = one.y - root.screen.y
+            const far = Math.max(left - x, 0, x - (left + one.width - 1)) + Math.max(top - y, 0, y - (top + one.height - 1))
+            if (far < least) {
+                least = far
+                best = one
+            }
+        }
+        return best
+    }
+
+    // Onto the screen he has been carried over. His band goes there too, out
+    // of sight, and is put up again where he comes down.
+    function rehome(to) {
+        const from = root.screen
+        root.mapped = false
+        root.airX += from.x - to.x
+        root.airY += from.y - to.y
+        root.edge = "bottom"
+        root.screen = to
+        root.knownLedges = []
+        root.survey()
+    }
+
     // By the scruff, which hangs from the pointer.
     function carry(x, y) {
         const now = Date.now()
+        root.overScreen = root.screenAt(x, y)
         const toX = x + 4 * root.pixel * root.facing
         const toY = y + 34 * root.pixel
         if (!root.held) {
@@ -788,7 +841,10 @@ Scope {
             root.seated = false
             root.aloft = false
             airEnds.stop()
+            // For what is docked to the edges, wherever he is put down.
+            Hyprland.refreshMonitors()
             root.airborne = true
+            root.carried = true
             root.airX = toX
             root.airY = toY
             root.airSpeedX = 0
@@ -818,6 +874,7 @@ Scope {
         root.airSpeedY = Math.max(-most, Math.min(most, root.airSpeedY))
         root.flying = true
         root.held = false
+        if (root.overScreen && root.overScreen !== root.screen && !root.covered(root.overScreen)) root.rehome(root.overScreen)
         // Put against a side, he takes hold of it.
         const near = 26 * root.pixel
         if (root.airX < near && root.edges.indexOf("left") >= 0) root.alight("left")
@@ -853,7 +910,7 @@ Scope {
     // whole-screen window goes, and until then both show him, the same.
     function alight(edge) {
         const at = Ground.fromScreen(edge, root.airX, root.airY, root.wide, root.tall)
-        const turned = edge !== root.edge
+        const turned = edge !== root.edge || !root.mapped
         root.edge = edge
         root.u = Math.max(root.reach, Math.min(root.size - root.reach, at.u))
         root.speedV = 0
@@ -1256,7 +1313,7 @@ Scope {
             readonly property real originX: root.edge === "right" ? root.wide - root.depth : 0
             readonly property real originY: root.edge === "bottom" ? root.tall - root.depth : 0
             readonly property real ratio: band.devicePixelRatio
-            onRatioChanged: if (band.ratio > 0) root.dpr = band.ratio
+            onRatioChanged: if (band.ratio > 0) root.bandDpr = band.ratio
 
             screen: band.modelData.screen
             visible: root.mapped && root.screen !== null
@@ -1361,12 +1418,34 @@ Scope {
         }
     }
 
-    LazyLoader {
-        active: root.airborne
+    Timer {
+        interval: 120
+        running: root.airborne
+        onTriggered: root.skyUp = true
+    }
+
+    // On every screen while he is carried, so that he is whole between two of
+    // them; for a fall only on his own.
+    Variants {
+        model: !root.airborne || !root.screen ? []
+            : !root.carried ? [root.screen]
+            : root.screens.filter(function (one) { return one === root.screen || !root.covered(one) })
 
         PanelWindow {
             id: sky
-            screen: root.screen
+            required property var modelData
+            readonly property real originX: root.screen ? sky.modelData.x - root.screen.x : 0
+            readonly property real originY: root.screen ? sky.modelData.y - root.screen.y : 0
+            // He is as large as suits the screen the pointer is on.
+            readonly property bool under: root.overScreen === sky.modelData
+            readonly property real ratio: sky.devicePixelRatio
+            onUnderChanged: sky.measure()
+            onRatioChanged: sky.measure()
+            function measure() {
+                if (sky.under && root.held) root.skyDpr = sky.modelData === root.screen ? 0 : sky.ratio
+            }
+
+            screen: sky.modelData
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: "companion-main"
@@ -1375,14 +1454,13 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             mask: Region {}
 
-            Timer {
-                interval: 120
-                running: true
-                onTriggered: root.skyUp = true
+            Stage {
+                // Nowhere near this screen, he costs it no frames.
+                readonly property real margin: 120 * root.pixel
+                visible: footX > -margin && footX < sky.width + margin && footY > -margin && footY < sky.height + margin
+                originX: sky.originX
+                originY: sky.originY
             }
-            Component.onDestruction: root.skyUp = false
-
-            Stage {}
         }
     }
 }
