@@ -285,7 +285,9 @@ Scope {
     WifiBar { id: wifiBar }
     BluetoothBar { id: bluetoothBar }
     AgentsBar { id: agentsBar }
-    // Hover to open for the corner the three share.
+    // The plugins in the same corner, a panel each.
+    PluginPanels{}
+    // Hover to open for the corner they all share.
     NetworkCorner {
         wifi: wifiBar
         bluetooth: bluetoothBar
@@ -403,7 +405,8 @@ pragma Singleton
 import QtQuick
 
 QtObject {
-    property string active: ""    // "wifi" | "bluetooth" | "menu"
+    property string active: ""    // "wifi" | "bluetooth" | "agents" | "menu" | "audio" | "plugin:<id>"
+    readonly property bool cornerHeld: /* one of the panels in the top-right corner */
     property string activeHud: "" // "audio" | "brightness"
 
     function claim(name) { active = name }
@@ -501,6 +504,23 @@ The look belongs to the Omarchy theme. A theme may carry `nooxshell.toml` beside
 `Theme` holds what the traits come to in pixels: `hemDepth` (an island that opens is that much deeper), `cornerRoom` (what stands at an island's end keeps that much more from it) and `markRoom` (what a chosen row keeps clear for its bar). All are 0 in the default look, so the islands add them without asking.
 
 **Two themes come with the shell** (`themes` in `manifest.json`): Nooxnpaints, from its own repository, and Wolayta, from `theme/wolayta`. `install.sh --theme` installs them.
+
+### 5.12 Plugins (`services/Plugins.qml`)
+
+`docs/plugins.md` is for whoever uses or makes one: the folder, the interface, the rules. This is how the shell carries them.
+
+**From the folder to the screen:**
+
+1. `services/Plugins.qml` watches `~/.config/nooxshell/plugins.toml`. Without that file nothing of this runs.
+2. It runs `bin/plugins scan --bind`, once as the shell starts and again when the file is saved, when `nooxshell plugin` says so (`plugins reload` over IPC) and after Hyprland's `configreloaded`. That reads the folders (the user's, and `plugins/` beside the shell), checks them against the rules, settles who gets which key, and prints what is on as JSON. The command uses the same program, so the two never disagree.
+3. Each plugin that is on has an `Entry`, which lasts for as long as it is on. A sound one has its `Main.qml` made with `Qt.createComponent` and given its entry as `host`. A `LazyLoader` will not do: it takes a component that is still loading, as one from outside the shell is at first, for one that is ready, and its errors only reach the log.
+4. `islands/PluginPanels.qml` makes a `CornerPanel` for each one in the corner, and a global shortcut (`plugin-<id>`) for every one. `NetworkCorner` adds their buttons, and `TimeBar` the parts in the clock. Whatever is wrong with a plugin is `Entry.trouble`, which its panel or its part shows in place of its content.
+
+**Why the imports work.** A plugin is loaded from `file:///…`, outside the config root. `import qs.<dir>` is looked up on the engine's import path (`qs:@/`) whichever file asks, so it gets the shell's own types and the same singletons. Only directories the shell itself imports are there: Quickshell synthesizes a `qmldir` for those alone. Omarchy's build of Quickshell has a patch that moves its own plugins onto `qs:` URLs, behind the `OmarchyLoadPatch` pragma; nooxshell does not set it (it also pins `QtQuick` to 6.11) and does not need it.
+
+**`components/CornerPanel.qml`** is a panel in the top-right corner without what it says: the window, `Reveal` and `Spring`s, `Repel`, the focus, Esc, the click outside, `TwinDismiss` and the `PopoutCoordinator` slot. The agents island is one too. Its content exists only while it is on screen. `yielding` gives the keyboard and the clicks to another window (polkit's dialog) without closing it. Esc is a `Shortcut`, which comes before whatever has the focus, so no content can hold on to it.
+
+**Keys.** Lua cannot list Hyprland's bindings, so it cannot tell a free key. `bin/plugins` reads `hyprctl binds -j` and hands `QsPlugins.set()` in `hypr/quickshell-islands.lua` what to bind; a reload starts that file anew, without them, and the shell binds them again. One layer namespace, `plugin-panel-main`, serves every plugin.
 
 ---
 

@@ -8,6 +8,18 @@ one in `manifest.json`.
 
 ### Added
 
+- Plugins. A folder in `~/.config/nooxshell/plugins` adds a button and a panel
+  to the top-right corner, or a part to the opened clock, without a change to
+  the shell; an update leaves it alone. The plugin says what is shown, and the
+  shell does the rest: the window, its motion, the look, the keyboard, the key
+  and `nooxshell toggle <id>`. `nooxshell plugin` lists them, switches them on
+  and off and says what is wrong with one; none runs until it is switched on.
+  Their settings are in `~/.config/nooxshell/plugins.toml`. A key a plugin
+  suggests is only bound when nothing else has it.
+  [docs/plugins.md](docs/plugins.md) says how to make one.
+- A calendar plugin, which comes with the shell switched off
+  (`nooxshell plugin enable calendar`): the month under the date in the opened
+  clock, with the days of the Ethiopian calendar if you like.
 - Skins. How the shell is drawn can come with the Omarchy theme now, as its
   colors do: a theme may carry a `nooxshell.toml` beside its `colors.toml`
   that chooses the corners (round or stepped), a hem on open panels, the

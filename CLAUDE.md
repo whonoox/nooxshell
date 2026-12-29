@@ -28,13 +28,13 @@ own CLI back over one too old to have `switch`, and removes what only the
 last edition's manifest had, so a new branch people should be able to pick
 needs an entry there and no more.
 
-**Scale:** 57 QML files (~22.1k lines: `shell.qml` and 56 in `islands/`,
-`components/`, `services/`, `rain/` and `dev/`), 15 JS modules in `models/` (~2.8k
-lines, one of them generated), a 1028-line `bin/nooxshell` CLI, `install.sh` (1694 lines) and
-`uninstall.sh` (562 lines), Hyprland Lua (1013 lines), 14 command shims, 12
-helpers in `bin/` (11 scripts and one binary), one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
+**Scale:** 65 QML files (~23k lines: `shell.qml` and 64 in `islands/`,
+`components/`, `services/`, `api/`, `plugins/`, `rain/` and `dev/`), 15 JS modules in `models/` (~2.8k
+lines, one of them generated), a 1049-line `bin/nooxshell` CLI, `install.sh` (1694 lines) and
+`uninstall.sh` (565 lines), Hyprland Lua (1041 lines), 14 command shims, 13
+helpers in `bin/` (12 scripts and one binary), one C helper (`src/cursor_tracker.c`, committed prebuilt as the ELF
 `bin/cursor-tracker`), one shader for Hyprland (`components/repel.frag`, shipped as
-source) and one Omarchy theme (`theme/wolayta`). The manifest installs 206 files: 186 `files` entries
+source) and one Omarchy theme (`theme/wolayta`). The manifest installs 217 files: 197 `files` entries
 plus `fonts` (4), `shims` (14), `hypr.module`, and `cli`.
 
 **Do not touch:** `fonts/NooxFont-Regular.ttf` is modified in the working tree.
@@ -72,7 +72,7 @@ you edit here is live until the user reinstalls.
 shell.qml                 root Scope, the only QML file at the root: mounts every island;
                           shell IPC (applyTheme, ping); imports qs.services, qs.islands, qs.dev
 config.toml               user settings, applied live (manifest `preserve: true`: never overwritten)
-services/                 the seven singletons (`pragma Singleton`), and only those; `import qs.services`
+services/                 the eight singletons (`pragma Singleton`), and only those; `import qs.services`
   Theme.qml               live colours from Omarchy + IPC; reads config.toml via Quickshell.shellPath
   Skin.qml                how the shell is drawn: the traits of the theme's nooxshell.toml, which
                           Theme.loadSkin() reads and hands it; nooxshell's own look without one
@@ -82,8 +82,12 @@ services/                 the seven singletons (`pragma Singleton`), and only th
   Reminders.qml           reminder service used by TimeBar, OmarchyMenu, NotificationPanel
   IconIndex.qml           where the app icons are: the one scan of the icon themes, for OmarchyMenu
                           and WorkspaceBar; rescans itself when the app list changes
+  Plugins.qml             the plugins that are on: runs bin/plugins, loads each Main.qml from outside the root
+                          with Qt.createComponent, holds an Entry for each; nothing runs without a plugins.toml
   Companion.qml           what the shell tells Hoox: `tell(kind)`, and where the islands are (every Repel
                           registers itself); nothing runs in it
+api/                      the plugin interface (`import qs.api`): Plugin, and ControlsPlugin and TimePlugin, which a
+                          plugin's Main.qml is. Promised to other people's code; see Plugins
 components/               shared pieces; `import qs.components`
   BarVariants.qml         per-monitor targeting (a Variants over Quickshell.screens; targetScreens);
                           an entry has the screen as `modelData.screen`, never as itself
@@ -93,6 +97,8 @@ components/               shared pieces; `import qs.components`
   IslandHover.qml         the pointer on an island (a HoverHandler that lets go when its window does)
   TwinDismiss.qml         click-to-close overlays on the other monitors while a panel is open
                           (Wi-Fi, Bluetooth, volume, battery, notification history)
+  CornerPanel.qml         a panel in the top-right corner without its content: window, reveal, focus, Esc, click
+                          outside, twins, slot; AgentsBar and every plugin's panel are one
   ScoopV2 / ScoopContour / ScoopShape.qml   island geometry; ScoopV2.offset draws the screen edge
                           swelling out to an island that is on its way in or out. ScoopContour describes
                           arcs and lines and turns them into stairs in one place, woven(), in a stepped skin
@@ -124,6 +130,7 @@ islands/                  one file per island, all mounted in shell.qml; `import
   AgentsBar               AI agents' usage limits (Super+Ctrl+I): reads Omarchy's records in
                           ~/.local/state/omarchy/agents/usage/, runs omarchy-agent-usage-update when stale
   NetworkCorner           the Wi-Fi/Bluetooth/agents hover corner, a HoverPicker; takes the three by id from shell.qml
+  PluginPanels            a CornerPanel for each plugin in the corner, every plugin's shortcut, and the IPC target `plugins`
   LevelsPicker            the volume/brightness hover picker (left edge), the same way
   MenuPicker              the bottom edge's hover picker, the same way: the menu, the menu at Apps, the
                           wallpaper picker and the theme picker (so a resting pointer does not open the whole menu)
@@ -143,10 +150,12 @@ rain/                     the screensaver, a Quickshell instance of its own (Scr
                           both it and the lock screen use (Rain.qml). drop.frag is a Qt shader: after a
                           change, rebuild drop.frag.qsb with the command in its header
   lock/                   what bin/rain-lock adds to a copy of Omarchy's lock plugin
+plugins/                  plugins shipped with the shell, off until enabled: calendar
 dev/ScoopTestPanel.qml    geometry test panel (IPC `scoopTest`); `import qs.dev`. Mounted in shell.qml
                           and shipped; "dev only" in purpose, not removable without the owner
 decorations/              SVG icons, hoox/ (his poses, generated)   sounds/{keys,lock}/   key and lock sounds
 fonts/                    NooxFont             src/                  cursor_tracker.c + its build script;
+                          plugins/test.py (tests of bin/plugins, in a home of their own; run after any change to it);
                           hoox/ (Hoox's drawing; `node src/hoox/build.js` bakes the poses, no packages);
                           weave.py (draws theme/wolayta's wallpapers; how to run it is in its header)
 theme/wolayta/            an Omarchy theme with a skin; not in the manifest's file lists but in its `themes`:
@@ -154,25 +163,27 @@ theme/wolayta/            an Omarchy theme with a skin; not in the manifest's fi
 system/                   nooxshell-dell-fnlock.conf (installed by install.sh with sudo, not via the manifest)
 hooks/font-set.d/         Omarchy font hook
 hypr/quickshell-islands.lua   bindings, layer rules (M.island_namespaces), autostart (`qs --no-duplicate`),
-                          QsRepel (the screen shader on and off), QsMotion (the windows on a spring curve,
+                          QsPlugins (the plugins' keys), QsRepel (the screen shader on and off), QsMotion (the windows on a spring curve,
                           and decoration.wobble), QsCursor, QsTiles, QsKeys
 shims/                    omarchy-* interceptors installed to ~/.local/bin
 bin/nooxshell             CLI (see below), installed to ~/.local/bin/nooxshell
 bin/*                     helpers installed to ~/.config/quickshell/bin: audio-outputs,
                           notification-sounds, remind-at (a reminder for a time of day; omarchy-reminder
-                          only takes minutes), hoox-coat (dyes Hoox into ~/.cache/nooxshell/hoox), rain-lock (the rain on
+                          only takes minutes), plugins (reads, checks and switches the plugins, for the shell and
+                          `nooxshell plugin` both), hoox-coat (dyes Hoox into ~/.cache/nooxshell/hoox), rain-lock (the rain on
                           Omarchy's lock screen), picker-* (the scans also keep card-size copies of the
                           pictures in ~/.cache/nooxshell/thumbnails), cursor-tracker (ELF) + cursor-tracker.py fallback
 install.sh / uninstall.sh timestamped backups + manifest-driven install/rollback
 manifest.json             version, dependencies, files/fonts/shims/hypr/cli install lists, retiredShims, retiredFiles, themes, hooks
-docs/                     skins.md (how to make a skin; every key of nooxshell.toml), logo, screenshots, one-click install plan, release plan and checklist
+docs/                     skins.md (how to make a skin; every key of nooxshell.toml), plugins.md (how to use and make a
+                          plugin; the interface and the rules), logo, screenshots, one-click install plan, release plan and checklist
 QUICKSHELL_ARCHITECTURE.md  architecture notes — read before structural changes
 ```
 
 ## The install manifest is the source of truth
 
 `install.sh` installs the `{src, dest}` entries of five manifest sections:
-`files` (186; `config.toml` has `preserve: true`), `fonts`, `shims` (with
+`files` (197; `config.toml` has `preserve: true`), `fonts`, `shims` (with
 `mode`), `hypr.module`, and `cli`. It fails on a `src` that is not a regular
 file. It also removes `retiredShims` and `retiredFiles`, edits
 `~/.config/hypr/hyprland.lua` (`hypr.require`) and
@@ -271,22 +282,46 @@ the user's.
 - A trait nobody has drawn yet: "Adding a trait" in `docs/skins.md`. A new
   key is a row in its table in the same commit.
 
+## Plugins — other people's folders
+
+`docs/plugins.md` has the format, the interface and the rules, for people;
+section 5.12 of `QUICKSHELL_ARCHITECTURE.md` has how the shell carries them.
+
+- **The user's plugins and `plugins.toml` are in `~/.config/nooxshell`**, which
+  `install.sh`, `update`, `switch` and `uninstall.sh` never write to. The ones
+  shipped in `plugins/` are in `manifest.json` like any file.
+- **What `docs/plugins.md` promises is public**: `api/`, `Plate`, `Divider`,
+  `SelectionHalo` and the `Theme` names it lists. Adding to that raises
+  `API_NEWEST` in `bin/plugins`; taking something away raises `API_OLDEST`
+  too, and needs a changelog entry.
+- **The shell never names a plugin**, and a plugin's need is met in `api/` or
+  `CornerPanel`, not with a case of its own.
+- **The rules live in `bin/plugins` alone.** The shell takes its word; a check
+  in QML would be a second opinion.
+- **A plugin can be missing, broken or gone at any time**: read
+  `entry.plugin` as something that may be null, and show `entry.trouble`.
+- With no plugins on, every island must draw what it drew before.
+- A new `nooxshell toggle` module goes in `RESERVED` in `bin/plugins`;
+  `python3 src/plugins/test.py` fails until it does.
+
 ## Public surface — do not rename casually
 
 - **IPC targets:** `shell`, `omarchyMenu`, `wifiBar`, `bluetoothBar`, `agentsBar`,
   `timeBar`, `audioBar`, `batteryBar`, `brightnessBar`, `wallpaperPicker`,
-  `themePicker`, `notifications`, `cursorXRay`, `toggleBar`, `companion` (only while Hoox is on) (+ `scoopTest`, dev).
+  `themePicker`, `notifications`, `cursorXRay`, `toggleBar`, `companion` (only while Hoox is on), `plugins` (+ `scoopTest`, dev).
 - **CLI:** `start stop restart log status doctor [--fix] toggle <module>
   react <mood> [words] ping
-  update switch [main|nightly] [--theme] rain-lock on|off|status uninstall version help`. Toggle modules: `menu wifi bluetooth agents time
+  update switch [main|nightly] [--theme] plugin [list|enable|disable|check] rain-lock on|off|status uninstall version help`. Toggle modules: `menu wifi bluetooth agents time
   audio battery brightness wallpaper theme notifications cursor xray notif mic
-  awake fnlock airplane nightlight keys hoox`.
+  awake fnlock airplane nightlight keys hoox`, and the id of any plugin that
+  is on.
 - **Global shortcut names:** each `GlobalShortcut { name: … }` is bound as
   `quickshell:<name>` in `hypr/quickshell-islands.lua`, and users may bind
   them too.
 - **Layer-shell namespaces:** `WlrLayershell.namespace` strings are matched by
   the blur/X-Ray and `no_anim` layer rule (`M.island_namespaces`, around
   `hypr/quickshell-islands.lua:109`). Renaming one silently drops its blur.
+- **Plugins:** the interface and the format in `docs/plugins.md` (above).
 - **Skin keys:** the keys and values of `nooxshell.toml` (`docs/skins.md`).
   They are in themes other people keep, so one that goes away is a change
   of its own with a changelog entry.
@@ -303,8 +338,8 @@ the user's.
 - `readonly property` for derived values. No binding loops. No `Timer` or
   `Process` that keeps running while its island is closed.
 - Islands that coordinate today keep doing it through `PopoutCoordinator`
-  (`claim`/`release`: WifiBar, BluetoothBar, OmarchyMenu, and AudioBar
-  while expanded; `claimHud`: AudioBar, BrightnessBar). Bringing another
+  (`claim`/`release`: WifiBar, BluetoothBar, OmarchyMenu, every
+  `CornerPanel` (the agents, the plugins), and AudioBar while expanded; `claimHud`: AudioBar, BrightnessBar). Bringing another
   island under it changes behaviour, so it is a feature item, not a
   refactor.
 - Motion: an island's place and size ride `Spring`s, not `Behavior`s with
@@ -510,7 +545,7 @@ lint_cats() {
   done | sort | uniq -c | awk '{print $2, $3, $1}'
   rm -rf "$T"
 }
-lint_cats > /tmp/lint-before.txt   # before editing; 1481 in all on nightly, 1445 at 1.1.0
+lint_cats > /tmp/lint-before.txt   # before editing; 1483 in all with the plugins, 1481 on nightly before, 1445 at 1.1.0
 ```
 
 Run it from the repo root. It lints the working tree, so take the "before"

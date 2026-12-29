@@ -541,6 +541,9 @@ main() {
   report_omarchy_config
   remove_dell_fnlock
   restore_fcitx_popup
+  if [[ -d $HOME/.config/nooxshell ]]; then
+    info "Left your plugins and their settings in $HOME/.config/nooxshell"
+  fi
 
   if (( ! DRY_RUN )); then
     rm -rf "$STATE_DIR"

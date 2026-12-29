@@ -235,7 +235,8 @@ installed state to `~/.local/state/nooxshell/state.json`.
 ```
 
 Restores every backed-up file, removes the Hyprland module and its require
-line, restores `shell.json`, and brings the stock Omarchy shell back up.
+line, restores `shell.json`, and brings the stock Omarchy shell back up. Your
+[plugins](#plugins) and their settings stay in `~/.config/nooxshell`.
 
 ## Shortcuts
 
@@ -278,7 +279,7 @@ opens, as its shortcut would:
 | :--- | :--- |
 | Top-left corner | Workspace bar |
 | Top, centre | Time (`Super+Ctrl+T`), with an alarm to click for a reminder (`Super+Ctrl+R`) |
-| Top-right corner | The network corner: Wi-Fi and Bluetooth (below) |
+| Top-right corner | The network corner: Wi-Fi, Bluetooth, the agents and [plugins](#plugins) (below) |
 | Right edge, middle | Battery (`Super+Ctrl+P`; only with a battery) |
 | Left edge, middle | Volume and brightness, a picker for the two (below) |
 | Bottom-left corner | Every toggle (`Super+Ctrl+O`) |
@@ -351,6 +352,23 @@ showing "updating" in its corner until the new numbers land. The order is
 the agents panel's, if you have dragged its lines. `Esc` or a click
 anywhere off the island closes it. Over IPC, the `agentsBar` target takes
 `toggle`, `open`, `close` and `refresh`.
+
+## Plugins
+
+A plugin adds something of its own to the shell: a button and a panel in the
+top-right corner, or a part of the opened clock. It is one folder in
+`~/.config/nooxshell/plugins/`, which no update touches, and it wears the theme
+and the skin like everything else. None runs until you switch it on.
+
+```bash
+nooxshell plugin list
+nooxshell plugin enable calendar   # a month under the date, on Super+Ctrl+M
+```
+
+The calendar comes with nooxshell, switched off. Settings, and keys of your own
+choice, are in `~/.config/nooxshell/plugins.toml`. A plugin can do whatever you can,
+so only enable one you trust.
+[docs/plugins.md](docs/plugins.md) says how to make one.
 
 ## Workspace bar
 
@@ -595,7 +613,9 @@ nooxshell ping            # does the shell answer over IPC
 nooxshell log [-f] [-n N] # this shell's log; -f follows
 nooxshell toggle <module> # menu, wifi, bluetooth, agents, time, audio, battery, brightness,
                           # wallpaper, theme, notifications, cursor, xray, notif,
-                          # mic, awake, fnlock, airplane, nightlight, keys, hoox
+                          # mic, awake, fnlock, airplane, nightlight, keys, hoox,
+                          # and any plugin that is on
+nooxshell plugin [list]   # the plugins; also enable <id>, disable <id>, check [id]
 nooxshell react <mood>    # have Hoox take something that way; no mood lists them
 nooxshell rain-lock on|off # the rain on the lock screen
 nooxshell update          # pull the newest revision and restart
@@ -686,7 +706,9 @@ shell.qml                     the root: mounts every island
 islands/                      one file per island (and the key sounds, and Hoox)
 rain/                         the rain: screensaver, and what the lock screen gets
 components/                   shared pieces: monitor targeting, scoops, the picker grid, hover strips
-services/                     the theme, the skin, the toggle state, reminders, popout coordination
+services/                     the theme, the skin, the toggle state, reminders, popout coordination, plugins
+api/                          what a plugin is written against
+plugins/                      the plugins that come with the shell
 models/                       plain JavaScript the islands use
 dev/                          the scoop geometry test panel
 bin/nooxshell                 management CLI
@@ -699,7 +721,7 @@ theme/wolayta/                the Omarchy theme that brings the Wolayta look
 src/                          what the prebuilt helper, Hoox's poses and Wolayta's wallpapers are made from
 sounds/                       key and lock sounds
 fonts/                        NooxFont and Hibur Mono, with their licenses
-docs/                         how to make a skin, the distribution plan, the release plan, the README screenshots and the logo
+docs/                         how to make a skin and a plugin, the distribution plan, the release plan, the README screenshots and the logo
 ```
 
 ## Fonts
@@ -727,5 +749,6 @@ The Ethiopic letters in the rain are set in **Hibur Mono** by the
 ## Documentation
 
 - [docs/skins.md](docs/skins.md) — how to make a skin for a theme
+- [docs/plugins.md](docs/plugins.md) — how to use plugins, and how to make one
 - [docs/one_click_installable_shell_plan.md](docs/one_click_installable_shell_plan.md) — distribution plan and the verified facts behind it
 - [QUICKSHELL_ARCHITECTURE.md](QUICKSHELL_ARCHITECTURE.md) — how the shell works internally
