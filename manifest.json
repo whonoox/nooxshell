@@ -61,6 +61,7 @@
     { "src": "models/BluetoothModel.js", "dest": "~/.config/quickshell/models/BluetoothModel.js" },
     { "src": "islands/BrightnessBar.qml", "dest": "~/.config/quickshell/islands/BrightnessBar.qml" },
     { "src": "components/ConfirmDialog.qml", "dest": "~/.config/quickshell/components/ConfirmDialog.qml" },
+    { "src": "components/CornerPanel.qml", "dest": "~/.config/quickshell/components/CornerPanel.qml" },
     { "src": "islands/CursorXRay.qml", "dest": "~/.config/quickshell/islands/CursorXRay.qml" },
     { "src": "models/CursorGlyphs.js", "dest": "~/.config/quickshell/models/CursorGlyphs.js" },
     { "src": "models/MenuModel.js", "dest": "~/.config/quickshell/models/MenuModel.js" },

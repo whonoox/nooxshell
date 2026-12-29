@@ -1,8 +1,8 @@
+pragma ComponentBehavior: Bound
 import qs.components
 import qs.services
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import Quickshell.Hyprland
 import QtQuick
 import "../models/AgentsModel.js" as AgentsModel
@@ -19,14 +19,13 @@ import "../models/AgentsModel.js" as AgentsModel
 // panel on the bar. Nothing runs while it is closed.
 //
 // It comes out of the top-right corner, which it shares with Wi-Fi and
-// Bluetooth, on the primary monitor, and claims PopoutCoordinator's slot
-// so one of them open closes the other.
+// Bluetooth, on the primary monitor. The panel itself is a CornerPanel; this
+// is what it says.
 Scope {
     id: root
 
-    property bool open: false
-    // Still mounted while it slides away.
-    property bool shown: false
+    readonly property bool open: panel.open
+    readonly property bool shown: panel.shown
     property var lines: []
     property bool loaded: false
     // When the records were last written, in ms (0: never).
@@ -37,29 +36,10 @@ Scope {
 
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/omarchy/agents"
     readonly property int staleAfterMs: 5 * 60 * 1000
-    readonly property int cardWidth: 360
 
-    function show() {
-        PopoutCoordinator.claim("agents")
-        root.updateAsked = false
-        root.nowMs = Date.now()
-        root.open = true
-        root.shown = true
-        unmount.stop()
-        root.read()
-    }
-
-    function close() {
-        if (!root.open) return
-        root.open = false
-        PopoutCoordinator.release("agents")
-        unmount.restart()
-    }
-
-    function toggle() {
-        if (root.open) root.close()
-        else root.show()
-    }
+    function show() { panel.show() }
+    function close() { panel.close() }
+    function toggle() { panel.toggle() }
 
     function read() {
         if (!reader.running) reader.running = true
@@ -93,19 +73,6 @@ Scope {
         if (minutes < 60) return minutes + "m ago"
         if (minutes < 24 * 60) return Math.floor(minutes / 60) + "h ago"
         return Math.floor(minutes / 1440) + "d ago"
-    }
-
-    Connections {
-        target: PopoutCoordinator
-        function onActiveChanged() {
-            if (PopoutCoordinator.active !== "" && PopoutCoordinator.active !== "agents") root.close()
-        }
-    }
-
-    Timer {
-        id: unmount
-        interval: Theme.leaveDuration
-        onTriggered: if (!root.open) root.shown = false
     }
 
     // The times left count down, and a record another process rewrites
@@ -160,313 +127,179 @@ Scope {
         onPressed: root.toggle()
     }
 
-    // Other monitors get a click-to-close overlay while it is open.
-    TwinDismiss {
-        active: root.open
-        exclude: agentsVariants.targetScreens
-        namespace: "agents-panel-twin-dismiss"
-        onDismissed: root.close()
-    }
+    CornerPanel {
+        id: panel
+        slot: "agents"
+        namespace: "agents-panel-main"
+        twinNamespace: "agents-panel-twin-dismiss"
+        title: "Agents"
+        status: root.freshness
 
-    BarVariants {
-        id: agentsVariants
-        primaryOnly: true
-        // Each window gets the island through its model entry, so it reads
-        // its state without reaching outside its delegate.
-        model: root.shown
-            ? agentsVariants.targetScreens.map(function (s) { return { screen: s, island: root } })
-            : []
+        onOpened: {
+            root.updateAsked = false
+            root.nowMs = Date.now()
+            root.read()
+        }
 
-        PanelWindow {
-            id: panel
-            required property var modelData
-            readonly property var island: panel.modelData.island
-            // Set a moment after it maps, so the card slides in.
-            property bool ready: false
-            readonly property bool out: panel.ready && panel.island.open
+        content: Component {
+            Column {
+                spacing: Theme.spacing
 
-            screen: panel.modelData.screen
-            anchors { top: true; bottom: true; left: true; right: true }
-            color: "transparent"
-            exclusionMode: ExclusionMode.Ignore
-
-            WlrLayershell.namespace: "agents-panel-main"
-            WlrLayershell.layer: Theme.islandLayer
-            // Held for as long as it is open, as the volume island does: an
-            // Exclusive burst that then settles on OnDemand does not move
-            // the keyboard to a window already on screen.
-            WlrLayershell.keyboardFocus: panel.island.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-
-            // Open, it takes every click, so one anywhere off it closes it;
-            // sliding away, only the card.
-            mask: Region {
-                item: panel.island.open ? null : card
-                width: panel.island.open ? panel.width : 0
-                height: panel.island.open ? panel.height : 0
-            }
-
-            // The windows around the island give way as it moves.
-            Repel { around: scoop }
-
-            Component.onCompleted: Qt.callLater(function () { panel.ready = true })
-
-            MouseArea {
-                anchors.fill: parent
-                enabled: panel.island.open
-                acceptedButtons: Qt.AllButtons
-                onPressed: panel.island.close()
-            }
-
-            Item {
-                id: keyScope
-                focus: true
-                Keys.onEscapePressed: panel.island.close()
-                Component.onCompleted: Qt.callLater(function () { keyScope.forceActiveFocus() })
-
-                // Reopened while it was still sliding away: the same window.
-                Connections {
-                    target: panel.island
-                    function onOpenChanged() {
-                        if (panel.island.open) Qt.callLater(function () { keyScope.forceActiveFocus() })
-                    }
-                }
-            }
-
-            Item {
-                id: card
-                anchors.right: parent.right
-                width: panel.island.cardWidth + Theme.borderWidth
-                height: heightSpring.value
-                y: islandReveal.offset
-
-                // Out of the top edge and back; see Reveal and ScoopV2.
-                Reveal {
-                    id: islandReveal
-                    shown: panel.out
-                    travel: card.height
-                }
-                Spring {
-                    id: heightSpring
-                    animated: islandReveal.value > 0
-                    held: !islandReveal.shown
-                    target: body.implicitHeight + Theme.rounding + Theme.borderWidth + Theme.hemDepth
+                Text {
+                    visible: root.loaded && root.lines.length === 0
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    text: "No agent with usage limits yet. Omarchy's agents panel lists them once an agent's CLI is signed in."
+                    color: Theme.darkForeground
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 11
                 }
 
-                ScoopV2 {
-                    id: scoop
-                    anchors.fill: parent
-                    position: "topRight"
-                    color: Theme.bgc
-                    radius: Theme.rounding
-                    cornerRadius: Theme.rounding
-                    offset: islandReveal.swing
-                }
+                Repeater {
+                    model: root.lines.map(function (l, i) {
+                        return Object.assign({ first: i === 0 }, l)
+                    })
 
-                Item {
-                    anchors.fill: parent
-                    anchors.leftMargin: Theme.rounding + Theme.borderWidth
-                    anchors.bottomMargin: Theme.rounding + Theme.borderWidth + scoop.hemRoom
-                    clip: true
-                    opacity: scoop.contentOpacity
+                    delegate: Column {
+                        id: agentLine
+                        required property var modelData
+                        width: parent ? parent.width : 0
+                        spacing: Theme.spacing / 2
 
-                    // A click on the card stays on the card.
-                    MouseArea {
-                        anchors.fill: parent
-                        acceptedButtons: Qt.AllButtons
-                    }
-
-                    Column {
-                        id: body
-                        x: Theme.spacing * 2
-                        width: parent.width - Theme.spacing * 4
-                        bottomPadding: Theme.spacing
-                        spacing: Theme.spacing
+                        Divider {
+                            visible: !agentLine.modelData.first
+                            width: agentLine.width
+                        }
 
                         Item {
-                            width: body.width
-                            height: Theme.topIslandHeight - Theme.borderWidth
+                            width: agentLine.width
+                            height: 22
 
-                            Text {
+                            // Omarchy's own mark for the agent, a
+                            // dark one on a light theme; none where
+                            // it ships none.
+                            Image {
+                                id: mark
+                                property bool fallback: false
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "Agents"
-                                color: Theme.foreground
-                                font.family: Theme.displayFont
-                                font.pixelSize: Theme.titleSize
-                                font.weight: Theme.titleWeight
+                                width: 16
+                                height: 16
+                                sourceSize.width: 32
+                                sourceSize.height: 32
+                                fillMode: Image.PreserveAspectFit
+                                source: "file:///usr/share/omarchy/shell/plugins/agents/assets/"
+                                    + agentLine.modelData.id + (Theme.isLight && !mark.fallback ? "-light" : "") + ".svg"
+                                onStatusChanged: if (mark.status === Image.Error && Theme.isLight) mark.fallback = true
+                                visible: mark.status === Image.Ready
                             }
 
+                            Row {
+                                anchors.left: mark.visible ? mark.right : parent.left
+                                anchors.leftMargin: mark.visible ? Theme.spacing : 0
+                                anchors.right: statusNote.left
+                                anchors.rightMargin: Theme.spacing
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: Theme.spacing
+                                clip: true
+
+                                Text {
+                                    id: agentName
+                                    text: agentLine.modelData.name
+                                    color: Theme.foreground
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                }
+
+                                Text {
+                                    anchors.baseline: agentName.baseline
+                                    text: agentLine.modelData.plan
+                                    color: Theme.darkForeground
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 11
+                                }
+                            }
+
+                            // The meters are the last known ones.
                             Text {
+                                id: statusNote
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: panel.island.freshness
-                                color: Theme.darkForeground
+                                text: agentLine.modelData.status
+                                color: Theme.caution
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 10
                             }
                         }
 
-                        Text {
-                            visible: panel.island.loaded && panel.island.lines.length === 0
-                            width: body.width
-                            wrapMode: Text.WordWrap
-                            text: "No agent with usage limits yet. Omarchy's agents panel lists them once an agent's CLI is signed in."
-                            color: Theme.darkForeground
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 11
-                        }
-
                         Repeater {
-                            // Each line carries the island, so a delegate
-                            // reaches it without reaching outside.
-                            model: panel.island.lines.map(function (l, i) {
-                                return Object.assign({ island: panel.island, first: i === 0 }, l)
-                            })
+                            model: agentLine.modelData.windows
 
-                            delegate: Column {
-                                id: agentLine
+                            delegate: Item {
+                                id: meterRow
                                 required property var modelData
+                                readonly property real percent: meterRow.modelData.percent
                                 width: parent ? parent.width : 0
-                                spacing: Theme.spacing / 2
+                                height: 20
 
-                                Divider {
-                                    visible: !agentLine.modelData.first
-                                    width: agentLine.width
+                                Text {
+                                    id: windowName
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    // Room for "Named models", the
+                                    // longest a collector sends.
+                                    width: 86
+                                    elide: Text.ElideRight
+                                    text: meterRow.modelData.title
+                                    color: Theme.lightForeground
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 11
                                 }
 
-                                Item {
-                                    width: agentLine.width
-                                    height: 22
+                                Plate {
+                                    id: track
+                                    anchors.left: windowName.right
+                                    anchors.right: percentLabel.left
+                                    anchors.rightMargin: Theme.spacing
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: 4
+                                    radius: 2
+                                    color: Skin.hidden ? Theme.brandBgc : Theme.selection
 
-                                    // Omarchy's own mark for the agent, a
-                                    // dark one on a light theme; none where
-                                    // it ships none.
-                                    Image {
-                                        id: mark
-                                        property bool fallback: false
-                                        anchors.left: parent.left
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 16
-                                        height: 16
-                                        sourceSize.width: 32
-                                        sourceSize.height: 32
-                                        fillMode: Image.PreserveAspectFit
-                                        source: "file:///usr/share/omarchy/shell/plugins/agents/assets/"
-                                            + agentLine.modelData.id + (Theme.isLight && !mark.fallback ? "-light" : "") + ".svg"
-                                        onStatusChanged: if (mark.status === Image.Error && Theme.isLight) mark.fallback = true
-                                        visible: mark.status === Image.Ready
-                                    }
-
-                                    Row {
-                                        anchors.left: mark.visible ? mark.right : parent.left
-                                        anchors.leftMargin: mark.visible ? Theme.spacing : 0
-                                        anchors.right: statusNote.left
-                                        anchors.rightMargin: Theme.spacing
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        spacing: Theme.spacing
-                                        clip: true
-
-                                        Text {
-                                            id: agentName
-                                            text: agentLine.modelData.name
-                                            color: Theme.foreground
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 13
-                                            font.weight: Font.DemiBold
-                                        }
-
-                                        Text {
-                                            anchors.baseline: agentName.baseline
-                                            text: agentLine.modelData.plan
-                                            color: Theme.darkForeground
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 11
-                                        }
-                                    }
-
-                                    // The meters are the last known ones.
-                                    Text {
-                                        id: statusNote
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: agentLine.modelData.status
-                                        color: Theme.caution
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 10
+                                    Plate {
+                                        width: Math.max(meterRow.percent > 0 ? 2 : 0, track.width * meterRow.percent)
+                                        height: parent.height
+                                        radius: parent.radius
+                                        color: meterRow.percent >= 0.9 ? Theme.danger
+                                            : meterRow.percent >= 0.75 ? Theme.caution
+                                            : Theme.brand
                                     }
                                 }
 
-                                Repeater {
-                                    model: agentLine.modelData.windows.map(function (w) {
-                                        return Object.assign({ island: agentLine.modelData.island }, w)
-                                    })
+                                Text {
+                                    id: percentLabel
+                                    anchors.right: resetLabel.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 36
+                                    horizontalAlignment: Text.AlignRight
+                                    text: AgentsModel.percentText(meterRow.percent)
+                                    color: Theme.foreground
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                }
 
-                                    delegate: Item {
-                                        id: meterRow
-                                        required property var modelData
-                                        readonly property real percent: meterRow.modelData.percent
-                                        width: parent ? parent.width : 0
-                                        height: 20
-
-                                        Text {
-                                            id: windowName
-                                            anchors.left: parent.left
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            // Room for "Named models", the
-                                            // longest a collector sends.
-                                            width: 86
-                                            elide: Text.ElideRight
-                                            text: meterRow.modelData.title
-                                            color: Theme.lightForeground
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 11
-                                        }
-
-                                        Plate {
-                                            id: track
-                                            anchors.left: windowName.right
-                                            anchors.right: percentLabel.left
-                                            anchors.rightMargin: Theme.spacing
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            height: 4
-                                            radius: 2
-                                            color: Skin.hidden ? Theme.brandBgc : Theme.selection
-
-                                            Plate {
-                                                width: Math.max(meterRow.percent > 0 ? 2 : 0, track.width * meterRow.percent)
-                                                height: parent.height
-                                                radius: parent.radius
-                                                color: meterRow.percent >= 0.9 ? Theme.danger
-                                                    : meterRow.percent >= 0.75 ? Theme.caution
-                                                    : Theme.brand
-                                            }
-                                        }
-
-                                        Text {
-                                            id: percentLabel
-                                            anchors.right: resetLabel.left
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 36
-                                            horizontalAlignment: Text.AlignRight
-                                            text: AgentsModel.percentText(meterRow.percent)
-                                            color: Theme.foreground
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 11
-                                            font.weight: Font.DemiBold
-                                        }
-
-                                        Text {
-                                            id: resetLabel
-                                            anchors.right: parent.right
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 56
-                                            horizontalAlignment: Text.AlignRight
-                                            text: AgentsModel.untilText(meterRow.modelData.resetAt, meterRow.modelData.island.nowMs)
-                                            color: Theme.darkForeground
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 11
-                                        }
-                                    }
+                                Text {
+                                    id: resetLabel
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 56
+                                    horizontalAlignment: Text.AlignRight
+                                    text: AgentsModel.untilText(meterRow.modelData.resetAt, root.nowMs)
+                                    color: Theme.darkForeground
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 11
                                 }
                             }
                         }
