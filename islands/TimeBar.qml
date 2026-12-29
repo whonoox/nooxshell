@@ -361,6 +361,24 @@ Scope {
         }
     }
 
+    // The plugins in the clock (docs/plugins.md): each has a part of the
+    // opened view, and its key opens that.
+    Connections {
+        target: Plugins
+        function onClockAsked(what) {
+            if (!root.isExpanded && what === "close") return
+            root.dropReminderInput()
+            root.isExpanded = what === "open" || (what === "toggle" && !root.isExpanded)
+            root.hudVisible = false
+            autoHideTimer.restart()
+        }
+    }
+    Binding {
+        target: Plugins
+        property: "clockOpen"
+        value: root.isExpanded
+    }
+
     // Main Top-Center Island Window
     BarVariants {
         PanelWindow {
@@ -455,7 +473,7 @@ Scope {
                             root.showNotice ? cardContainer.noticeWidth + Theme.unit * 2 : 0,
                             root.inputOpen ? root.inputWidth + Theme.unit * 2 : 0,
                             root.isExpanded
-                                ? Math.max(cardContainer.headerWidth, dayText.implicitWidth, dateText.implicitWidth, ethiopianText.implicitWidth, upcomingColumn.implicitWidth) + Theme.unit * 2
+                                ? Math.max(cardContainer.headerWidth, dayText.implicitWidth, dateText.implicitWidth, ethiopianText.implicitWidth, pluginColumn.implicitWidth, upcomingColumn.implicitWidth) + Theme.unit * 2
                                 : 0)
                         + 2 * (Theme.rounding + Theme.borderWidth)
                 }
@@ -916,6 +934,62 @@ Scope {
                             font.pixelSize: Theme.readoutSize
                             font.weight: Theme.titleWeight
                             font.capitalization: Font.AllUppercase
+                        }
+
+                        // The plugins' parts, each under a divider. They
+                        // are there only while the clock is open.
+                        ColumnLayout {
+                            id: pluginColumn
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing
+                            visible: Plugins.time.length > 0
+
+                            Repeater {
+                                model: panelWindow.island.isExpanded ? Plugins.time : []
+
+                                delegate: ColumnLayout {
+                                    id: pluginPart
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    spacing: Theme.spacing
+
+                                    Divider {
+                                        Layout.fillWidth: true
+                                    }
+
+                                    Text {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        Layout.preferredWidth: 260
+                                        visible: pluginPart.modelData.trouble !== ""
+                                        horizontalAlignment: Text.AlignHCenter
+                                        wrapMode: Text.Wrap
+                                        text: pluginPart.modelData.name + " does not work: nooxshell plugin check "
+                                            + pluginPart.modelData.pluginId
+                                        textFormat: Text.PlainText
+                                        color: Theme.darkForeground
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 11
+                                    }
+
+                                    Item {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        visible: pluginPart.modelData.trouble === ""
+                                        implicitWidth: partLoader.width
+                                        implicitHeight: partLoader.height
+
+                                        // A click on it is not one on the
+                                        // clock, which would close it.
+                                        MouseArea { anchors.fill: parent }
+
+                                        Loader {
+                                            id: partLoader
+                                            width: Math.min(320, implicitWidth)
+                                            sourceComponent: pluginPart.modelData.trouble === "" && pluginPart.modelData.plugin
+                                                ? pluginPart.modelData.plugin.content : null
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                         // Pending reminders, soonest first.
