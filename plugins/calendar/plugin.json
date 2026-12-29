@@ -1,0 +1,19 @@
+{
+  "id": "calendar",
+  "name": "Calendar",
+  "version": "1.0.0",
+  "description": "The month under the date, in the opened clock.",
+  "api": 1,
+  "area": "time",
+  "key": "SUPER + CTRL + M",
+  "settings": {
+    "week_starts": {
+      "default": "system",
+      "about": "The first day of the week: monday, sunday, saturday, or system for the language's own."
+    },
+    "ethiopian": {
+      "default": false,
+      "about": "Each day's number in the Ethiopian calendar too, under the other one."
+    }
+  }
+}
