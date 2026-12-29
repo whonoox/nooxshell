@@ -149,16 +149,22 @@ Scope {
                 onPressed: panel.owner.close()
             }
 
-            // Around the content, so a key goes to that first and Esc comes
-            // here when nothing in it took it.
+            // Keys go to the content.
             Item {
                 id: keyScope
                 anchors.fill: parent
-                Keys.onEscapePressed: panel.owner.goBack()
                 Component.onCompleted: keyScope.takeFocus()
 
                 function takeFocus() {
                     Qt.callLater(function () { bodyLoader.forceActiveFocus() })
+                }
+
+                // A Shortcut, which comes before whatever has the focus:
+                // nothing in the content can keep Esc from closing the panel.
+                Shortcut {
+                    sequence: "Escape"
+                    enabled: panel.holding
+                    onActivated: panel.owner.goBack()
                 }
 
                 // Reopened while it was still sliding away (the same

@@ -53,7 +53,9 @@ Scope {
     WifiBar { id: wifiBar }
     BluetoothBar { id: bluetoothBar }
     AgentsBar { id: agentsBar }
-    // Hover to open for the corner the three share.
+    // The plugins in the same corner, a panel each.
+    PluginPanels{}
+    // Hover to open for the corner they all share.
     NetworkCorner {
         wifi: wifiBar
         bluetooth: bluetoothBar

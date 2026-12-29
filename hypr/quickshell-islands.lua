@@ -103,7 +103,7 @@ M.hardware_bindings = {
 --
 -- Only the panel surfaces are listed. The full-screen backdrops
 -- (quickshell-wallpaper-grid), the invisible twin-dismiss catchers
--- (*-panel-twin-dismiss: wifi, bluetooth, agents, audio, battery, notification) and the hover
+-- (*-panel-twin-dismiss: wifi, bluetooth, agents, plugin, audio, battery, notification) and the hover
 -- strips (quickshell-hot-zone) are deliberately excluded: they are opaque
 -- or fully transparent, so blurring them does nothing but costs a pass.
 M.island_namespaces = {
@@ -113,6 +113,7 @@ M.island_namespaces = {
   "bluetooth-panel-main",
   "agents-panel-main",
   "network-corner-main",
+  "plugin-panel-main",
   "audio-panel-main",
   "brightness-panel-main",
   "levels-picker-main",
@@ -342,6 +343,33 @@ end
 -- Omarchy starts itself.
 function M.autostart()
   o.launch_on_start("qs --no-duplicate")
+end
+
+-- The plugins' keys. bin/plugins works out which plugin gets which key and
+-- tells it here, whenever the shell reads its plugins and after every reload,
+-- which starts this file anew with none. A key a plugin only suggests has
+-- been found free by then; one the user chose for it (force) is taken from
+-- whatever had it, until the next reload gives that back.
+QsPlugins = QsPlugins or {}
+M.plugins = QsPlugins
+QsPlugins.bound = {}
+
+function QsPlugins.set(list)
+  for _, bind in ipairs(QsPlugins.bound) do
+    pcall(function()
+      bind:remove()
+    end)
+  end
+  QsPlugins.bound = {}
+  for _, plugin in ipairs(list) do
+    pcall(function()
+      if plugin.force then
+        hl.unbind(plugin.key)
+      end
+      local bind = hl.bind(plugin.key, hl.dsp.global("quickshell:plugin-" .. plugin.id), { description = plugin.desc })
+      table.insert(QsPlugins.bound, bind)
+    end)
+  end
 end
 
 -- Tile groups: moving a whole branch of the dwindle tree at once.
