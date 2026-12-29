@@ -98,6 +98,9 @@ Commands:
   update               Pull the newest revision and restart the shell
   switch [edition]     Install another edition, main or nightly; with
                        --theme its Omarchy themes too. Alone, lists them
+  plugin [list]        List the plugins, on and off
+  plugin enable <id>   Switch a plugin on (disable <id> switches it off)
+  plugin check [id]    Say what is wrong with a plugin, or with any
   rain-lock on|off     The rain on the lock screen (also: status)
   uninstall            Remove the shell and restore the stock desktop
   version              Show the installed version (also --version, -V)
@@ -105,7 +108,8 @@ Commands:
 
 Modules: menu, wifi, bluetooth, agents, time, audio, battery, brightness,
          wallpaper, theme, notifications, cursor, xray, notif, mic,
-         awake, fnlock, airplane, nightlight, keys, hoox
+         awake, fnlock, airplane, nightlight, keys, hoox, and any plugin
+         that is on
 
 Moods:   any of `nooxshell react` without one
 
@@ -315,6 +319,7 @@ cmd_doctor() {
   fi
 
   report_stale_files "${1:-}"
+  plugins doctor || true
 
   local others
   others="$(list_other_instances)"
@@ -608,11 +613,26 @@ cmd_log() {
   qs log "${args[@]}"
 }
 
+# bin/plugins of the installed shell; see there.
+plugins() {
+  [[ -x $QS_PATH/bin/plugins ]] || return 1
+  OMARCHY_ISLANDS_QS_PATH="$QS_PATH" "$QS_PATH/bin/plugins" "$@"
+}
+
+cmd_plugin() {
+  [[ -x $QS_PATH/bin/plugins ]] || fail "this edition has no plugins"
+  plugins "${@:-list}"
+}
+
 cmd_toggle() {
   local module="${1:-}"
   [[ -n $module ]] || fail "toggle needs a module name"
 
   local target="${IPC_TARGETS[$module]:-}"
+  # Not one of the shell's own: a plugin's, if there is one of that name.
+  if [[ -z $target && $(ipc_call plugins toggle "$module") == "ok" ]]; then
+    return 0
+  fi
   [[ -n $target ]] || fail "unknown module '$module' (try 'nooxshell help')"
 
   local -a args=("${IPC_FUNCTIONS[$module]:-toggle}")
@@ -1010,6 +1030,7 @@ main() {
     ping) cmd_ping "$@" ;;
     update) cmd_update "$@" ;;
     switch) cmd_switch "$@" ;;
+    plugin | plugins) cmd_plugin "$@" ;;
     rain-lock)
       [[ -x $QS_PATH/bin/rain-lock ]] || fail "this edition has no rain"
       exec "$QS_PATH/bin/rain-lock" "$@"

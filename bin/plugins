@@ -1,0 +1,686 @@
+#!/usr/bin/env python3
+"""The plugins of nooxshell: what there is, what is on and what is wrong.
+
+    plugins list                 every plugin, on or off
+    plugins enable [-y] <id>     switch one on, after showing what it is
+    plugins disable <id>         switch one off
+    plugins check [id|folder]    what is wrong with one, or with any
+    plugins doctor               the lines for `nooxshell doctor`
+    plugins scan [--bind]        what the shell reads, as JSON
+
+`nooxshell plugin` is this. The shell (services/Plugins.qml) runs `scan`, so
+the shell and the command go by the same rules. docs/plugins.md is where they
+are written down for people.
+
+A plugin is a folder with a plugin.json and a Main.qml. The user's are in
+~/.config/nooxshell/plugins, which no installer touches; the ones nooxshell
+ships are in plugins/ beside the shell. ~/.config/nooxshell/plugins.toml says
+which are on, and holds their settings.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+
+# The plugin interface (api/) this shell has, and the oldest it still serves.
+# It goes up by one whenever anything is added to the interface or taken
+# away. Only what is taken away moves the oldest.
+API_NEWEST = 1
+API_OLDEST = 1
+
+AREAS = ("controls", "time")
+
+# `nooxshell toggle` takes these for the shell's own (IPC_TARGETS there), and
+# `plugin` would read as the command. src/plugins/test.py holds the two together.
+RESERVED = {
+    "menu", "wifi", "bluetooth", "agents", "time", "audio", "battery", "brightness",
+    "wallpaper", "theme", "notifications", "cursor", "xray", "togglebar", "notif", "mic",
+    "awake", "idle", "stayawake", "fnlock", "fn", "airplane", "flight", "nightlight",
+    "night", "keys", "keysounds", "companion", "hoox", "plugin", "plugins",
+}
+
+# What nooxshell does for a plugin, which it must not do itself, and what
+# would end the shell.
+FORBIDDEN = {
+    "PanelWindow": "nooxshell makes the window",
+    "FloatingWindow": "nooxshell makes the window",
+    "PopupWindow": "nooxshell makes the window",
+    "WlrLayershell": "nooxshell makes the window",
+    "WlSessionLock": "nooxshell makes the window",
+    "HyprlandFocusGrab": "nooxshell looks after the keyboard",
+    "IpcHandler": "nooxshell answers `nooxshell toggle` for it",
+    "GlobalShortcut": "the key goes in plugin.json",
+    "ShellRoot": "a plugin is not a shell",
+    "Qt.quit": "it would end the shell",
+    "Qt.exit": "it would end the shell",
+    "Quickshell.reload": "it would restart the shell",
+}
+
+HERE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+QS_PATH = os.environ.get("OMARCHY_ISLANDS_QS_PATH") or HERE
+SHIPPED = os.path.join(HERE, "plugins")
+CONFIG = os.path.expanduser("~/.config/nooxshell")
+MINE = os.path.join(CONFIG, "plugins")
+SETTINGS = os.path.join(CONFIG, "plugins.toml")
+
+HEADER = """\
+# nooxshell plugins: which are on, and their settings.
+#
+# `nooxshell plugin enable <name>` adds a section here. Edits apply as the
+# file is saved. The order of the sections is the order of the buttons.
+# key = "SUPER + CTRL + V" in a section gives that plugin a key of your
+# choice, whatever else had it, and key = "" gives it none.
+"""
+
+
+def fail(message):
+    print(f"nooxshell: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+# ----------------------------------------------------------------- reading
+
+
+def read_settings():
+    """The file as a dict, and what is wrong with it."""
+    try:
+        with open(SETTINGS, "rb") as file:
+            return tomllib.load(file), ""
+    except FileNotFoundError:
+        return {}, ""
+    except (OSError, ValueError) as error:
+        return {}, f"{SETTINGS}: {error}"
+
+
+def bare(source):
+    """QML without its comments and with its strings emptied, for searching."""
+    return re.sub(
+        r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|`(?:\\.|[^`\\])*`',
+        lambda m: " " if m.group(0)[0] == "/" else '""',
+        source,
+        flags=re.S,
+    )
+
+
+def block_end(text, start):
+    """The end of the braces that open at or after start."""
+    depth = 0
+    for i in range(text.find("{", start), len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    return len(text)
+
+
+def outside_panel(text):
+    """Main.qml without its Components, which only live while they are shown."""
+    while match := re.search(r"\b(?:(?:content|action)\s*:\s*\w+|Component)\s*\{", text):
+        text = text[: match.start()] + text[block_end(text, match.start()) :]
+    return text
+
+
+def check_sources(plugin, folder):
+    problems = plugin["problems"]
+    for where, dirs, files in os.walk(folder):
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        for name in sorted(files):
+            path = os.path.join(where, name)
+            rel = os.path.relpath(path, folder)
+            if name.endswith(".qml"):
+                try:
+                    with open(path, encoding="utf-8") as file:
+                        source = file.read()
+                except (OSError, ValueError) as error:
+                    problems.append(f"{rel} cannot be read: {error}")
+                    continue
+                text = bare(source)
+                for word, why in FORBIDDEN.items():
+                    if re.search(rf"\b{re.escape(word)}\b", text):
+                        problems.append(f"{rel} uses {word}: {why}")
+                if re.search(r'"#(?:[0-9a-fA-F]{3,4}){1,2}"', source):
+                    plugin["warnings"].append(f"{rel} has a colour of its own; Theme's follow the theme")
+                if rel == "Main.qml" and not plugin["background"]:
+                    check_background(plugin, outside_panel(text))
+            elif rel.startswith("bin" + os.sep) and not os.access(path, os.X_OK):
+                plugin["warnings"].append(f"{rel} is not executable (chmod +x)")
+
+
+def check_background(plugin, text):
+    say = 'runs while the panel is closed; put it in content, or say why under "background" in plugin.json'
+    if re.search(r"\bSystemClock\b", text):
+        plugin["problems"].append(f"Main.qml: a SystemClock {say}")
+    for match in re.finditer(r"\b(Timer|Process|FrameAnimation)\s*\{", text):
+        if re.search(r"\brunning\s*:\s*true\b", text[match.start() : block_end(text, match.start())]):
+            plugin["problems"].append(f"Main.qml: a {match.group(1)} with running: true {say}")
+
+
+def check_manifest(plugin, data):
+    """Takes plugin.json apart into the plugin; its problems go on the list."""
+    problems = plugin["problems"]
+    if not isinstance(data, dict):
+        problems.append("plugin.json is not an object")
+        return
+
+    def text(key):
+        value = data.get(key, "")
+        if not isinstance(value, str):
+            problems.append(f'plugin.json: "{key}" is not text')
+            return ""
+        return " ".join(value.split())
+
+    if text("id") != plugin["id"]:
+        problems.append(f'plugin.json: "id" is "{text("id")}", and the folder is called "{plugin["id"]}"')
+    plugin["name"] = text("name") or plugin["id"]
+    for key in ("version", "description", "background"):
+        plugin[key] = text(key)
+
+    plugin["area"] = text("area")
+    if plugin["area"] not in AREAS:
+        problems.append(f'plugin.json: "area" is one of {", ".join(AREAS)}, not "{plugin["area"]}"')
+
+    api = data.get("api")
+    if not isinstance(api, int) or isinstance(api, bool):
+        problems.append('plugin.json: "api" is the number of the plugin interface it was written for, '
+                        f"now {API_NEWEST}")
+    elif api > API_NEWEST:
+        problems.append(f"it needs plugin interface {api} and this nooxshell has {API_NEWEST}: "
+                        "update nooxshell")
+    elif api < API_OLDEST:
+        problems.append(f"it was written for plugin interface {api} and this nooxshell needs at least "
+                        f"{API_OLDEST}: update the plugin")
+
+    plugin["key"] = text("key")
+    if plugin["key"] and not parse_key(plugin["key"]):
+        problems.append(f'plugin.json: "{plugin["key"]}" is not a key like "SUPER + CTRL + V"')
+
+    commands = data.get("commands", {})
+    if not isinstance(commands, dict) or not all(isinstance(v, str) for v in commands.values()):
+        problems.append('plugin.json: "commands" is a list of commands, each with its package')
+        commands = {}
+    plugin["commands"] = commands
+
+    root = data.get("root", [])
+    if not isinstance(root, list) or not all(isinstance(r, str) for r in root):
+        problems.append('plugin.json: "root" is a list of the files that run as root')
+        root = []
+    for file in root:
+        if not os.path.isfile(os.path.join(plugin["dir"], file)):
+            problems.append(f'plugin.json: "root" names {file}, which is not there')
+    plugin["root"] = root
+
+    known = data.get("settings", {})
+    if not isinstance(known, dict):
+        problems.append('plugin.json: "settings" is not an object')
+        known = {}
+    for key, entry in known.items():
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", key) or key in ("enabled", "key"):
+            problems.append(f'plugin.json: "{key}" cannot be the name of a setting')
+        elif not isinstance(entry, dict) or not isinstance(entry.get("default"), (str, bool, int, float)):
+            problems.append(f'plugin.json: the setting "{key}" needs a "default": text, a number, true or false')
+        else:
+            plugin["known"][key] = entry
+
+
+def apply_settings(plugin, section):
+    """What plugins.toml says to a plugin; anything unfit keeps its default."""
+    values = {key: entry["default"] for key, entry in plugin["known"].items()}
+    if not isinstance(section, dict):
+        section = {}
+    plugin["enabled"] = section.get("enabled") is True
+    plugin["chosen"] = False
+    for key, value in section.items():
+        if key == "enabled":
+            if not isinstance(value, bool):
+                plugin["warnings"].append("plugins.toml: enabled is true or false, without quotes")
+        elif key == "key":
+            if value == "" or (isinstance(value, str) and parse_key(value)):
+                plugin["key"], plugin["chosen"] = value, True
+            else:
+                plugin["warnings"].append(f'plugins.toml: "{value}" is not a key like "SUPER + CTRL + V"')
+        elif key not in plugin["known"]:
+            if not plugin["problems"]:
+                plugin["warnings"].append(f'plugins.toml: it has no setting "{key}"')
+        else:
+            default = values[key]
+            number = isinstance(default, (int, float)) and not isinstance(default, bool)
+            fits = (isinstance(value, (int, float)) and not isinstance(value, bool)) if number \
+                else type(value) is type(default)
+            if fits:
+                values[key] = value
+            else:
+                kind = "a number" if number else "true or false" if isinstance(default, bool) else "text, in quotes"
+                plugin["warnings"].append(f"plugins.toml: {key} is {kind}")
+    plugin["settings"] = values
+
+
+def read_plugin(folder, section, shipped):
+    plugin = {
+        "id": os.path.basename(folder), "dir": folder, "shipped": shipped, "area": "", "key": "",
+        "name": os.path.basename(folder), "version": "", "description": "", "background": "",
+        "commands": {}, "root": [], "known": {}, "problems": [], "warnings": [], "holder": "",
+    }
+    if not re.fullmatch(r"[a-z][a-z0-9-]{0,30}", plugin["id"]):
+        plugin["problems"].append("the folder's name is its id: small letters, digits and dashes, "
+                                  "starting with a letter")
+    elif plugin["id"] in RESERVED:
+        plugin["problems"].append(f'"{plugin["id"]}" is one of nooxshell\'s own names')
+    try:
+        with open(os.path.join(folder, "plugin.json"), encoding="utf-8") as file:
+            check_manifest(plugin, json.load(file))
+    except FileNotFoundError:
+        plugin["problems"].append("there is no plugin.json")
+    except (OSError, ValueError) as error:
+        plugin["problems"].append(f"plugin.json: {error}")
+    if not os.path.isfile(os.path.join(folder, "Main.qml")):
+        plugin["problems"].append("there is no Main.qml")
+    check_sources(plugin, folder)
+    apply_settings(plugin, section)
+    plugin["missing"] = [{"command": c, "package": p} for c, p in plugin["commands"].items() if not shutil.which(c)]
+    return plugin
+
+
+def read_all():
+    """Every plugin, the ones in plugins.toml first and in its order, and what
+    is wrong with that file."""
+    sections, error = read_settings()
+    folders = {}
+    for base, shipped in ((SHIPPED, True), (MINE, False)):
+        try:
+            names = sorted(os.listdir(base))
+        except OSError:
+            continue
+        for name in names:
+            folder = os.path.join(base, name)
+            # The user's own goes before a shipped one of the same name.
+            if not name.startswith(".") and os.path.isdir(folder):
+                folders[name] = (folder, shipped)
+    order = [name for name in sections if name in folders]
+    order += [name for name in folders if name not in sections]
+    plugins = [read_plugin(folders[name][0], sections.get(name), folders[name][1]) for name in order]
+    for name, section in sections.items():
+        if name not in folders and isinstance(section, dict) and section.get("enabled") is True:
+            gone = read_plugin(os.path.join(MINE, name), section, False)
+            gone["problems"] = [f"there is no folder {gone['dir']}"]
+            plugins.append(gone)
+    return plugins, error
+
+
+# -------------------------------------------------------------------- keys
+
+MODIFIERS = {
+    "SHIFT": 1, "CAPS": 2, "CTRL": 4, "CONTROL": 4, "ALT": 8, "MOD1": 8, "MOD2": 16, "MOD3": 32,
+    "SUPER": 64, "WIN": 64, "LOGO": 64, "META": 64, "MOD4": 64, "MOD5": 128,
+}
+# How a plugin's own binding is known in Hyprland's list.
+MARK = " (plugin)"
+
+
+def parse_key(text):
+    """(modifiers, key, keycode) as Hyprland lists a binding, or None."""
+    mask, key = 0, ""
+    for part in (p.strip() for p in text.split("+")):
+        if part.upper() in MODIFIERS and not key:
+            mask |= MODIFIERS[part.upper()]
+        elif not key and re.fullmatch(r"\w+(:\w+)?", part, re.A):
+            key = part
+        else:
+            return None
+    if not key:
+        return None
+    if key.lower().startswith("code:"):
+        return (mask, "", int(key[5:])) if key[5:].isdigit() else None
+    return mask, key.lower(), 0
+
+
+def bound_keys():
+    """What Hyprland has on each key, apart from the plugins' own bindings."""
+    try:
+        out = subprocess.run(["hyprctl", "binds", "-j"], capture_output=True, timeout=3, check=True).stdout
+        binds = json.loads(out)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+    held = {}
+    for bind in binds:
+        about = bind.get("description") or "another binding"
+        if bind.get("submap") or bind.get("non_consuming") or about.endswith(MARK):
+            continue
+        key, code = str(bind.get("key", "")).lower(), int(bind.get("keycode", 0))
+        if key.startswith("code:"):
+            key, code = "", int(key[5:]) if key[5:].isdigit() else 0
+        held[(bind.get("modmask", 0), key, code)] = about
+        # Omarchy binds the number row by its codes.
+        if 10 <= code <= 19:
+            held.setdefault((bind.get("modmask", 0), str((code - 9) % 10), 0), about)
+    return held
+
+
+def settle_keys(plugins):
+    """Who gets which key. A key the user wrote in plugins.toml is theirs to
+    give; one a plugin only suggests must be free."""
+    held = bound_keys()
+    taken = {}
+    on = [p for p in plugins if p["enabled"]]
+    for plugin in sorted(on, key=lambda p: not p["chosen"]):
+        key = parse_key(plugin["key"]) if plugin["key"] else None
+        if not key:
+            continue
+        holder = taken.get(key) or (None if plugin["chosen"] else held.get(key))
+        if holder:
+            plugin["holder"] = holder
+        else:
+            taken[key] = plugin["name"]
+
+
+def bind_keys(plugins):
+    """Gives Hyprland the keys (QsPlugins in hypr/quickshell-islands.lua). It
+    is told on every scan: a reload of Hyprland forgets them."""
+
+    def quoted(text):
+        return '"' + re.sub(r'[\\"\x00-\x1f]', "", text) + '"'
+
+    rows = [
+        "{ id = %s, key = %s, desc = %s, force = %s }" % (
+            quoted(p["id"]), quoted(p["key"]), quoted(p["name"] + MARK), str(p["chosen"]).lower())
+        for p in plugins if p["enabled"] and p["key"] and not p["holder"]
+    ]
+    try:
+        subprocess.run(["hyprctl", "eval", "if QsPlugins then QsPlugins.set({ %s }) end" % ", ".join(rows)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+# --------------------------------------------------------------- the shell
+
+
+def ask_shell(*call):
+    """The running shell's answer, or None: qs exits 0 on an unknown target."""
+    try:
+        out = subprocess.run(["qs", "ipc", "-n", "-p", QS_PATH, "call", "--", "plugins", *call],
+                             capture_output=True, text=True, timeout=4)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    reply = out.stdout.strip()
+    return None if out.returncode or reply.endswith("not found.") else reply
+
+
+def shell_errors():
+    """What the running shell says of each plugin that is on, or None."""
+    try:
+        return json.loads(ask_shell("status") or "")
+    except ValueError:
+        return None
+
+
+def log_lines(folder):
+    """The last things the shell's log says of a plugin's files."""
+    try:
+        out = subprocess.run(["qs", "log", "-n", "-p", QS_PATH, "-t", "3000"],
+                             capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    lines = []
+    for line in re.sub(r"\x1b\[[0-9;]*m", "", out).splitlines():
+        if folder + "/" in line:
+            line = line.strip().replace("file://" + folder + "/", "")
+            if line in lines:
+                lines.remove(line)
+            lines.append(line)
+    return lines[-12:]
+
+
+# ---------------------------------------------------------------- commands
+
+
+def note(plugin, errors=None):
+    """The one thing most worth saying of a plugin."""
+    if plugin["problems"]:
+        return plugin["problems"][0]
+    if errors and errors.get(plugin["id"]):
+        return errors[plugin["id"]].splitlines()[0]
+    if plugin["missing"]:
+        return "needs " + ", ".join(m["command"] for m in plugin["missing"])
+    if plugin["holder"]:
+        return f'{plugin["key"]} is taken by "{plugin["holder"]}"'
+    return plugin["warnings"][0] if plugin["warnings"] else ""
+
+
+def cmd_list(_args):
+    plugins, error = read_all()
+    settle_keys(plugins)
+    if error:
+        print(f"nooxshell: {error}", file=sys.stderr)
+    if not plugins:
+        print(f"no plugins; they go in {MINE} (docs/plugins.md)")
+        return 0
+    errors = shell_errors() if any(p["enabled"] for p in plugins) else None
+    width = max(len(p["id"]) for p in plugins)
+    for p in plugins:
+        said = note(p, errors)
+        key = p["key"] if p["enabled"] and not p["holder"] else ""
+        line = f'{"*" if p["enabled"] else " "} {p["id"]:<{width}}  {p["area"] or "?":<8}  {p["name"]}'
+        line += f' {p["version"]}' if p["version"] else ""
+        line += f"  [{key}]" if key else ""
+        print(line + (f"\n  {'':<{width}}  {said}" if said else ""))
+    return 1 if error else 0
+
+
+def find(plugins, name):
+    for plugin in plugins:
+        if plugin["id"] == name:
+            return plugin
+    fail(f"no plugin '{name}' (nooxshell plugin list)")
+
+
+def toml_value(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    # JSON's escapes are TOML's too.
+    return json.dumps(value, ensure_ascii=False) if isinstance(value, str) else str(value)
+
+
+def switch(plugin, on):
+    """Writes enabled into the plugin's section, and nothing else of the
+    user's file. Written in place: it may be a link into someone's dotfiles."""
+    try:
+        with open(SETTINGS, encoding="utf-8") as file:
+            lines = file.read().splitlines()
+    except FileNotFoundError:
+        lines = HEADER.splitlines()
+    setting = f"enabled = {toml_value(on)}"
+    header = re.compile(r"\s*\[\s*[\"']?%s[\"']?\s*\]\s*(#.*)?" % re.escape(plugin["id"]))
+    start = next((i for i, line in enumerate(lines) if header.fullmatch(line)), None)
+    if start is None:
+        lines += ["", f"[{plugin['id']}]", setting]
+        for key, entry in plugin["known"].items():
+            if entry.get("about"):
+                lines.append("# " + " ".join(str(entry["about"]).split()))
+            lines.append(f"{key} = {toml_value(entry['default'])}")
+    else:
+        end = next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
+        was = next((i for i in range(start + 1, end) if re.match(r"\s*enabled\s*=", lines[i])), None)
+        if was is None:
+            lines.insert(start + 1, setting)
+        else:
+            lines[was] = setting
+    os.makedirs(CONFIG, exist_ok=True)
+    with open(SETTINGS, "w", encoding="utf-8") as file:
+        file.write("\n".join(lines) + "\n")
+
+
+def tell_shell():
+    if ask_shell("reload") is None:
+        print("the shell is not running; it takes effect when it starts")
+
+
+def cmd_enable(args):
+    sure = "-y" in args or "--yes" in args
+    names = [a for a in args if not a.startswith("-")]
+    if len(names) != 1:
+        fail("plugin enable takes one plugin")
+    plugins, error = read_all()
+    if error:
+        fail(error)
+    plugin = find(plugins, names[0])
+    if plugin["problems"]:
+        print(f'{plugin["name"]} cannot be switched on:', file=sys.stderr)
+        for problem in plugin["problems"]:
+            print(f"  {problem}", file=sys.stderr)
+        return 1
+
+    if not plugin["enabled"]:
+        print(f'{plugin["name"]} {plugin["version"]}'.strip())
+        if plugin["description"]:
+            print(f'  {plugin["description"]}')
+        print(f'  folder:     {plugin["dir"]}')
+        if plugin["commands"]:
+            print(f'  runs:       {", ".join(plugin["commands"])}')
+        if plugin["root"]:
+            print(f'  as root:    {", ".join(plugin["root"])}')
+        if plugin["background"]:
+            print(f'  background: {plugin["background"]}')
+        if not plugin["shipped"] and not sure:
+            print("\nA plugin can do everything you can: read your files, run programs and use the\n"
+                  "network. nooxshell cannot hold it back. Switch it on only if you trust it.")
+            if not sys.stdin.isatty():
+                fail("not switched on; say -y to do it without being asked")
+            if input("Switch it on? [y/N] ").strip().lower() not in ("y", "yes"):
+                print("not switched on")
+                return 1
+        switch(plugin, True)
+        print(f"on; its settings are in {SETTINGS}")
+    else:
+        print(f'{plugin["name"]} is already on')
+    tell_shell()
+
+    plugins = read_all()[0]
+    settle_keys(plugins)
+    plugin = find(plugins, plugin["id"])
+    if plugin["holder"]:
+        print(f'its key {plugin["key"]} is taken by "{plugin["holder"]}"; give it another with key = "..." there')
+    elif plugin["key"]:
+        print(f'its key is {plugin["key"]}')
+    say_missing(plugin)
+    return 0
+
+
+def say_missing(plugin):
+    if plugin["missing"]:
+        print("it needs " + ", ".join(m["command"] for m in plugin["missing"]) + "; install with: omarchy pkg add "
+              + " ".join(dict.fromkeys(m["package"] for m in plugin["missing"])))
+
+
+def cmd_disable(args):
+    if len(args) != 1:
+        fail("plugin disable takes one plugin")
+    plugins, error = read_all()
+    if error:
+        fail(error)
+    plugin = find(plugins, args[0])
+    if not plugin["enabled"]:
+        print(f'{plugin["name"]} is already off')
+        return 0
+    switch(plugin, False)
+    print(f'{plugin["name"]} is off; its settings are kept')
+    tell_shell()
+    return 0
+
+
+def check_one(plugin, errors):
+    """Prints what there is to say of a plugin; True when nothing is wrong."""
+    state = "on" if plugin["enabled"] else "off"
+    print(f'{plugin["id"]} ({state}), {plugin["dir"]}')
+    said = [("wrong:  ", p) for p in plugin["problems"]]
+    error = (errors or {}).get(plugin["id"], "")
+    if error and not plugin["problems"]:
+        said += [("wrong:  ", line.replace("file://" + plugin["dir"] + "/", "")) for line in error.splitlines()]
+    said += [("missing:", f'{m["command"]}, from {m["package"]} (omarchy pkg add {m["package"]})')
+             for m in plugin["missing"]]
+    if plugin["holder"]:
+        said.append(("key:    ", f'{plugin["key"]} is taken by "{plugin["holder"]}"; choose another with key in '
+                                 "plugins.toml"))
+    said += [("note:   ", w) for w in plugin["warnings"]]
+    if plugin["enabled"]:
+        said += [("log:    ", line) for line in log_lines(plugin["dir"])]
+    for kind, text in said:
+        print(f"  {kind} {text}")
+    if not said:
+        print("  nothing wrong with it" + ("" if plugin["enabled"] and errors is not None else
+              ", as far as can be told while it is not running: its QML is only read when it is on"))
+    return not (plugin["problems"] or error or plugin["missing"])
+
+
+def cmd_check(args):
+    if len(args) > 1:
+        fail("plugin check takes one plugin, or none for all")
+    plugins, error = read_all()
+    settle_keys(plugins)
+    if error:
+        print(f"wrong: {error}")
+    if args and (os.sep in args[0] or args[0] in (".", "..")):
+        folder = os.path.realpath(args[0])
+        if not os.path.isdir(folder):
+            fail(f"no folder {args[0]}")
+        chosen = [p for p in plugins if os.path.realpath(p["dir"]) == folder] or [read_plugin(folder, None, False)]
+    elif args:
+        chosen = [find(plugins, args[0])]
+    else:
+        chosen = plugins
+    errors = shell_errors() if any(p["enabled"] for p in chosen) else None
+    good = [check_one(plugin, errors) for plugin in chosen]
+    if not chosen:
+        print("no plugins")
+    return 0 if all(good) and not error else 1
+
+
+def cmd_doctor(_args):
+    plugins, error = read_all()
+    on = [p for p in plugins if p["enabled"]]
+    settle_keys(plugins)
+    errors = shell_errors() if on else None
+    bad = [p for p in on if note(p, errors) and (p["problems"] or p["missing"] or p["holder"]
+                                                 or (errors or {}).get(p["id"]))]
+    print(f'plugins:  {len(on)} on' + (f", {len(bad)} with something wrong" if bad else ""))
+    if error:
+        print(f"          {error}")
+    for plugin in bad:
+        print(f'          {plugin["id"]}: {note(plugin, errors)}')
+    if bad:
+        print("          more with: nooxshell plugin check")
+    return 0
+
+
+def cmd_scan(args):
+    plugins, error = read_all()
+    if not error:
+        settle_keys(plugins)
+        if "--bind" in args:
+            bind_keys(plugins)
+    keep = ("id", "name", "area", "dir", "settings", "missing", "problems")
+    json.dump({"error": error, "plugins": [{k: p[k] for k in keep} for p in plugins if p["enabled"]]}, sys.stdout)
+    print()
+    return 0
+
+
+COMMANDS = {"list": cmd_list, "enable": cmd_enable, "disable": cmd_disable, "check": cmd_check,
+            "doctor": cmd_doctor, "scan": cmd_scan}
+
+
+def main():
+    name, *args = sys.argv[1:] or ["list"]
+    if name not in COMMANDS:
+        fail(f"plugin: unknown command '{name}' (list, enable, disable, check)")
+    try:
+        return COMMANDS[name](args)
+    except OSError as error:
+        fail(str(error))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

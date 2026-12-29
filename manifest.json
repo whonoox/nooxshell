@@ -154,6 +154,7 @@
     { "src": "bin/audio-outputs", "dest": "~/.config/quickshell/bin/audio-outputs" },
     { "src": "bin/notification-sounds", "dest": "~/.config/quickshell/bin/notification-sounds" },
     { "src": "bin/remind-at", "dest": "~/.config/quickshell/bin/remind-at" },
+    { "src": "bin/plugins", "dest": "~/.config/quickshell/bin/plugins" },
     { "src": "bin/cursor-tracker", "dest": "~/.config/quickshell/bin/cursor-tracker" },
     { "src": "bin/cursor-tracker.py", "dest": "~/.config/quickshell/bin/cursor-tracker.py" },
     { "src": "bin/picker-common.sh", "dest": "~/.config/quickshell/bin/picker-common.sh" },
