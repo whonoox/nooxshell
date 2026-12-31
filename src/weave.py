@@ -560,7 +560,6 @@ def hat():
     g = np.zeros((H, W), np.uint8)
     sx, sy, sr = 160, 76, 62
     sky(g, sx, sy, sr * .7, 150, top=1.4)
-    shield_sun(g, sx, sy, sr)
     yy, xx = np.mgrid[0:H, 0:W]
     x = np.arange(W)
     chk = ((xx // 2 + yy // 2) % 2) == 0
